@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Layout } from './layout.ts'
 
-// The room opens to the south (+Z). Coordinates are in metres, with the floor at Y=0.
+// Studio 01 opens to the south (+Z). Coordinates are in metres, with the floor at Y=0.
 export function createShell(halfWidth = 6, layout?: Layout) {
   const extra = halfWidth - 6
   const width = halfWidth * 2
@@ -94,7 +94,13 @@ export function createShell(halfWidth = 6, layout?: Layout) {
   }
   batch('North window', eye => 4.5 + eye.z)
 
-  // Keep the camera cutaway material when a room change replaces a side wall.
+  // Keep the camera cutaway material when changing the geometry of a wall.
+  function replaceWall(mesh: Mesh, name: string) {
+    mesh.geometry.dispose()
+    mesh.geometry = mergeGeometries(pieces)
+    pieces.length = 0
+    mesh.name = name
+  }
   const sides = [-1,1].map(side => {
     const x = side*(halfWidth+.12)
     const direction = side < 0 ? 'West' : 'East'
@@ -124,25 +130,37 @@ export function createShell(halfWidth = 6, layout?: Layout) {
       if (solid === connects(room)) return
       solid = connects(room)
       build(solid)
-      mesh.geometry.dispose()
-      mesh.geometry = mergeGeometries(pieces)
-      pieces.length = 0
-      mesh.name = name(solid)
+      replaceWall(mesh,name(solid))
     }
   })
+  // Only the first room has a framed entrance facing the lawn.
+  let entrance = !layout?.previous
+  function buildSouth() {
+    if (entrance) {
+      for (const side of [-1,1]) {
+        wall(side*(3.65+extra/2), 2.8, 4.62, 4.7+extra, 5.6, .24)
+        beam(side*(3.65+extra/2), .11, 4.465, 4.7+extra, .22, .09)
+        beam(side*1.35, 1.81, 4.48, .21, 3.62, .25)
+      }
+      wall(0, 4.6, 4.62, 2.6, 2, .24)
+      beam(0, 3.61, 4.44, 3.03, .24, .28, timber)
+    } else {
+      wall(0, 2.8, 4.62, width, 5.6, .24)
+      beam(0, .11, 4.465, width, .22, .09)
+      beam(0, .228, 4.45, width, .036, .098, timber)
+    }
+    for (const side of [-1,1]) {
+      beam(side*(5.89+extra), 2.78, 4.4, .22, 5.56, .24, timber)
+    }
+    return entrance ? 'Entry' : 'South wall'
+  }
+  const south = batch(buildSouth(), eye => 4.5 - eye.z)
   function setRoom(room: Layout) {
     for (const update of sides) update(room)
+    if (entrance === !room.previous) return
+    entrance = !room.previous
+    replaceWall(south,buildSouth())
   }
-  // A framed opening at the entry keeps the room readable when looking back.
-  for (const side of [-1, 1]) {
-    wall(side*(3.65+extra/2), 2.8, 4.62, 4.7+extra, 5.6, .24)
-    beam(side*(3.65+extra/2), .11, 4.465, 4.7+extra, .22, .09)
-    beam(side*1.35, 1.81, 4.48, .21, 3.62, .25)
-    beam(side*(5.89+extra), 2.78, 4.4, .22, 5.56, .24, timber)
-  }
-  wall(0, 4.6, 4.62, 2.6, 2, .24)
-  beam(0, 3.61, 4.44, 3.03, .24, .28, timber)
-  batch('Entry', eye => 4.5 - eye.z)
   for (const side of [-1,1]) {
     beam(side*(4.13+extra), 5.38, 0, .245, .45, 9.08, timber)
     beam(side*(5.88+extra), 5.15, 0, .26, .31, 9, timber)

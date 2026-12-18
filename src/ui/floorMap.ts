@@ -36,7 +36,7 @@ export function floorMap() {
       room = layout
       selected = current
       walls.setAttribute('d','M-10 45H-60V17'+(room.previous?'M-60 0':'V0')+
-        'V-45H60V0'+(room.next?'M60 17':'V17')+'V45H10')
+        'V-45H60V0'+(room.next?'M60 17':'V17')+'V45H'+(room.previous?'-10':'10'))
       furnishings.replaceChildren()
       for (const desk of room.desks) mark(desk.project.id,desk,desk.width*9)
       if (!room.index) {
