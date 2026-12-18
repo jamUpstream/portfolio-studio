@@ -118,3 +118,39 @@ test('walk east twice and back through the west doors without bouncing, leaking 
   walk.visit(3)
   assert.equal(studio.layout,rooms[0])
 })
+
+test('entry places each furnishing once without lifting desk shadows or moving collision', t => {
+  const {studio,walk,rooms} = setup(t,6)
+  const items = studio.scene.getObjectByName('Furniture')!.children
+  const shadows = studio.scene.getObjectsByProperty('name','Desk contact')
+  const obstacles = structuredClone(rooms[0]!.obstacles)
+  const heights = items.map(()=>[] as number[])
+  assert.ok(shadows.length >= 5)
+  walk.startLanding()
+  for (let frame=0;frame<=84;frame++) {
+    walk.step(frame ? .01 : 0,0,0,0,0,false)
+    items.forEach((item,i)=>heights[i]!.push(item.position.y))
+    for (const shadow of shadows) assert.ok(Math.abs(shadow.position.y+shadow.parent!.position.y-.002)<1e-6)
+  }
+  const firstBounce = heights.map(samples=>{
+    assert.ok(samples[0]! > .3 && Math.min(...samples)===0)
+    assert.ok(samples.slice(-8).every(y=>y===0))
+    const up = samples.findIndex((y,i)=>i>0 && y>samples[i-1]!)
+    assert.ok(up>0 && Math.max(...samples.slice(up))<.10)
+    return up
+  })
+  assert.ok(new Set(firstBounce).size>3)
+  assert.deepEqual(rooms[0]!.obstacles,obstacles)
+})
+
+test('reduced motion cancels furniture placement even during a drop', t => {
+  const {studio,walk} = setup(t,5)
+  const items = studio.scene.getObjectByName('Furniture')!.children
+  walk.startLanding()
+  walk.step(.05,0,0,0,0,false)
+  assert.ok(items.every(item=>item.position.y>0))
+  for (const reduced of [true,false]) {
+    walk.step(.05,0,0,0,0,reduced)
+    assert.ok(items.every(item=>item.position.y===0))
+  }
+})

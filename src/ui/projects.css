@@ -124,7 +124,7 @@
   font-weight:620;
   box-shadow:none;
 }
-#project-card kbd { margin-left:auto; background:transparent; border:1px solid #ffffff7a }
+#project-card kbd { margin-left:auto; background:var(--paper); color:var(--ink,#222522) }
 #project-card .view-project span { font-size:20px; font-weight:400 }
 #project-card button:hover,#project-panel button:hover,#cms-notice button:hover { background:#385640; color:white }
 #project-panel { width:min(510px,calc(100% - 28px)); max-height:90dvh; padding:26px; overflow:auto }

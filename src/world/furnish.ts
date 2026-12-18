@@ -118,6 +118,27 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   }
   scene.add(shelves)
 
+  // Sweep from the window toward the entrance. Move complete arrangements
+  // together so books, screens and plants never pass through their supports.
+  const placements = [...contents.children, ...shelves.children].map(object => {
+    const {x,y,z} = object.position
+    const delay = .25 * (x + halfWidth) / (2*halfWidth) + .11 * (z + 4.5) / 9
+    const shadow = object.getObjectByName('Desk contact')
+    return {object,y,delay,shadow,contactY:shadow?.position.y ?? 0}
+  })
+  function place(progress: number) {
+    for (const {object,y,delay,shadow,contactY} of placements) {
+      const t = Math.max(0,progress-delay)
+      const bounce = Math.min(1,Math.max(0,(t-.43)/.21))
+      const lift = (y > 0 ? .17 : .56) * (Math.max(0,1-(t/.43)**2) + .32*bounce*(1-bounce))
+      object.position.y = y + lift
+      if (shadow instanceof Mesh) {
+        shadow.position.y = contactY - lift
+        shadow.material.opacity = 1 - lift
+      }
+    }
+  }
+
   // Precompute bounds and keep contact patches transparent when the desk returns.
   const groups = contents.children.map(object => {
     const bounds = new Box3().setFromObject(object,true)
@@ -129,7 +150,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const ray = new Ray()
   const hit = new Vector3()
   const target = new Vector3()
-  return (eye: Vector3, visitor?: Vector3, dt = 0) => {
+  function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     shelves.visible = eye.z > -3.75
     for (const {side,door} of doors) door.visible = side*eye.x < halfWidth-.6
     if (!visitor) return
@@ -158,4 +179,5 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
       }
     }
   }
+  return {place,updateCutaway}
 }

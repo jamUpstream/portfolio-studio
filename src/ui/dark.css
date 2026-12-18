@@ -38,7 +38,7 @@
   #home path:not([stroke]) { fill: var(--paper) }
   #stations button::before, .desk-label::after { box-shadow: 0 0 0 1px #ffffff1f, 0 2px 5px #0003 }
   #stick span { background: var(--ink) }
-  kbd, #stations .approached kbd { background: var(--soft); border-color: #71796f }
+  kbd { background: var(--soft); border-color: #71796f }
   #rooms button[aria-disabled=true] { color: #838a80 }
   #rooms button[aria-disabled=false], #travel-menu .dismiss, #project-card .dismiss,
   #project-panel button, #profile-panel :is(a,button), #cms-notice button, .profile-portrait,
@@ -63,7 +63,7 @@
     background: var(--ink);
     color: var(--paper);
   }
-  #travel kbd, #project-card kbd { background: transparent; border-color: #22252270 }
+  #travel kbd { background: transparent; border-color: #22252270 }
   #controls #travel:hover, #controls dialog form button:hover, #project-card .view-project:hover,
   :is(#profile-panel,#project-panel) .back:hover, #profile-panel .profile-email,
   #reading :is(button,a[href^="mailto:"]):hover {

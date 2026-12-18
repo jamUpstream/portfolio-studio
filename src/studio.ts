@@ -32,6 +32,13 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   // Retry reloads this history entry. A fresh navigation still gets its own landing.
   if (history.state?.studioRetry) history.replaceState({...history.state,studioRetry:false},'')
   else walk.startLanding()
+  // Keep stationary labels clear of the rising edge of each screen.
+  let placing = false
+  function syncLabels() {
+    if (placing === walk.placing) return
+    placing = walk.placing
+    controls.classList.toggle('placing',placing)
+  }
   const quality = graphics(renderer,studio.sun,resize)
   const roomNav = rooms.length > 1 && bindRooms(controls,rooms[0]!,index => {
     input.reset()
@@ -43,6 +50,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
     hint.hidden = true
     walk.travel(stop)
+    syncLabels()
     const layout = studio.layout!
     // A menu reopened before the next frame must already show the new stop.
     navigation.update(layout,walk.root,stop.id)
@@ -97,6 +105,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     quality.apply()
     studio.animate(0,reducedMotion.matches)
     walk.step(0,0,0,0,0,reducedMotion.matches)
+    syncLabels()
     renderer.render(scene,camera)
   }
   function unavailable() {
@@ -125,6 +134,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (!hint.hidden && (right || forward)) hint.hidden = true
     const sensitivity = 4 / Math.min(1000, canvas.clientWidth)
     walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
+    if (placing) syncLabels()
     if (roomNav) roomNav.update(studio.layout!)
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
     stations.update(studio.layout!,walk.root.position,info.selected)

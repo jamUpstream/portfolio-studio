@@ -34,13 +34,13 @@
 #stations button:is(:hover,:focus-visible,.approached)::before { background:#d5e5d4 }
 #stations kbd { display:none }
 #stations .approached kbd {
-  display:inline-block;
-  margin-left:6px;
-  padding:1px 4px;
-  background:#fff9;
-  border-radius:4px;
-  font:600 11px Schibsted,sans-serif;
+  display:inline-grid;
+  vertical-align:middle;
+  margin-left:9px;
+  background:var(--ink,#222522);
+  color:var(--paper);
 }
+@media (any-pointer:coarse) { #stations .approached kbd { display:none } }
 @media (max-width:900px),(max-height:600px),(max-aspect-ratio:7/5) {
   #stations:not([hidden]) {
     display:flex;

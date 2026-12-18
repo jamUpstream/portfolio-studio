@@ -55,6 +55,13 @@ canvas:focus-visible { outline: 3px solid #55795e; outline-offset: -4px }
   box-shadow: 0 0 0 5px white;
 }
 /* A projected label can pass behind a fixed control as the camera turns. */
+#controls.placing #desks { visibility:hidden; opacity:0; transition:none }
+@media (min-width:901px) and (min-height:601px) and (aspect-ratio > 7/5) {
+  #controls.placing #stations { visibility:hidden; opacity:0; transition:none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #desks, #stations { transition: opacity .14s ease-out }
+}
 :is(#desks,#stations):has(button:focus-visible) { z-index: 3 }
 #controls :is(.desk-label,#stations button) { min-width: 44px }
 #help, .hint, #stick {
@@ -96,6 +103,14 @@ kbd {
   border-radius: 6px;
   width: 22px;
   height: 21px;
+}
+:is(#stations, #project-card) kbd {
+  flex: none;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  font: 700 12px/1 Schibsted, sans-serif;
+  letter-spacing: normal;
 }
 .touch { display: none }
 #controls #stick {
@@ -180,9 +195,11 @@ kbd {
   #rooms { top: 10px; left: max(12px, env(safe-area-inset-left)); transform: none }
   #rooms ~ .hint { top: auto; bottom: 14px }
 }
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  dialog:modal { scrollbar-width: none }
-  dialog:modal::-webkit-scrollbar { display: none }
+dialog:modal { scrollbar-width: none }
+dialog:modal::-webkit-scrollbar { display: none }
+@media (pointer: coarse), (max-width: 760px) {
+  * { scrollbar-width: none }
+  ::-webkit-scrollbar { display: none }
 }
 dialog::backdrop { background: #161c1680; backdrop-filter: blur(5px) }
 dialog h2 { margin: 0 0 16px; font-size: 32px; letter-spacing: -.055em }

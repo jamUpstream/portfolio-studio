@@ -48,6 +48,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     let height = 0, dip = 0
     if (landing !== undefined && landing < settled) {
       landing = reduced ? settled : landing + dt
+      studio.placeFurniture(Math.min(1,landing / settled))
       height = .88 * Math.max(0, 1 - (landing / impact) ** 2)
       // Quick compression at contact, then a slower ease back to standing.
       const t = Math.max(0, Math.min(1, (landing - impact) / recovery))
@@ -108,5 +109,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
-  return {root, step, visit, travel, startLanding}
+  return {root, step, visit, travel, startLanding,
+    get placing() { return landing !== undefined && landing < settled }
+  }
 }

@@ -57,9 +57,12 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     layout = next
     contents = furnish(room,next,profile)
   }
+  function placeFurniture(progress: number) {
+    contents?.place(progress)
+  }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     cutShell(eye,visitor)
-    contents?.(eye,visitor,dt)
+    contents?.updateCutaway(eye,visitor,dt)
   }
 
   const daylight = new HemisphereLight(0xfffcf8, 0xf6dcc8, 2.16)
@@ -108,7 +111,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, updateCutaway }
+  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

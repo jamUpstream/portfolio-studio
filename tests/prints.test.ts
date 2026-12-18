@@ -50,7 +50,7 @@ test('the About desk and date frames reflect CMS order and stay in Studio 01', t
     groups:['First','Second','Third'].map(title=>({title,skills:[]})),
     experience:['Recent','Earlier','Oldest'].map(period=>({period,title:period,description:''})),
   }
-  const update = furnish(scene,layout,profile)
+  const {updateCutaway:update} = furnish(scene,layout,profile)
   const words = labels.map(l=>l.text)
   assert.deepEqual(words.filter(s=>profile.groups.some(g=>g.title===s)),['First','Second','Third'])
   assert.deepEqual(words.filter(s=>profile.experience.some(e=>e.period===s)),['Recent','Earlier'])
