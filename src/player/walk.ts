@@ -1,4 +1,6 @@
-import { DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { createBall } from '../world/ball.ts'
+import { createBumps } from './bumps.ts'
 import { doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
@@ -49,6 +51,29 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   const shadow = contactShadow()
   root.add(shadow)
 
+  // Reuse the two meshes across room changes. Only the floor plan changes.
+  const halfWidth = studio.layout?.halfWidth ?? 6
+  let bumps = createBumps(studio.layout?.obstacles ?? [],halfWidth)
+  const axis = new Vector3()
+  const toys = studio.layout ? bumps.balls.map(({radius,x,z},i) => {
+    const toy = createBall(radius,i)
+    toy.root.name = 'Play ball'
+    toy.sphere.name = 'Rolling panels'
+    toy.root.position.set(x,0,z)
+    scene.add(toy.root)
+    return toy
+  }) : []
+  function syncBalls(reset=false) {
+    for (let i=0;i<toys.length;i++) {
+      const {root:base,sphere} = toys[i]!
+      const {x,z,radius} = bumps.balls[i]!
+      const dx = x-base.position.x, dz = z-base.position.z
+      if (reset) sphere.quaternion.identity()
+      else if (dx || dz) sphere.rotateOnWorldAxis(axis.set(dz,0,-dx).normalize(),Math.hypot(dx,dz)/radius)
+      base.position.set(x,0,z)
+    }
+  }
+
   // Only the joints leave the ground. Collision, camera and contact shadow stay put.
   const impact = .42, recovery = .34, settled = impact + recovery
   let landing: number | undefined
@@ -65,11 +90,13 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       const t = Math.max(0, Math.min(1, (landing - impact) / recovery))
       dip = .9 * t * (1 - t) ** 3
       shadow.material.opacity = 1 - .8 * height
+      for (let i=0;i<toys.length;i++) {
+        toys[i]!.sphere.position.y = bumps.balls[i]!.radius + .68*height + dip
+      }
     }
     animate(dt, distance, reduced, height, dip)
   }
   scene.add(root)
-  const halfWidth = studio.layout?.halfWidth ?? 6
   const walls = windowReveals(halfWidth)
   let obstacles = [...walls, ...(studio.layout?.obstacles ?? [])]
   let follow = createFollowCamera(camera, root.position, halfWidth)
@@ -81,7 +108,11 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     if (next !== studio.layout) {
       studio.setRoom(next)
       obstacles = [...walls, ...next.obstacles]
+      bumps = createBumps(next.obstacles,halfWidth)
+    } else {
+      bumps.reset()
     }
+    syncBalls(true)
     if (side) {
       // Keep walking in the same direction from just inside the opposite door.
       root.position.set(-side*4.45,0,doorZ)
@@ -109,6 +140,10 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       const angle = Math.atan2(-dx, -dz) - root.rotation.y
       const shortest = Math.atan2(Math.sin(angle), Math.cos(angle))
       root.rotation.y += shortest * (reduced ? 1 : 1 - Math.exp(-20*dt))
+    }
+    if (toys.length && (reduced || landing === undefined || landing >= impact)) {
+      bumps.step(root.position,next,dt,reduced)
+      syncBalls()
     }
     root.position.set(next.x,0,next.z)
     pose(dt, distance, reduced)

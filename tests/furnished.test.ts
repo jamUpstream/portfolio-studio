@@ -154,3 +154,64 @@ test('reduced motion cancels furniture placement even during a drop', t => {
     assert.ok(items.every(item=>item.position.y===0))
   }
 })
+
+test('loose balls roll, settle and reset on travel without changing the walking path', t => {
+  const {studio,walk,rooms} = setup(t,6)
+  const balls = () => studio.scene.getObjectsByProperty('name','Play ball')
+  assert.equal(balls().length,2)
+  const ball = balls()[0]!
+  const start = ball.position.clone()
+  const sphere = ball.getObjectByName('Rolling panels')!
+  walk.startLanding()
+  walk.step(.05,0,0,0,0,false)
+  assert.ok(sphere.position.y > .4)
+  for(let i=0;i<20;i++) walk.step(.05,0,0,0,0,false)
+  assert.equal(sphere.position.y,.16)
+  walk.root.position.x = start.x
+  for(let i=0;i<11;i++) walk.step(.05,0,1,0,0,false)
+  assert.ok(start.z-ball.position.z > .2)
+  assert.ok(sphere.quaternion.angleTo(sphere.quaternion.clone().identity()) > .1)
+  assert.ok(Math.abs(walk.root.position.z-(2.58-11*.05*2.15))<1e-6)
+  const contact = ball.position.z
+  for(let i=0;i<100;i++) walk.step(.05,0,0,0,0,false)
+  assert.ok(ball.position.z < contact)
+  const rest = ball.position.clone()
+  walk.step(.05,0,0,0,0,false)
+  assert.deepEqual(ball.position,rest)
+  walk.travel({id:'entry',label:'Entrance',kind:'entry',room:0,x:0,z:2.58,yaw:0})
+  assert.deepEqual(ball.position,start)
+  assert.equal(sphere.quaternion.w,1)
+  walk.root.position.x = start.x
+  for(let i=0;i<11;i++) walk.step(.05,0,1,0,0,true)
+  assert.ok(ball.position.z < start.z)
+  const direct = ball.position.clone()
+  walk.step(.05,0,0,0,0,true)
+  assert.deepEqual(ball.position,direct)
+  walk.visit(1)
+  assert.equal(studio.layout,rooms[1])
+  assert.deepEqual(balls()[0]!.position,start)
+  walk.visit(0)
+  assert.equal(balls().length,2)
+  assert.deepEqual(balls()[0]!.position,start)
+})
+
+test('both balls are in frame and clear of the welcome sign at the entrance', t => {
+  const {studio:{scene,camera},walk} = setup(t,6)
+  for (const [width,height] of [[1440,900],[390,844],[320,568]] as const) {
+    frameStudio(camera,width,height)
+    walk.step(.016,0,0,0,0,true)
+    scene.updateMatrixWorld()
+    camera.updateMatrixWorld()
+    for (const ball of scene.getObjectsByProperty('name','Play ball')) {
+      const center = ball.getObjectByName('Rolling panels')!.getWorldPosition(new Vector3())
+      for (const side of [-1,1]) {
+        const edge = center.clone()
+        edge.x += center.y*side
+        assert.ok(Math.abs(edge.project(camera).x)<1,'clipped at '+width)
+      }
+      const eye = camera.position
+      const ray = new Raycaster(eye,center.clone().sub(eye).normalize(),.1,eye.distanceTo(center))
+      assert.equal(ray.intersectObject(scene.getObjectByName('Furniture')!).length,0,'hidden at '+width)
+    }
+  }
+})
