@@ -1,0 +1,126 @@
+export type ProjectScreen = {url: string, alt: string, caption?: string}
+export const placeholderPitch = 'Project details coming soon.'
+
+export type Project = {
+  id: string
+  name: string
+  device: 'phone' | 'browser' | 'window'
+  year: string
+  tag: string
+  pitch: string
+  overview: string[]
+  screens: ProjectScreen[]
+  link?: string
+  caseStudy?: string
+}
+
+export const projectCopy = {
+  title: 'Project', view:'View project', link:'Open project link', study:'Read case study',
+  missing:'Link unavailable', back:'Back to studio', close:'Close', retry:'Retry',
+  next:'Next screenshot', previous:'Previous screenshot', enlarge:'Open screenshot',
+  guide:'Walk up to a desk or select a project label. Press E or choose View project. Escape closes the panel.',
+  loading:'Opening the studio…', failed:'Projects are unavailable.', partial:'Some project details could not load.',
+  email:'jamtercenio1223@gmail.com', classic:'Classic view',
+}
+
+export const studioLabel = (number: number) => 'Studio ' + String(number).padStart(2, '0')
+
+export const displayCopy = {
+  reader:'Opening the portfolio…', day:'Day lighting', night:'Night lighting',
+  controls:'Controls and graphics', quality:'Graphics quality',
+  auto:'Auto', low:'Low', medium:'Medium', high:'High',
+}
+
+export type Records = {
+  projects:Project[]
+  profile:Profile
+  incomplete:boolean
+  failed?:boolean
+  profileIncomplete?:boolean
+}
+
+export const travelCopy = {
+  work:'Projects', entry:'Entrance', title:'Stations', subtitle:'Fast travel',
+  home:'Return to entrance', map:'Open station map', north:'N', current:'You are here',
+  read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
+}
+
+export const roomCopy = {
+  section: 'Studio navigation',
+  previous: 'Previous studio',
+  next: 'Next studio',
+  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top.',
+  range: (first: number, last: number) => first===last
+    ? 'Project ' + String(first).padStart(2,'0')
+    : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),
+}
+
+export const welcome = {
+  name: 'James Tercenio',
+  role: 'Product builder',
+  headline: 'I turn rough, messy ideas into software.',
+  initials: 'JT',
+  periods: ['2020–2024', '2024–2026'],
+  tray: 'MAIL',
+}
+
+export const siteMeta = {
+  title: welcome.name+' — Portfolio Studio',
+  description: welcome.headline+' Walk through my 3D studio to explore my mobile and web apps, experience and skills.',
+  imageAlt:'James Tercenio’s 3D studio with five project desks, a visitor and a view of the hills.',
+}
+
+export type Profile = {
+  headline:string
+  intro:string
+  aboutHeading:string
+  aboutLead:string
+  background:string
+  portrait?:string
+  portraitAlt:string
+  location:string
+  contactCta:string
+  email?:string
+  github?:string
+  experienceHeading:string
+  experience:{period:string,title:string,description:string}[]
+  groups:{title:string,skills:{name:string,tag?:string}[]}[]
+}
+
+export const profileCopy = {
+  about:'About', experience:'Experience', contact:'Contact', send:'Send an email',
+  github:'GitHub', empty:'No entries available.', partial:'Some studio details are unavailable.',
+  guide:'Choose About, a date or Contact, or approach the side tables and press E.',
+}
+
+export const fallbackProfile: Profile = {
+  headline:welcome.headline,
+  intro:'James Tercenio designs and builds mobile and web apps from first sketch to working product.',
+  aboutHeading:welcome.name, aboutLead:'', background:'', portraitAlt:'Portrait of James Tercenio',
+  location:'Philippines', contactCta:"Let's make something.", email:projectCopy.email,
+  github:'https://github.com/jamUpstream', experienceHeading:profileCopy.experience,
+  experience:[], groups:[],
+}
+
+export const previewProfile: Profile = {
+  ...fallbackProfile,
+  groups: [
+    {title:'Build',skills:['React/Next.js','React Native/Expo','TypeScript','mockups-first design']},
+    {title:'Backend & data',skills:['Supabase','PostgreSQL','Google Apps Script','APIs and webhooks','Airtable']},
+    {title:'Automation',skills:['Zapier/Make.com','n8n','GoHighLevel','SOP documentation']},
+  ].map(({title,skills})=>({title,skills:skills.map(name=>({name}))})),
+  experience: [
+    {period:'2024–2026',title:'Virtual Assistant (Assistant to Lead VA)',description:'Business operations, admin support, automated workflows with Zapier, GoHighLevel, Google Apps Script.'},
+    {period:'2020–2024',title:'BS Information Technology',description:'Pangasinan State University.'},
+  ],
+}
+
+// Ordered preview fixtures for the furnished room. They are never a CMS error fallback.
+const sample = { year:'2026', tag:'Mobile app', pitch:placeholderPitch, overview:[], screens:[] }
+export const projects: Project[] = [
+  { ...sample, id:'blip', name:'Blip', device:'phone' },
+  { ...sample, id:'coinfess', name:'Coinfess', device:'phone' },
+  { ...sample, id:'keysmash', name:'KEYSMASH', device:'browser', tag:'Web app' },
+  { ...sample, id:'yapper', name:'Yapper', device:'phone' },
+  { ...sample, id:'zest', name:'Zest', device:'phone' },
+]

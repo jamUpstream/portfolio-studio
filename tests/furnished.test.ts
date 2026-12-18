@@ -1,0 +1,94 @@
+import test, {type TestContext} from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, Mesh, Raycaster, Vector3 } from 'three'
+import { projects, studioLabel } from '../src/data/content.ts'
+import { createRooms, doorZ } from '../src/world/layout.ts'
+import { createStudio, frameStudio } from '../src/world/studio.ts'
+import { createWalk } from '../src/player/walk.ts'
+
+function setup(t: TestContext, count: number) {
+  const context = { beginPath(){}, roundRect(){}, fill(){}, fillRect(){}, fillText(){} }
+  Object.defineProperty(globalThis, 'document', {
+    value:{ createElement:() => ({ getContext:() => context }) }, configurable:true,
+  })
+  t.after(() => { Reflect.deleteProperty(globalThis,'document') })
+  const rooms = createRooms(Array.from({length:count}, (_,i) => ({
+    ...projects[i%5]!, id:String(i),
+  })))
+  const studio = createStudio(rooms[0]!)
+  return { rooms, studio, walk:createWalk(studio,rooms) }
+}
+
+for (const count of [0,1,5,6,12]) {
+  test(count + ' projects keep desks, walking limits and sightlines in sync in every studio', t => {
+    const {rooms,studio,walk} = setup(t,count)
+    const {scene,camera} = studio
+    for (const layout of rooms) {
+      walk.visit(layout.index)
+      assert.equal(studio.layout,layout)
+      assert.equal(scene.getObjectsByProperty('name','Furniture').length,1)
+      assert.equal(Boolean(scene.getObjectByName('About')),layout.index===0)
+      assert.equal(Boolean(scene.getObjectByName('Experience and contact')),layout.index===0)
+      assert.equal(Boolean(scene.getObjectByName(studioLabel(layout.index+2))),layout.next)
+      assert.equal(Boolean(scene.getObjectByName(studioLabel(layout.index))),layout.previous)
+      const contents = scene.getObjectByName('Furniture')!
+      const covers = contents.getObjectsByProperty('name','Project cover')
+      assert.equal(covers.length,layout.desks.length)
+      const floor = new Box3().setFromObject(scene.getObjectByName('Floor')!)
+      assert.ok(Math.abs(floor.max.x-layout.halfWidth)<.001)
+      walk.step(.016,0,0,0,0,true)
+      for (const object of covers) assert.ok(object instanceof Mesh && object.material.opacity===1)
+      walk.root.position.set(0,0,-1.95)
+      for (let i=0;i<180;i++) walk.step(.05,1,0,0,0,true)
+      assert.ok(Math.abs(walk.root.position.x - (layout.halfWidth-.59))<.001)
+      scene.updateMatrixWorld()
+      const sideStations = layout.index===0 ? [layout.about,layout.timeline] : layout.benches
+      for (const {approach} of [...sideStations,...layout.desks]) {
+        walk.root.position.set(approach.x,0,approach.z)
+        for (let i=0;i<8;i++) {
+          walk.step(.016,0,0,Math.PI/4,0,true)
+          const target = walk.root.position.clone().setY(.95)
+          const eye = camera.position
+          const ray = new Raycaster(eye,new Vector3().subVectors(target,eye).normalize(),.1,eye.distanceTo(target))
+          const block = ray.intersectObject(contents).find(h => h.object instanceof Mesh && h.object.material.opacity>.1)
+          assert.ok(!block, 'Blocked view at ' + target.toArray() + ' from ' + eye.toArray())
+        }
+      }
+    }
+  })
+}
+
+test('walk east twice and back through the west doors without bouncing, leaking or crossing a closed wall', t => {
+  const {walk,studio,rooms} = setup(t,12)
+  frameStudio(studio.camera,1440,900)
+  walk.step(.016,0,0,0,0,true)
+  studio.camera.updateMatrixWorld()
+  const plaque = new Vector3(5.60,2.08,doorZ+.43).project(studio.camera)
+  assert.ok(plaque.x < .97, 'Door plaque cropped at desktop arrival')
+  const first = studio.scene.getObjectByName('Project cover') as Mesh
+  let disposed = 0
+  first.geometry.addEventListener('dispose',()=>disposed++)
+  walk.root.position.set(0,0,doorZ)
+  for (const [direction, index] of [[1,1],[1,2],[-1,1],[-1,0]] as const) {
+    for(let i=0;i<130 && studio.layout!==rooms[index];i++) walk.step(.05,direction,0,0,0,false)
+    assert.equal(studio.layout,rooms[index])
+    const arrival = walk.root.position
+    assert.ok(arrival.x*direction < -4 && Math.abs(arrival.z-doorZ)<.01)
+    assert.ok(Math.abs(studio.camera.position.x-arrival.x)<.01)
+    for(let i=0;i<15;i++) walk.step(.05,0,0,0,0,false)
+    assert.equal(studio.layout,rooms[index])
+    if(index===2) {
+      for(let i=0;i<120;i++) walk.step(.05,1,0,0,0,true)
+      assert.equal(studio.layout,rooms[2])
+    }
+  }
+  assert.equal(disposed,1)
+  // Sliding down the jamb must not leave the visitor pinned at the threshold.
+  walk.root.position.set(5.16,0,1.51)
+  for(let i=0;i<6;i++) walk.step(.05,0,1,0,0,true)
+  assert.equal(studio.layout,rooms[1])
+  walk.visit(0)
+  walk.visit(-1)
+  walk.visit(3)
+  assert.equal(studio.layout,rooms[0])
+})

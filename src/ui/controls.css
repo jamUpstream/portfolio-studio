@@ -1,0 +1,198 @@
+@font-face {
+  font-family: Schibsted;
+  src: url('/fonts/schibsted.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+body { font-family: Schibsted, system-ui, sans-serif }
+.visually-hidden, #skip-studio:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+#skip-studio:focus {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 5;
+  padding: 12px 18px;
+  border-radius: 12px;
+  color: #222522;
+  background: #faf9f4;
+  outline: 3px solid #346645;
+  box-shadow: 0 0 0 6px white;
+}
+canvas { touch-action: none; cursor: grab }
+canvas:active { cursor: grabbing }
+canvas:focus-visible { outline: 3px solid #55795e; outline-offset: -4px }
+#controls {
+  --paper: #faf9f4;
+  --edge: clamp(18px, 2.4vw, 42px);
+  --shadow: 0 3px 8px #231b1214, 0 8px 30px #231b1217;
+  user-select: none;
+}
+#controls button, #controls dialog {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+#controls button {
+  cursor: pointer;
+  min-height: 46px;
+  border-radius: 50px;
+  padding: 0;
+  touch-action: manipulation;
+}
+#controls button:focus-visible {
+  outline: 3px solid #346645;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px white;
+}
+/* A projected label can pass behind a fixed control as the camera turns. */
+:is(#desks,#stations):has(button:focus-visible) { z-index: 3 }
+#controls :is(.desk-label,#stations button) { min-width: 44px }
+#help, .hint, #stick {
+  position: fixed;
+  bottom: max(env(safe-area-inset-bottom), var(--edge));
+}
+#help {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  right: max(env(safe-area-inset-right), var(--edge));
+}
+#controls #help:hover { background: #e9f0e6 }
+.hint {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  padding: 10px 18px 10px 12px;
+  border-radius: 40px;
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -.015em;
+  white-space: nowrap;
+}
+#controls [hidden] { display: none }
+.keys { display: flex; gap: 3px }
+kbd {
+  font: 600 11px Schibsted, sans-serif;
+  display: grid;
+  place-items: center;
+  background: #eeefe7;
+  border: 1px solid #dcded6;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  width: 22px;
+  height: 21px;
+}
+.touch { display: none }
+#controls #stick {
+  --diameter: clamp(86px, 13vmin, 110px);
+  width: var(--diameter);
+  height: var(--diameter);
+  left: max(env(safe-area-inset-left), var(--edge));
+  touch-action: none;
+  border: 1.5px solid #ffffffd4;
+  background: #292f2429;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+#stick span {
+  width: 50%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: var(--paper);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+}
+@media (any-pointer: coarse), (max-width: 760px) {
+  .desktop, .keys { display: none }
+  .touch { display: grid }
+  .hint { padding: 10px 15px }
+}
+@media (max-width: 615px) {
+  .hint {
+    bottom: calc(15px + max(env(safe-area-inset-bottom), var(--edge)));
+    left: calc(50% + 18px);
+  }
+}
+@media (max-height: 620px), (max-width: 299px) {
+  .hint { bottom: auto; left: 50%; top: max(12px, env(safe-area-inset-top)) }
+}
+#controls dialog {
+  width: min(380px, calc(100% - 28px));
+  box-sizing: border-box;
+  max-height: 90dvh;
+  border-radius: 22px;
+  padding: 26px;
+  letter-spacing: -.015em;
+}
+#rooms {
+  position: fixed;
+  top: max(env(safe-area-inset-top), var(--edge));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--paper);
+  border-radius: 32px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  text-align: center;
+  letter-spacing: -.02em;
+}
+#rooms strong { font-size: 14px; font-weight: 650 }
+#rooms span { display: block; font-size: 12px; color: #555e51 }
+#rooms button {
+  width: 46px;
+  box-shadow: none;
+  background: #e1eadf;
+  display: grid;
+  place-items: center;
+}
+#rooms button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: translateX(-2px) rotate(45deg);
+}
+#rooms button:first-child::before { transform: translateX(2px) rotate(-135deg) }
+#rooms button[aria-disabled=true] { color: #a1a59f; background: transparent; cursor: default }
+#rooms button[aria-disabled=false]:hover { background: #c7dbc7 }
+#guide p + p { margin-top: 12px }
+@media (max-height: 620px) {
+  #rooms { top: 10px; left: max(12px, env(safe-area-inset-left)); transform: none }
+  #rooms ~ .hint { top: auto; bottom: 14px }
+}
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  dialog:modal { scrollbar-width: none }
+  dialog:modal::-webkit-scrollbar { display: none }
+}
+dialog::backdrop { background: #161c1680; backdrop-filter: blur(5px) }
+dialog h2 { margin: 0 0 16px; font-size: 32px; letter-spacing: -.055em }
+dialog h3 { font-size: 16px; margin: 14px 0 3px }
+dialog p { color: #59605b; font-size: 15px; margin: 0 }
+#controls dialog button {
+  background: #222522;
+  color: var(--paper);
+  margin-top: 22px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+}

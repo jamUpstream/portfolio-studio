@@ -1,0 +1,145 @@
+import { PCFShadowMap, WebGLRenderer } from 'three'
+import { bindInput } from './core/input.ts'
+import { startLoop } from './core/loop.ts'
+import { bindProjects } from './ui/projects.ts'
+import { button, element } from './ui/projectPanel.ts'
+import { bindStations } from './ui/stations.ts'
+import { bindNavigation } from './ui/navigation.ts'
+import { graphics, type lighting } from './ui/display.ts'
+import { projectCopy, profileCopy, type Records } from './data/content.ts'
+import { bindRooms } from './ui/rooms.ts'
+import { createRooms } from './world/layout.ts'
+import { createWalk } from './player/walk.ts'
+import { createStudio, disposeModels, frameStudio } from './world/studio.ts'
+
+export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingContext,
+  {projects:records,incomplete,failed,profile,profileIncomplete}: Records,
+  showReading:()=>void, theme:ReturnType<typeof lighting>) {
+  const fallback = document.querySelector<HTMLElement>('#fallback')!
+  const skip = document.querySelector<HTMLAnchorElement>('#skip-studio')!
+  const renderer = new WebGLRenderer({ canvas, context, antialias: true })
+  renderer.shadowMap.type = PCFShadowMap
+  const rooms = createRooms(records)
+  const studio = createStudio(rooms[0]!,profile)
+  const { scene, camera } = studio
+  const walk = createWalk(studio,rooms)
+  const controls = document.querySelector<HTMLElement>('#controls')!
+  const hint = document.querySelector<HTMLElement>('#hint')!
+  const guide = document.querySelector('dialog')!
+  const help = document.querySelector<HTMLButtonElement>('#help')!
+  const input = bindInput(canvas, document.querySelector<HTMLButtonElement>('#stick')!)
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const quality = graphics(renderer,studio.sun,resize)
+  const roomNav = rooms.length > 1 && bindRooms(controls,rooms[0]!,index => {
+    input.reset()
+    hint.hidden = true
+    walk.visit(index)
+  })
+  const info = bindProjects(controls,scene,camera,records.length,input.reset)
+  const stations = bindStations(controls,profile,camera,input.reset)
+  const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
+    hint.hidden = true
+    walk.travel(stop)
+    const layout = studio.layout!
+    if (roomNav) roomNav.update(layout)
+    info.update(layout,walk.root.position,false,true)
+    stations.update(layout,walk.root.position,info.selected)
+    if (stop.kind==='project') info.focus()
+    else if (stop.kind==='entry') canvas.focus({preventScroll:true})
+    else stations.focus()
+  })
+  const notice = element('aside')
+  if (incomplete || failed || profileIncomplete) {
+    notice.id = 'cms-notice'
+    notice.setAttribute('role','alert')
+    const email = element('a',profile.email)
+    if (profile.email) email.href = 'mailto:'+profile.email
+    const classic = element('a',projectCopy.classic)
+    classic.href = document.querySelector<HTMLAnchorElement>('#classic')!.href
+    if (failed || incomplete) notice.append(element('p',failed ? projectCopy.failed : projectCopy.partial))
+    if (profileIncomplete) notice.append(element('p',profileCopy.partial))
+    notice.append(button(projectCopy.retry,projectCopy.retry,()=>location.reload()),classic)
+    if (profile.email) notice.append(email)
+    controls.append(notice)
+  }
+  function openGuide() {
+    input.reset()
+    guide.showModal()
+  }
+  help.addEventListener('click', openGuide)
+  guide.addEventListener('close', input.reset)
+
+  function resize() {
+    if (canvas.hidden) return
+    const width = Math.max(1, canvas.clientWidth)
+    const height = Math.max(1, canvas.clientHeight)
+    const ratio = quality.ratio(window.devicePixelRatio)
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+    renderer.setSize(width, height, false)
+    frameStudio(camera, width, height)
+    if (guide.open) renderer.render(scene,camera)
+  }
+
+  function reveal() {
+    theme(controls,studio.setNight)
+    fallback.hidden = true
+    skip.hidden = false
+    controls.hidden = false
+    canvas.hidden = false
+    quality.apply()
+    studio.animate(0,reducedMotion.matches)
+    renderer.render(scene,camera)
+  }
+  function unavailable() {
+    input.reset()
+    info.close()
+    stations.close()
+    guide.close()
+    navigation.close()
+    controls.hidden = true
+    skip.hidden = true
+    canvas.hidden = true
+    showReading()
+  }
+  reveal()
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  window.addEventListener('resize', resize)
+  window.addEventListener('resize', input.reset)
+  canvas.addEventListener('webglcontextlost', unavailable)
+  canvas.addEventListener('webglcontextrestored', reveal)
+  const stop = startLoop(dt => {
+    if (canvas.hidden || navigation.open || guide.open || info.open || stations.open) return
+    quality.sample(dt)
+    studio.animate(dt,reducedMotion.matches)
+    const { right, forward, lookX, lookY } = input.read()
+    if (!hint.hidden && (right || forward)) hint.hidden = true
+    const sensitivity = 4 / Math.min(1000, canvas.clientWidth)
+    walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
+    if (roomNav) roomNav.update(studio.layout!)
+    info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
+    stations.update(studio.layout!,walk.root.position,info.selected)
+    navigation.update(studio.layout!,walk.root,info.nearbyId ?? stations.nearbyId)
+    renderer.render(scene, camera)
+  })
+
+  import.meta.hot?.dispose(() => {
+    stop()
+    input.dispose()
+    help.removeEventListener('click', openGuide)
+    guide.removeEventListener('close', input.reset)
+    window.removeEventListener('resize', input.reset)
+    observer.disconnect()
+    window.removeEventListener('resize', resize)
+    canvas.removeEventListener('webglcontextlost', unavailable)
+    canvas.removeEventListener('webglcontextrestored', reveal)
+    if (roomNav) roomNav.dispose()
+    notice.remove()
+    navigation.dispose()
+    info.dispose()
+    stations.dispose()
+    disposeModels(scene)
+    studio.sun.shadow.dispose()
+    renderer.dispose()
+  })
+}

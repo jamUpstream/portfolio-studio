@@ -1,0 +1,91 @@
+import { DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { doorSide, doorZ, type Layout } from '../world/layout.ts'
+import type { createStudio } from '../world/studio.ts'
+import { createFollowCamera } from './camera.ts'
+import { movePlayer, type Box } from './controller.ts'
+import { entry, type Destination } from './travel.ts'
+import { createVisitor } from './visitor.ts'
+
+// Keep a continuous sliding edge along the deepest trim on each wall.
+function windowReveals(w: number): Box[] {
+  return [
+    { minX:-w, maxX:w, minZ:-4.5, maxZ:-4.13 },
+    { minX:-w, maxX:.2-w, minZ:-4.5, maxZ:4.5 },
+    { minX:w-.2, maxX:w, minZ:-4.5, maxZ:4.5 },
+  ]
+}
+
+function contactShadow() {
+  const rgba = new Uint8Array(64*64*4)
+  for (let y=0; y<64; y++) for (let x=0; x<64; x++) {
+    const radius = Math.hypot(x-31.5, y-31.5) / 32
+    rgba[4*(y*64+x)+3] = 88 * Math.max(0, 1-radius*radius)**3
+  }
+  const map = new DataTexture(rgba,64,64)
+  map.magFilter = map.minFilter = LinearFilter
+  map.needsUpdate = true
+  const shadow = new Mesh(new PlaneGeometry(1.25,.93),
+    new MeshBasicMaterial({map, transparent:true, depthWrite:false}))
+  shadow.rotation.x = -Math.PI/2
+  shadow.position.y = .004
+  return shadow
+}
+
+export function createWalk(studio: ReturnType<typeof createStudio>, rooms: readonly Layout[] = []) {
+  const {scene,camera,updateCutaway} = studio
+  const {root, animate} = createVisitor()
+  root.position.set(entry.x,0,entry.z)
+  root.add(contactShadow())
+  scene.add(root)
+  const halfWidth = studio.layout?.halfWidth ?? 6
+  const walls = windowReveals(halfWidth)
+  let obstacles = [...walls, ...(studio.layout?.obstacles ?? [])]
+  let follow = createFollowCamera(camera, root.position, halfWidth)
+
+  function arrive(index: number, side: number, target = entry) {
+    const next = rooms[index]
+    if (!next) return
+    if (next !== studio.layout) {
+      studio.setRoom(next)
+      obstacles = [...walls, ...next.obstacles]
+    }
+    if (side) {
+      // Keep walking in the same direction from just inside the opposite door.
+      root.position.set(-side*4.45,0,doorZ)
+    } else {
+      root.position.set(target.x,0,target.z)
+      root.rotation.y = target.yaw
+      follow = createFollowCamera(camera,root.position,halfWidth)
+      follow.turn(target.yaw,0,0,true)
+    }
+    follow.update(root.position,0,true,!next.previous,rooms.length>1)
+    updateCutaway(camera.position,root.position)
+  }
+  function visit(index: number, side = 0) {
+    if (rooms[index] !== studio.layout) arrive(index,side)
+  }
+  function travel(destination: Destination) {
+    arrive(destination.room,0,destination)
+  }
+  function step(dt: number, right: number, forward: number, turn: number, tilt: number, reduced: boolean) {
+    follow.turn(turn, tilt, dt, reduced)
+    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
+    const dx = next.x - root.position.x, dz = next.z - root.position.z
+    const distance = Math.hypot(dx,dz)
+    if (distance > 1e-8) {
+      const angle = Math.atan2(-dx, -dz) - root.rotation.y
+      const shortest = Math.atan2(Math.sin(angle), Math.cos(angle))
+      root.rotation.y += shortest * (reduced ? 1 : 1 - Math.exp(-20*dt))
+    }
+    root.position.set(next.x,0,next.z)
+    animate(dt, distance, reduced)
+    const room = studio.layout
+    if (room && rooms.length > 1) {
+      const side = doorSide(next,room)
+      if (side && distance > 0) return visit(room.index+side,side)
+    }
+    follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
+    updateCutaway(camera.position,root.position,reduced ? 0 : dt)
+  }
+  return {root, step, visit, travel}
+}

@@ -1,0 +1,111 @@
+#reading {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#reading p {
+  max-width: 64ch;
+  margin: .5rem 0;
+  color: #434840;
+}
+#reading > p:first-child {
+  font-size: clamp(1.06rem, 2.2vw, 1.25rem);
+  line-height: 1.5;
+  letter-spacing: -.015em;
+}
+#reading :is(nav, footer) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin-top: .6rem;
+}
+#reading :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .95rem;
+  font-weight: 600;
+  color: #365940;
+  text-underline-offset: .24em;
+}
+#reading em { color: #406346 }
+#reading a:hover { color: #222522 }
+#reading :focus-visible { outline: 3px solid #406346; outline-offset: 3px }
+#reading section {
+  display: flow-root;
+  margin: 2rem 0 0;
+  max-width: none;
+  border-top: 1px solid #c7cac1;
+  padding: clamp(1.5rem, 4vw, 2.5rem) 0 0;
+}
+#reading :is(h2, h3) {
+  line-height: 1.15;
+  text-wrap: balance;
+  letter-spacing: -.035em;
+}
+#reading h2 {
+  scroll-margin-top: 2rem;
+  margin: 0 0 1.4rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: -.05em;
+}
+#reading h3 {
+  margin: .25rem 0;
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+}
+#reading h3 span {
+  margin-right: .85rem;
+  color: #496850;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  vertical-align: .15em;
+}
+#reading small { font-size: .875rem; color: #555f54 }
+#reading article + article {
+  border-top: 1px solid #dedfd8;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+}
+#reading img {
+  float: right;
+  width: min(28%, 7rem);
+  height: auto;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  margin: 0 0 1rem 1.25rem;
+  border-radius: 12px;
+}
+#reading .reading-skills {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.25rem;
+  padding-top: 1.25rem;
+}
+#reading .reading-skills h3 {
+  margin: 0;
+  border-top: 2px solid #acc7b2;
+  padding-top: 1rem;
+  font-size: 1.15rem;
+}
+#reading ul { list-style: none; padding: 0; margin: 0 }
+#reading li { margin-top: .75rem; line-height: 1.4 }
+#reading li small { display: block }
+#reading aside {
+  margin-top: 1.5rem;
+  border-left: 3px solid #55775c;
+  padding: .5rem 1.25rem 1rem;
+  background: #e8eee5;
+}
+#reading :is(button, a[href^="mailto:"]) {
+  border: 0;
+  border-radius: 2rem;
+  padding: 0 1.25rem;
+  background: #222522;
+  font-family: inherit;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+#reading :is(button, a[href^="mailto:"]):hover { background: #365940 }

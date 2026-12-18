@@ -1,0 +1,7 @@
+/.playwright-cli/
+/output/studio.log
+/output/playwright/*.png
+/node_modules/
+/dist/
+/.env*
+!/.env.example

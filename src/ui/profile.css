@@ -1,0 +1,114 @@
+#profile-panel {
+  --gutter: clamp(18px, 4vw, 28px);
+  box-sizing: border-box;
+  width: min(540px, calc(100% - 28px));
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 76px 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: #faf9f4;
+  color: #222522;
+  padding: 0 var(--gutter) var(--gutter);
+  box-shadow: 0 5px 16px #231b1214, 0 20px 60px #231b1226;
+  overflow-wrap: anywhere;
+  letter-spacing: -.015em;
+}
+#profile-panel.profile-about { width: min(640px, calc(100% - 28px)) }
+#profile-panel.profile-contact { width: min(470px, calc(100% - 28px)) }
+#profile-panel header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: inherit;
+  padding: 12px 0 8px;
+}
+#profile-panel h2 { font-size: clamp(32px, 4vw, 44px); line-height: 1.07; font-weight: 650; text-wrap: balance }
+#profile-panel h3 { margin: 0; font-weight: 650; letter-spacing: -.03em }
+#profile-panel p { color: #515750; font-size: 16px; line-height: 1.5 }
+#profile-panel em { color: #406246 }
+#profile-panel :is(a, button) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 620;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  border: 0;
+  border-radius: 24px;
+  background: #eceee6;
+  margin-top: 8px;
+  padding: 0 18px;
+}
+#profile-panel .dismiss { margin: 0 -6px 0 0; padding: 0; min-width: 44px; justify-content: center; font-size: 24px; font-weight: 400 }
+#profile-panel .back { width: 100%; margin-top: 22px; color: white; background: #222522 }
+#profile-panel .profile-email { background: #acc7b2; margin-top: 22px }
+#profile-panel a::after { content: '↗' / ''; font-size: 18px }
+#profile-panel :is(button,a):hover { background: #385640; color: white }
+#profile-panel :focus-visible { outline: 3px solid #406246; outline-offset: 2px }
+
+.profile-bio { display: flow-root }
+.profile-bio p + p { margin-top: 12px }
+#profile-panel .profile-intro, #profile-panel .profile-address { font-weight: 550; color: #222522 }
+.profile-portrait {
+  float: right;
+  width: clamp(76px, 23%, 122px);
+  aspect-ratio: 4 / 5;
+  margin: 0 0 10px 18px;
+  display: grid;
+  place-items: center;
+  background: #c8d6c5;
+  border-radius: 12px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -.06em;
+}
+.profile-portrait img { width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: inherit }
+.profile-shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.profile-shelves > div { border-top: 2px solid #acc7b2; padding-top: 12px }
+.profile-shelves ul { padding: 0; margin: 0; list-style: none }
+.profile-shelves li { margin-top: 10px; font-size: 14px; font-weight: 530 }
+.profile-shelves small { display: block; color: #59605b; font-weight: 450; font-size: 13px }
+.profile-timeline { padding: 0; margin: 22px 0 0; list-style: none }
+.profile-timeline li {
+  position: relative;
+  border-left: 2px solid #c8d6c5;
+  padding: 12px 14px 14px 20px;
+  margin-left: 6px;
+}
+.profile-timeline li::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #597860;
+  background: #faf9f4;
+  left: -8px;
+  top: 17px;
+}
+.profile-timeline [aria-current] { background: #e6eee3; border-color: #597860; border-radius: 0 12px 12px 0 }
+.profile-timeline [aria-current]::before { background: #406246 }
+.profile-timeline strong { color: #406246; font-size: 14px; font-weight: 620 }
+#profile-panel .profile-timeline h3 { margin: 4px 0; font-size: 19px; line-height: 1.25 }
+@media (max-width: 460px) {
+  .profile-shelves { grid-template-columns: 1fr }
+  .profile-shelves li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #profile-panel[open] { animation: appear .16s ease-out }
+}

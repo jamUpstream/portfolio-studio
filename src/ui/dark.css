@@ -1,0 +1,90 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #222522;
+  --ink: #f7f6f2;
+  --soft: #373d36;
+  --sub: #cacfc4;
+  --hair: #454d46;
+  --sage: #acc7b2;
+  --active: #344b39;
+
+  body, #travel-menu, #project-card, #project-panel, #profile-panel, #cms-notice {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  #controls {
+    --paper: inherit;
+    --shadow: 0 0 0 1px #ffffff1f, 0 5px 20px #0003;
+  }
+  dialog::backdrop { background: #0a100daa }
+  #controls :is(#home,#classic,#floor), #project-panel .project-story p:first-child,
+  #profile-panel :is(.profile-intro,.profile-address), #reading a:hover { color: var(--ink) }
+  #home small, #rooms span, #guide p, .project-count, .travel-list small,
+  :is(#project-card,#project-panel,#profile-panel,#reading) :is(p,small,figcaption) {
+    color: var(--sub);
+  }
+  :is(#fallback,#profile-panel) em, #reading a, #travel-menu > a, .travel-list .stop-number,
+  .profile-timeline strong, :is(#project-card,#project-panel) footer a, #cms-notice a, #reading h3 span {
+    color: var(--sage);
+  }
+  #travel-menu header, #project-card > p, .project-story, #reading section, #reading article + article {
+    border-color: var(--hair);
+  }
+
+  #home svg { color: var(--sage) }
+  #home path[stroke] { stroke: var(--paper) }
+  #home path:not([stroke]) { fill: var(--paper) }
+  #stations button::before, .desk-label::after { box-shadow: 0 0 0 1px #ffffff1f, 0 2px 5px #0003 }
+  #stick span { background: var(--ink) }
+  kbd, #stations .approached kbd { background: var(--soft); border-color: #71796f }
+  #rooms button[aria-disabled=true] { color: #838a80 }
+  #rooms button[aria-disabled=false], #travel-menu .dismiss, #project-card .dismiss,
+  #project-panel button, #profile-panel :is(a,button), #cms-notice button, .profile-portrait,
+  .screen-stage, #reading aside, #controls :is(#home,#classic,#floor,#help):hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  #travel-menu button[aria-current], .profile-timeline [aria-current],
+  #rooms button[aria-disabled=false]:hover, #stations button:is(:hover,:focus-visible,.approached)::before,
+  .desk-label:is(:hover,:focus-visible)::after { background: var(--active) }
+  #travel-menu button[aria-current] { box-shadow: inset 3px 0 var(--sage) }
+  .profile-timeline [aria-current], .profile-timeline li::before, #reading aside { border-color: var(--sage) }
+  .profile-timeline li::before { background: var(--paper) }
+  .profile-timeline [aria-current]::before { background: var(--sage) }
+  #travel-menu button:is(:hover,:focus-visible), #project-card .dismiss:hover,
+  #project-panel button:hover, #profile-panel :is(a,button):hover, #cms-notice button:hover {
+    background: var(--hair);
+    color: var(--ink);
+  }
+
+  #controls #travel, #controls dialog form button, #project-card .view-project,
+  :is(#profile-panel,#project-panel) .back, #reading :is(button,a[href^="mailto:"]) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  #travel kbd, #project-card kbd { background: transparent; border-color: #22252270 }
+  #controls #travel:hover, #controls dialog form button:hover, #project-card .view-project:hover,
+  :is(#profile-panel,#project-panel) .back:hover, #profile-panel .profile-email,
+  #reading :is(button,a[href^="mailto:"]):hover {
+    background: var(--sage);
+    color: var(--paper);
+  }
+
+  /* The same map moves between the desk view and the Stations dialog. */
+  :is(#floor,#travel-menu) svg {
+    & > rect { fill: var(--soft) }
+    text, text + path { fill: var(--ink) }
+    text + path { stroke: var(--ink) }
+    g { fill: #939d90 }
+    g [stroke] { fill: var(--sage); stroke: var(--ink) }
+    path[transform] { fill: var(--ink); stroke: var(--paper) }
+  }
+
+  canvas:focus-visible, .screen-stage:focus-within { outline-color: var(--sage) }
+  #controls :is(#home,#classic,#floor,#travel,button,a):focus-visible,
+  :is(#fallback,#travel-menu,#profile-panel,#project-panel) :focus-visible {
+    outline: 3px solid var(--sage);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--paper);
+  }
+}

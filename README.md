@@ -1,0 +1,44 @@
+# Portfolio Studio
+
+Walk through James Tercenio’s studio, visit project desks and switch between daylight and night. The room, character, furniture, sun and moon are generated in Three.js. The portfolio runs as a static Vite site.
+
+![The studio with five project desks and a visitor](public/studio.jpg)
+
+## Run locally
+
+Use Node.js 22.18 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+With no Supabase variables, the studio uses five sample projects and the profile in [content.ts](src/data/content.ts). The development URL `/?preview=12` shows three rooms. A new room is created for every five projects.
+
+Walk with WASD or the arrow keys, drag to turn, and use **E** to interact. **M** opens Stations. On a phone, drag the joystick to walk and tap a station to visit it. The question mark opens controls and graphics quality. Switch to `/?read` to browse without the 3D renderer.
+
+## Configure published content
+
+Copy [.env.example](.env.example) to `.env.local` for local development. The optional data adapter expects the [main portfolio’s schema](https://github.com/jamUpstream/portfolio/tree/main/supabase/migrations) and read access to published rows. The studio has no admin session or content editor.
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL, paired with the publishable key |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public browser key for the same project |
+| `VITE_CLASSIC_URL` | Optional destination for Classic view. Defaults to [James’s portfolio](https://jam-isdev.vercel.app/) |
+| `VITE_SITE_URL` | Optional canonical studio origin for social sharing. Defaults to the Vercel production hostname when available |
+
+Vite embeds public variables in browser code. Keep service-role keys, secret keys, passwords and local environment files out of the build and Git. Restart the dev server after changing a variable. A failed CMS read shows a retry option and never substitutes sample records.
+
+## Check and deploy
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run preview
+```
+
+Import the repository into Vercel with the **Vite** preset, project root `.`, build command `npm run build` and output directory `dist`. Add the two public Supabase variables before deploying for live content. Changing build variables requires another build. Publishing or rearranging CMS projects takes effect when visitors reload.
+
+The local Schibsted Grotesk font includes its [OFL license](public/fonts/OFL.txt).
