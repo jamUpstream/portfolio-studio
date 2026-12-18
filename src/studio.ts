@@ -29,6 +29,9 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const help = document.querySelector<HTMLButtonElement>('#help')!
   const input = bindInput(canvas, document.querySelector<HTMLButtonElement>('#stick')!)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  // Retry reloads this history entry. A fresh navigation still gets its own landing.
+  if (history.state?.studioRetry) history.replaceState({...history.state,studioRetry:false},'')
+  else walk.startLanding()
   const quality = graphics(renderer,studio.sun,resize)
   const roomNav = rooms.length > 1 && bindRooms(controls,rooms[0]!,index => {
     input.reset()
@@ -60,7 +63,10 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     classic.href = document.querySelector<HTMLAnchorElement>('#classic')!.href
     if (failed || incomplete) notice.append(element('p',failed ? projectCopy.failed : projectCopy.partial))
     if (profileIncomplete) notice.append(element('p',profileCopy.partial))
-    notice.append(button(projectCopy.retry,projectCopy.retry,()=>location.reload()),classic)
+    notice.append(button(projectCopy.retry,projectCopy.retry,()=>{
+      history.replaceState({...history.state,studioRetry:true},'')
+      location.reload()
+    }),classic)
     if (profile.email) notice.append(email)
     controls.append(notice)
   }
@@ -90,6 +96,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     canvas.hidden = false
     quality.apply()
     studio.animate(0,reducedMotion.matches)
+    walk.step(0,0,0,0,0,reducedMotion.matches)
     renderer.render(scene,camera)
   }
   function unavailable() {

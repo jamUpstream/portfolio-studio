@@ -35,7 +35,27 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   const {scene,camera,updateCutaway} = studio
   const {root, animate} = createVisitor()
   root.position.set(entry.x,0,entry.z)
-  root.add(contactShadow())
+  const shadow = contactShadow()
+  root.add(shadow)
+
+  // Only the joints leave the ground. Collision, camera and contact shadow stay put.
+  const impact = .42, recovery = .34, settled = impact + recovery
+  let landing: number | undefined
+  function startLanding() {
+    landing ??= 0
+  }
+  function pose(dt: number, distance: number, reduced: boolean) {
+    let height = 0, dip = 0
+    if (landing !== undefined && landing < settled) {
+      landing = reduced ? settled : landing + dt
+      height = .88 * Math.max(0, 1 - (landing / impact) ** 2)
+      // Quick compression at contact, then a slower ease back to standing.
+      const t = Math.max(0, Math.min(1, (landing - impact) / recovery))
+      dip = .9 * t * (1 - t) ** 3
+      shadow.material.opacity = 1 - .8 * height
+    }
+    animate(dt, distance, reduced, height, dip)
+  }
   scene.add(root)
   const halfWidth = studio.layout?.halfWidth ?? 6
   const walls = windowReveals(halfWidth)
@@ -45,6 +65,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   function arrive(index: number, side: number, target = entry) {
     const next = rooms[index]
     if (!next) return
+    if (landing !== undefined && landing < settled) pose(0,0,true)
     if (next !== studio.layout) {
       studio.setRoom(next)
       obstacles = [...walls, ...next.obstacles]
@@ -78,7 +99,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       root.rotation.y += shortest * (reduced ? 1 : 1 - Math.exp(-20*dt))
     }
     root.position.set(next.x,0,next.z)
-    animate(dt, distance, reduced)
+    pose(dt, distance, reduced)
     const room = studio.layout
     if (room && rooms.length > 1) {
       const side = doorSide(next,room)
@@ -87,5 +108,5 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
-  return {root, step, visit, travel}
+  return {root, step, visit, travel, startLanding}
 }

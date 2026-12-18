@@ -118,7 +118,7 @@ export function createVisitor() {
   })
 
   let phase = 0, time = 0, blend = 0
-  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean) {
+  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0) {
     const stride = 1.16
     const target = distanceMoved > 0 ? 1 : 0
     blend += (target - blend) * (1 - Math.exp(-24 * deltaSeconds))
@@ -127,22 +127,25 @@ export function createVisitor() {
     time += deltaSeconds
     const swing = Math.sin(tau * phase)
     const breathe = Math.sin(time * 1.9) * (1 - blend)
-    const rise = reducedMotion ? 0 : .006 * breathe + .014 * Math.cos(2*tau*phase) * blend
-    coat.position.y = .46 + rise
+    const rise = reducedMotion ? 0 : .006 * breathe + .014 * Math.cos(2*tau*phase) * blend - dip
+    const body = height + rise
+    coat.position.y = .46 + body
     coat.rotation.y = reducedMotion ? 0 : -.07 * swing * blend
-    head.position.y = .92 + rise
+    head.position.y = .92 + body
+    head.rotation.x = -dip
     head.rotation.z = reducedMotion ? 0 : .012*breathe + .018*blend*Math.cos(tau*phase)
     for (const { s, arm, leg, shoe } of limbs) {
       // Support foot moves backwards at ground speed. The other foot clears the floor.
       const t = (phase + (s < 0 ? .25 : .75)) % 1
       const z = (t <= .5 ? t - .25 : .25 * Math.cos(tau * (t - .5))) * stride * blend
       const lift = t <= .5 ? 0 : .09 * Math.sin(tau * t) ** 2 * blend
-      shoe.position.setZ(z).setY(lift)
+      shoe.position.setZ(z).setY(height + lift)
       const reach = .385 + rise - lift
-      leg.position.y = .485 + rise
+      leg.position.y = .485 + body
       leg.rotation.x = -Math.atan2(z, reach)
       leg.scale.y = Math.hypot(z, reach) / .385
-      arm.position.y = .825 + rise
+      arm.position.y = .825 + body
+      arm.rotation.z = s * (.28 * height + 1.4 * dip)
       arm.rotation.x = -.53 * swing * s * blend
     }
   }
