@@ -116,3 +116,17 @@ test('a timed-out experience read leaves the remaining sections usable', async t
   assert.equal(profile.groups[0]?.title,group.title)
   assert.equal(profile.headline,settings.hero_headline)
 })
+
+
+test('the public James look accepts valid wardrobe choices and ignores malformed data',async t=>{
+  const {defaultLook} = await import('../src/player/look.ts')
+  const row = {...settings,studio_avatar:{...defaultLook,shirt:6}}
+  const requests=mockReads(t,{site_settings:[row]})
+  const first=await loadProfile(base,key)
+  assert.deepEqual(first.profile.avatar,row.studio_avatar)
+  assert.ok(requests.some(r=>r.url.includes('studio_avatar')))
+  row.studio_avatar.hat=90
+  const second=await loadProfile(base,key)
+  assert.equal(second.profile.avatar,undefined)
+  assert.equal(second.incomplete,false)
+})

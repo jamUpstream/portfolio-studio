@@ -7,7 +7,7 @@ import { createProfilePanel } from './profilePanel.ts'
 import { button, element } from './projectPanel.ts'
 import './stations.css'
 
-export function bindStations(controls: HTMLElement, profile: Profile, camera: PerspectiveCamera, reset: ()=>void) {
+export function bindStations(controls: HTMLElement, profile: Profile, camera: PerspectiveCamera, reset: ()=>void, showOwner:(panel:HTMLDialogElement)=>void) {
   const pins = element('div')
   pins.id = 'stations'
   const instructions = element('p',copy.guide)
@@ -28,6 +28,7 @@ export function bindStations(controls: HTMLElement, profile: Profile, camera: Pe
     dialog = panel
     document.body.append(panel)
     panel.showModal()
+    if (id==='about') showOwner(panel)
     panel.querySelector('button')!.focus({preventScroll:true})
   }
   function pin(id: Station) {

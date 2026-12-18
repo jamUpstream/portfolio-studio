@@ -1,8 +1,9 @@
+import { readLook } from '../player/look.ts'
 import { projectLink } from './cms.ts'
 import { fallbackProfile, type Profile } from './content.ts'
 
 const settingsFields = 'hero_headline,hero_intro,about_heading,about_lead,about_background,'+
-  'about_portrait_url,about_portrait_alt,location_text,experience_heading,contact_cta,email,github_url'
+  'about_portrait_url,about_portrait_alt,location_text,experience_heading,contact_cta,email,github_url,studio_avatar'
 const order = 'sort_order.asc,id.asc'
 const text = (value:unknown) => typeof value === 'string' ? value.trim() : ''
 // The address is inserted directly into a mailto link. Exclude URI parameters.
@@ -55,6 +56,8 @@ export async function loadProfile(url:string, key:string, timeoutMs = 8000) {
       if (!result) incomplete = true
       return result || fallback
     }
+    const avatar=readLook(site.studio_avatar)
+    if (avatar) profile.avatar=avatar
     profile.headline = required(site.hero_headline,profile.headline)
     profile.intro = required(site.hero_intro,profile.intro)
     profile.aboutHeading = text(site.about_heading) || profile.aboutHeading

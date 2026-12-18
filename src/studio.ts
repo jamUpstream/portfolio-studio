@@ -1,4 +1,7 @@
 import { PCFShadowMap, WebGLRenderer } from 'three'
+import { createVisitor } from './player/visitor.ts'
+import { guestLook } from './player/look.ts'
+import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
 import { startLoop } from './core/loop.ts'
 import { bindProjects } from './ui/projects.ts'
@@ -22,7 +25,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const rooms = createRooms(records)
   const studio = createStudio(rooms[0]!,profile)
   const { scene, camera } = studio
-  const walk = createWalk(studio,rooms)
+  const guest = guestLook()
+  const walk = createWalk(studio,rooms,guest)
   const controls = document.querySelector<HTMLElement>('#controls')!
   const hint = document.querySelector<HTMLElement>('#hint')!
   const guide = document.querySelector('dialog')!
@@ -46,7 +50,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.visit(index)
   })
   const info = bindProjects(controls,scene,camera,records.length,input.reset)
-  const stations = bindStations(controls,profile,camera,input.reset)
+  const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,walk.dress,input.reset)
+  const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
     hint.hidden = true
     walk.travel(stop)
@@ -127,7 +132,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextlost', unavailable)
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
-    if (canvas.hidden || navigation.open || guide.open || info.open || stations.open) return
+    if (canvas.hidden || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -157,6 +162,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     navigation.dispose()
     info.dispose()
     stations.dispose()
+    wardrobe.dispose()
     disposeModels(scene)
     studio.sun.shadow.dispose()
     renderer.dispose()

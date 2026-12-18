@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { doorSide, doorZ, type Layout } from '../world/layout.ts'
-import type { createStudio } from '../world/studio.ts'
+import type { Look } from './look.ts'
+import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
 import { movePlayer, type Box } from './controller.ts'
 import { entry, type Destination } from './travel.ts'
@@ -31,9 +32,19 @@ function contactShadow() {
   return shadow
 }
 
-export function createWalk(studio: ReturnType<typeof createStudio>, rooms: readonly Layout[] = []) {
+export function createWalk(studio: ReturnType<typeof createStudio>, rooms: readonly Layout[] = [], look?: Look) {
   const {scene,camera,updateCutaway} = studio
-  const {root, animate} = createVisitor()
+  const rig = createVisitor(look)
+  const {root} = rig
+  let animate = rig.animate
+  function dress(next:Look) {
+    const replacement = createVisitor(next)
+    root.remove(shadow)
+    disposeModels(root)
+    root.clear().add(...replacement.root.children.slice(),shadow)
+    animate = replacement.animate
+    pose(0,0,false)
+  }
   root.position.set(entry.x,0,entry.z)
   const shadow = contactShadow()
   root.add(shadow)
@@ -109,7 +120,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
-  return {root, step, visit, travel, startLanding,
+  return {root, step, visit, travel, dress, startLanding,
     get placing() { return landing !== undefined && landing < settled }
   }
 }

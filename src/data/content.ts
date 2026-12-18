@@ -72,6 +72,7 @@ export const siteMeta = {
 }
 
 export type Profile = {
+  avatar?:import('../player/look.ts').Look
   headline:string
   intro:string
   aboutHeading:string
