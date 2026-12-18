@@ -47,7 +47,6 @@
   #travel-menu button[aria-current], .profile-timeline [aria-current],
   #rooms button[aria-disabled=false]:hover, #stations button:is(:hover,:focus-visible,.approached)::before,
   .desk-label:is(:hover,:focus-visible)::after { background: var(--active) }
-  #travel-menu button[aria-current] { box-shadow: inset 3px 0 var(--sage) }
   .profile-timeline [aria-current], .profile-timeline li::before, #reading aside { border-color: var(--sage) }
   .profile-timeline li::before { background: var(--paper) }
   .profile-timeline [aria-current]::before { background: var(--sage) }
