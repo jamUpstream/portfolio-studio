@@ -4,6 +4,14 @@ Walk through James Tercenio’s studio, visit project desks and switch between d
 
 ![The studio with five project desks and a visitor](public/studio.jpg)
 
+## Blender asset pack
+
+[Explore the live studio](https://jam-ownstudio.vercel.app/) to see the 23 Blender models, including the modular visitor, furniture and ceramic planters. The [procedural edition](https://github.com/jamUpstream/portfolio-studio) works without Blender, a purchase or CMS credentials.
+
+The editable pack has no public product link yet. **Buy Blender assets** appears in Stations only when a public HTTPS product page is configured. The link opens in a separate tab, keeping your place in the room. Shopping and file delivery happen on the storefront.
+
+To enable the link, set `VITE_ASSET_STORE_URL` to the public product page in your build environment and rebuild. Use `.env.local` and restart Vite for local development. Leave the variable empty to hide the button. Never use a private download URL, checkout token or payment key.
+
 ## Run locally
 
 Use Node.js 22.18 or newer and npm.
@@ -26,6 +34,7 @@ Copy [.env.example](.env.example) to `.env.local` for local development. The opt
 | `VITE_SUPABASE_URL` | Supabase project URL, paired with the publishable key |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Public browser key for the same project |
 | `VITE_CLASSIC_URL` | Optional destination for Classic view. Defaults to [James’s portfolio](https://jam-isdev.vercel.app/) |
+| `VITE_ASSET_STORE_URL` | Optional public HTTPS product page for the [Blender asset pack](#blender-asset-pack) |
 | `VITE_SITE_URL` | Optional canonical studio origin for social sharing. Defaults to the Vercel production hostname when available |
 
 Vite embeds public variables in browser code. Keep service-role keys, secret keys, passwords and local environment files out of the build and Git. Restart the dev server after changing a variable. A failed CMS read shows a retry option and never substitutes sample records.

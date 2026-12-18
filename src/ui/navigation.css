@@ -114,7 +114,24 @@
 .travel-list .stop-arrow { font-size:19px }
 #travel-menu button[aria-current] { background:#dce9da }
 #travel-menu button:is(:hover,:focus-visible) { background:#edf0e8 }
-#travel-menu > a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; font-size:14px; color:#41624a }
+#travel-menu footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px }
+#travel-menu footer a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; font-size:14px; color:#41624a }
+#travel-menu footer:has(.asset-store) { border-top:1px solid #d5d9ce; padding-top:12px }
+#travel-menu .asset-store {
+  background:#284b36;
+  color:#faf9f4;
+  border-radius:24px;
+  padding:0 17px;
+  justify-content:center;
+  gap:10px;
+  text-decoration:none;
+}
+#travel-menu .asset-store span { font-size:18px; line-height:1 }
+#travel-menu .asset-store:hover { background:#1e3828 }
+@media (max-width:420px) {
+  #travel-menu footer:has(.asset-store) { justify-content:center }
+  #travel-menu .asset-store { width:100% }
+}
 @media (prefers-reduced-motion:no-preference) {
   #travel-menu[open] { animation:appear .16s ease-out }
 }

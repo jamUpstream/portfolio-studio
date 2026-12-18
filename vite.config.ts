@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import { projectLink } from './src/data/cms.ts'
-import { studioMetadata } from './src/data/metadata.ts'
+import { assetStoreLink, studioMetadata } from './src/data/metadata.ts'
 import { previewProfile, profileCopy, travelCopy } from './src/data/content.ts'
 
 const escape = (s:string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -41,7 +41,8 @@ export default defineConfig(({mode})=>{
     <meta name="twitter:description" content="${escape(description)}">
     <meta name="twitter:image" content="${escape(image)}">
     <meta name="twitter:image:alt" content="${escape(imageAlt)}">`
-  return {plugins:[{
+  const store = assetStoreLink(env.VITE_ASSET_STORE_URL)
+  return {define:{'import.meta.env.VITE_ASSET_STORE_URL':JSON.stringify(store ?? '')},plugins:[{
     name:'studio-static-profile',
     transformIndexHtml(html) {
       return html.replaceAll(fallback,()=>classic)

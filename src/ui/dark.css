@@ -23,14 +23,16 @@
   :is(#project-card,#project-panel,#profile-panel,#reading) :is(p,small,figcaption) {
     color: var(--sub);
   }
-  :is(#fallback,#profile-panel) em, #reading a, #travel-menu > a, .travel-list .stop-number,
+  :is(#fallback,#profile-panel) em, #reading a, #travel-menu footer a, .travel-list .stop-number,
   .profile-timeline strong, :is(#project-card,#project-panel) footer a, #cms-notice a, #reading h3 span {
     color: var(--sage);
   }
-  #travel-menu header, #project-card > p, .project-story, #reading section, #reading article + article {
+  #travel-menu footer:has(.asset-store), #travel-menu header, #project-card > p, .project-story, #reading section, #reading article + article {
     border-color: var(--hair);
   }
 
+  #travel-menu .asset-store { background:var(--sage); color:var(--paper) }
+  #travel-menu .asset-store:hover { background:var(--ink) }
   #home svg { color: var(--sage) }
   #home path[stroke] { stroke: var(--paper) }
   #home path:not([stroke]) { fill: var(--paper) }

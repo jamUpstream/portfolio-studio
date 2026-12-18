@@ -42,6 +42,7 @@ export type Records = {
 export const travelCopy = {
   work:'Projects', entry:'Entrance', title:'Stations', subtitle:'Fast travel',
   home:'Return to entrance', map:'Open station map', north:'N', current:'You are here',
+  buyAssets:'Buy Blender assets', newTab:'Opens in a new tab',
   read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
 }
 

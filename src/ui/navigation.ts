@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import { travelCopy as copy, projectCopy, studioLabel } from '../data/content.ts'
 import { destinations, type Destination } from '../player/travel.ts'
 import type { Layout } from '../world/layout.ts'
-import { button, element } from './projectPanel.ts'
+import { button, element, link } from './projectPanel.ts'
 import { floorMap } from './floorMap.ts'
 import './navigation.css'
 
@@ -67,7 +67,19 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     }
     const read = element('a',copy.read)
     read.href = '?read'
-    dialog.append(head,list,read)
+    const footer = element('footer')
+    footer.append(read)
+    const store = import.meta.env.VITE_ASSET_STORE_URL
+    if (store) {
+      const buy = link(copy.buyAssets,store)
+      buy.className = 'asset-store'
+      buy.setAttribute('aria-description',copy.newTab)
+      const arrow = element('span','↗')
+      arrow.setAttribute('aria-hidden','true')
+      buy.append(arrow)
+      footer.append(buy)
+    }
+    dialog.append(head,list,footer)
     dialog.onclose = ()=>{
       floor.append(map)
       dialog.remove()

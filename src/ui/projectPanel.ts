@@ -18,7 +18,7 @@ export function button(text: string, label: string, action: () => void, style = 
   return control
 }
 
-function link(text: string, url: string) {
+export function link(text: string, url: string) {
   const a = element('a',text)
   a.href = url
   a.target = '_blank'
