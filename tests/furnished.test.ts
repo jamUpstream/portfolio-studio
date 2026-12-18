@@ -58,6 +58,32 @@ for (const count of [0,1,5,6,12]) {
   })
 }
 
+test('only exterior sides have windows, including the return trip and single studio', t => {
+  const {studio,rooms} = setup(t,12)
+  const shell = studio.scene.getObjectByName('Studio shell')!
+  const single = createRooms(projects)[0]!
+  for (const layout of [...rooms, rooms[1]!, rooms[0]!, single]) {
+    studio.setRoom(layout)
+    studio.scene.updateMatrixWorld()
+    for (const side of [-1,1]) {
+      const connected = side===1 ? layout.next : layout.previous
+      const direction = side===1 ? 'East' : 'West'
+      const ray = (y:number,z:number) => new Raycaster(
+        new Vector3(0,y,z),new Vector3(side,0,0),0,7)
+      for (const z of [-2.16,-.6,1.97]) {
+        for (const y of [1.65,2.6,4.12]) {
+          assert.equal(ray(y,z).intersectObject(shell).length>0,connected,
+            direction+' wall in room '+layout.index+' at '+y+','+z)
+        }
+      }
+      if (connected) {
+        const hit = ray(2.08,doorZ).intersectObject(studio.scene)[0]!
+        assert.equal(hit.object.name, studioLabel(layout.index+1+side))
+      }
+    }
+  }
+})
+
 test('walk east twice and back through the west doors without bouncing, leaking or crossing a closed wall', t => {
   const {walk,studio,rooms} = setup(t,12)
   frameStudio(studio.camera,1440,900)

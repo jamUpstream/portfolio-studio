@@ -102,11 +102,10 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   for (const side of [-1,1]) {
     if (!(side === 1 ? layout.next : layout.previous)) continue
     const door = createDoor(layout.index+1+side)
-    // Extend the jamb through the window bay to the transom.
+    // Return the frame to the plaster without a window casing or transom.
     const trim = joinery()
-    trim.box(0,1.78,-.095,2.06,3.56,.21,0xefe9db)
-    for (const x of [-1,1]) trim.box(x,2.25,.008,.096,4.5,.08,0xddb98c,.012)
-    trim.box(0,3.545,.01,2.1,.10,.10,0xddb98c,.012)
+    trim.box(0,1.50,-.11,1.8,3,.22,0xb48660)
+    trim.box(0,3.045,-.11,1.85,.09,.22,0xb48660)
     door.add(trim.finish())
     scene.add(at(door,side*5.78,0,doorZ,-side*Math.PI/2))
     doors.push({side,door})

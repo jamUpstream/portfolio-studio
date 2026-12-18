@@ -29,7 +29,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   const fog = new Fog(sky, 17, 52)
   scene.background = sky
   scene.fog = fog
-  const { shell, bulbs, updateCutaway: cutShell } = createShell(halfWidth)
+  const { shell, bulbs, updateCutaway: cutShell, setRoom: updateWalls } = createShell(halfWidth, layout)
   // A low base and sloping garden keep the floor edge grounded in cutaway views.
   const threshold = layout ? 1.25 : 0
   const base = new Mesh(new BoxGeometry(halfWidth*2,.21,9+threshold), new MeshLambertMaterial({color:0x926846}))
@@ -53,6 +53,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function setRoom(next: Layout) {
     disposeModels(room)
     room.clear()
+    updateWalls(next)
     layout = next
     contents = furnish(room,next,profile)
   }

@@ -5,9 +5,10 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Layout } from './layout.ts'
 
 // The room opens to the south (+Z). Coordinates are in metres, with the floor at Y=0.
-export function createShell(halfWidth = 6) {
+export function createShell(halfWidth = 6, layout?: Layout) {
   const extra = halfWidth - 6
   const width = halfWidth * 2
   const shell = new Group()
@@ -18,7 +19,7 @@ export function createShell(halfWidth = 6) {
   const plaster = 0xefe9db, ivory = 0xfff9e9, oak = 0xddb98c, timber = 0xb48660
   const dark = 0x32322b
 
-  function part(shape: BufferGeometry, x: number, y: number, z: number, tint: number) {
+  function part(shape: BufferGeometry, x: number, y: number, z: number, tint: number, hasSill = true) {
     const geo = shape.index ? shape.toNonIndexed() : shape
     geo.translate(x, y, z)
     const points = geo.getAttribute('position')
@@ -31,7 +32,7 @@ export function createShell(halfWidth = 6) {
       const sill = px > halfWidth-.05 ? 1.3 : 1.1
       const shade = tint === plaster
         ? 1 - .22 * Math.exp(-Math.abs(py - .2) * 6)
-            - .24 * Math.exp(-Math.abs(py - sill) * 7) * (pz < -4.45 && px < 4.26+extra || px >= halfWidth-.05 && Math.abs(pz)<2.6 ? 1 : 0)
+            - Number(hasSill) * .24 * Math.exp(-Math.abs(py - sill) * 7) * (pz < -4.45 && px < 4.26+extra || px >= halfWidth-.05 && Math.abs(pz)<2.6 ? 1 : 0)
             - .27 * Math.exp(-Math.max(0,corner) * 2.5)
             - .17 * Math.exp(-Math.abs(px - extra - 4.12) * 4) * (py > 1.11 && pz < -4.45 ? 1 : 0)
             - .16 * Math.exp(-Math.abs(py - 5.15) * 4)
@@ -68,7 +69,7 @@ export function createShell(halfWidth = 6) {
       material.depthWrite = opacity === 1
       material.colorWrite = opacity > 0
     })
-    return material
+    return mesh
   }
 
   // North window, deep reveals and a stepped oak sill.
@@ -93,19 +94,44 @@ export function createShell(halfWidth = 6) {
   }
   batch('North window', eye => 4.5 + eye.z)
 
-  for (const side of [-1,1]) {
-    const x = side*(6.12+extra)
-    wall(x, .65, 0, .24, 1.3, 9)
-    wall(x, 5.05, 0, .24, 1.1, 9)
-    for (const z of [-3.5,3.5]) wall(x, 2.9, z, .24, 3.2, 2)
-    for (const z of [-2.5,-1.25,0,1.25,2.5]) {
-      beam(x, 2.9, z, .25, 3.2, z === 0 ? .12 : .08)
+  // Keep the camera cutaway material when a room change replaces a side wall.
+  const sides = [-1,1].map(side => {
+    const x = side*(halfWidth+.12)
+    const direction = side < 0 ? 'West' : 'East'
+    function build(connected: boolean) {
+      if (connected) {
+        // A shared wall has neither a sill nor its baked shadow.
+        part(new BoxGeometry(.24,5.6,9,1,34,27),x,2.8,0,plaster,false)
+      } else {
+        wall(x, .65, 0, .24, 1.3, 9)
+        wall(x, 5.05, 0, .24, 1.1, 9)
+        for (const z of [-3.5,3.5]) wall(x, 2.9, z, .24, 3.2, 2)
+        for (const z of [-2.5,-1.25,0,1.25,2.5]) {
+          beam(x, 2.9, z, .25, 3.2, z === 0 ? .12 : .08)
+        }
+        for (const y of [1.31,3.55,4.52]) beam(x, y, 0, .34, .103, 5.13)
+        beam(side*(5.97+extra), 1.27, 0, .34, .123, 5.31)
+      }
+      beam(side*(halfWidth-.03), .11, 0, .095, .22, 9)
+      beam(side*(halfWidth-.03), .228, 0, .11, .036, 9, timber)
     }
-    for (const y of [1.31,3.55,4.52]) beam(x, y, 0, .34, .103, 5.13)
-    beam(side*(5.97+extra), 1.27, 0, .34, .123, 5.31)
-    beam(side*(5.97+extra), .11, 0, .095, .22, 9)
-    beam(side*(5.97+extra), .228, 0, .11, .036, 9, timber)
-    batch(side < 0 ? 'West window' : 'East window', eye => halfWidth - side*eye.x)
+    const connects = (room?: Layout) => !!(side < 0 ? room?.previous : room?.next)
+    const name = (solid:boolean) => direction + (solid ? ' wall' : ' window')
+    let solid = connects(layout)
+    build(solid)
+    const mesh = batch(name(solid), eye => halfWidth - side*eye.x)
+    return (room: Layout) => {
+      if (solid === connects(room)) return
+      solid = connects(room)
+      build(solid)
+      mesh.geometry.dispose()
+      mesh.geometry = mergeGeometries(pieces)
+      pieces.length = 0
+      mesh.name = name(solid)
+    }
+  })
+  function setRoom(room: Layout) {
+    for (const update of sides) update(room)
   }
   // A framed opening at the entry keeps the room readable when looking back.
   for (const side of [-1, 1]) {
@@ -142,7 +168,7 @@ export function createShell(halfWidth = 6) {
     // Check the entire view to the beanie, including cords above the shade.
     const pendant = new Vector3(x,y-.18,z)
     const nearest = new Vector3()
-    const shade = batch('Pendant', eye => {
+    const pendantMesh = batch('Pendant', eye => {
       sight.closestPointToPoint(pendant, true, nearest)
       const toHead = nearest.distanceTo(pendant) - .25
       const toCord = Math.hypot(eye.x-x, eye.z-z, Math.max(0,y-.3-eye.y))
@@ -158,6 +184,7 @@ export function createShell(halfWidth = 6) {
       new SphereGeometry(.093,16,12).translate(x,y-.18,z),
     ]), light))
     cutaways.push(() => {
+      const shade = pendantMesh.material
       light.opacity = shade.opacity
       light.transparent = shade.transparent
       light.depthWrite = shade.depthWrite
@@ -170,5 +197,5 @@ export function createShell(halfWidth = 6) {
     else sight.end.set(0, 1.72, 2.58)
     for (const update of cutaways) update(eye)
   }
-  return { shell, bulbs, updateCutaway }
+  return { shell, bulbs, updateCutaway, setRoom }
 }

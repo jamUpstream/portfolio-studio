@@ -24,7 +24,7 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     return {x, z, width, approach:{x, z:z+1.35}}
   }
 
-  // The door trim projects past the windowsill. Stop the player at the frame.
+  // The door trim projects into the room. Stop the player at the frame.
   if (previous) place(-5.67,doorZ,.24,1.9)
   if (next) place(5.67,doorZ,.24,1.9)
   const desks = projects.map((project, i) => {
