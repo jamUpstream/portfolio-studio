@@ -41,6 +41,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     hint.hidden = true
     walk.travel(stop)
     const layout = studio.layout!
+    // A menu reopened before the next frame must already show the new stop.
+    navigation.update(layout,walk.root,stop.id)
     if (roomNav) roomNav.update(layout)
     info.update(layout,walk.root.position,false,true)
     stations.update(layout,walk.root.position,info.selected)
