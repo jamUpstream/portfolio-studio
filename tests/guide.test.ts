@@ -87,3 +87,18 @@ test('reduced motion keeps the greeting, outfit changes replace the rig, and ret
   assert.equal(scene.children.length,0)
   assert.ok(controls.children.every(n=>n.removed))
 })
+
+test('a dance moves the guide rig in place then returns it to walking', t=>{
+  const {scene,guide}=setup(t)
+  guide.step(defaultLook,entry,false,1/60,false,6)
+  const arm=scene.getObjectByName('Left arm')!
+  const start=arm.quaternion.clone()
+  for(let frame=0;frame<22;frame++)guide.step(defaultLook,entry,false,1/60,false,6)
+  assert.ok(start.angleTo(arm.quaternion)>.03)
+  assert.equal(scene.getObjectByName('Left shin')!.visible,true)
+  assert.equal(scene.children[0]!.position.length(),0)
+  guide.step(defaultLook,{...entry,x:1,speed:1},false,1/60,false)
+  assert.equal(scene.getObjectByName('Left shin')!.visible,false)
+  assert.equal(scene.children[0]!.position.x,1)
+  guide.dispose()
+})

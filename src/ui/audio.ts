@@ -114,7 +114,7 @@ export function installAudio() {
     window.addEventListener('pointerup',resume,options)
     window.addEventListener('keydown',resume,options)
   }
-  return {mix,silence:()=>player.mix(0,0,party),cue:(id:Cue)=>player.cue(id),dispose(){
+  return {mix,select:player.select,get listening(){return enabled && levels.music>0},silence:()=>player.mix(0,0,party),cue:(id:Cue)=>player.cue(id),dispose(){
     enabled=false
     gesture.abort()
     speaker.remove()

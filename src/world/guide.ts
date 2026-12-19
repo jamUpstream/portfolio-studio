@@ -74,7 +74,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     if (welcome) bubble.style.transform='translate('+left+'px,'+(bottom-39)+'px) translate(-50%,-100%)'
   }
 
-  function step(look:Look,pose:Pose,welcome:boolean,dt:number,reduced:boolean) {
+  function step(look:Look,pose:Pose,welcome:boolean,dt:number,reduced:boolean,move=0) {
     if (!rig || (rig.look!==look && JSON.stringify(look)!==JSON.stringify(rig.look))) {
       if (rig) {
         rig.root.removeFromParent()
@@ -87,7 +87,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     const {x,z,yaw,speed}=pose
     root.position.set(x,0,z)
     root.rotation.y=yaw
-    animate(dt,speed*dt,reduced)
+    animate(dt,speed*dt,reduced,0,0,0,move)
     if (welcome && !elapsed) announcement.textContent=guideCopy.name+'. '+guideCopy.automatic+'. '+guideCopy.greeting
     if (!welcome && elapsed) announcement.textContent=''
     elapsed=welcome ? elapsed+dt : 0

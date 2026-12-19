@@ -60,7 +60,6 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   jump.title=copy.latest
   jump.setAttribute('aria-controls',feed.id)
   jump.innerHTML=icon('M12 4v14M5 11l7 7 7-7')
-  jump.append(element('span',copy.latest))
   jump.hidden=true
   function atLatest() {
     return scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<24
@@ -73,6 +72,14 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     scroll.scrollTop=scroll.scrollHeight
   }
   scroll.onscroll=updateJump
+  // A keyboard, rotation or validation message can resize the log without scrolling.
+  // Only keep following new messages when the visitor was already at the bottom.
+  const size=new ResizeObserver(()=>{
+    if (panel.hidden) return
+    if (jump.hidden) toLatest()
+    else updateJump()
+  })
+  size.observe(scroll)
 
   const prompt=element('div','','chat-prompt')
   prompt.hidden=true
@@ -81,7 +88,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   greet.setAttribute('aria-describedby',notice.id)
   const cancel=button('',copy.cancel,()=>{
     prompt.hidden=true
-    input.focus()
+    input.focus({preventScroll:true})
   })
   cancel.innerHTML=close.innerHTML
   prompt.append(greet,cancel)
@@ -99,8 +106,12 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   send.id='chat-send'
   send.setAttribute('aria-label',copy.send)
   send.innerHTML=icon('M12 19V5M5 12l7-7 7 7')
+  // Keep the keyboard open while the send request is in flight.
+  send.onmousedown=e=>{ if (document.activeElement===input) e.preventDefault() }
   form.append(input,send)
-  panel.append(header,scroll,jump,prompt,status,form)
+  const composer=element('div','','chat-compose')
+  composer.append(jump,form)
+  panel.append(header,scroll,prompt,status,composer)
   controls.append(toggle,panel)
 
   let online=false,sending=false,error='',target='',greeting=''
@@ -111,10 +122,10 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   const viewport=window.visualViewport
   function fitKeyboard() {
     if (!viewport || panel.hidden) return
-    const gap=window.innerHeight-viewport.height-viewport.offsetTop
-    panel.classList.toggle('keyboard',gap>110)
-    panel.style.setProperty('--keyboard-bottom',gap+8+'px')
-    panel.style.setProperty('--keyboard-height',viewport.height-16+'px')
+    const lost=window.innerHeight-viewport.height
+    panel.classList.toggle('keyboard',lost>72)
+    panel.style.setProperty('--keyboard-gap',Math.max(0,lost-viewport.offsetTop)+'px')
+    panel.style.setProperty('--keyboard-top',Math.max(0,viewport.offsetTop)+'px')
   }
   viewport?.addEventListener('resize',fitKeyboard)
   viewport?.addEventListener('scroll',fitKeyboard)
@@ -142,8 +153,9 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     showCount(0)
     refresh()
     toLatest()
-    if (prompt.hidden) input.focus({preventScroll:true})
-    else greet.focus({preventScroll:true})
+    const readFirst=matchMedia('(any-pointer:coarse) and (orientation:landscape)').matches
+    const focus=prompt.hidden ? (readFirst ? scroll : input) : greet
+    focus.focus({preventScroll:true})
   }
   function collapse() {
     panel.hidden=prompt.hidden=true
@@ -278,6 +290,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
       open(document.activeElement instanceof HTMLElement ? document.activeElement : toggle)
     },
     dispose() {
+      size.disconnect()
       viewport?.removeEventListener('resize',fitKeyboard)
       viewport?.removeEventListener('scroll',fitKeyboard)
       toggle.remove()

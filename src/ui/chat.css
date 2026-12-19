@@ -42,6 +42,7 @@
 #chat-panel:not([hidden]) {
   display:flex;
   flex-direction:column;
+  container:chat / size;
   z-index:4;
   width:min(344px,calc(100vw - 2 * var(--edge) - env(safe-area-inset-left) - env(safe-area-inset-right)));
   height:clamp(320px,50dvh,460px);
@@ -90,17 +91,14 @@
 #chat-panel .chat-scroll:focus-visible { outline:2px solid var(--sage,#3c6746); outline-offset:-3px }
 #controls #chat-panel #chat-older { margin:4px auto; color:var(--sage,#3c6746); padding-inline:12px }
 #controls #chat-panel #chat-latest:not([hidden]) {
-  display:flex;
-  align-self:center;
-  flex:none;
-  justify-content:center;
-  gap:6px;
-  padding-inline:14px;
+  flex:0 0 44px;
+  height:44px;
+  border-radius:50%;
   color:var(--sage,#315f40);
   background:var(--active,#dfebdd);
 }
 #controls #chat-panel #chat-latest:hover { background:var(--soft,#e9eee5) }
-#chat-latest svg { width:16px; stroke-width:2 }
+#chat-panel #chat-latest svg { width:21px; stroke-width:2 }
 #chat-panel .chat-empty {
   display:grid;
   place-items:center;
@@ -143,11 +141,19 @@
   background:var(--active,#dfebdd);
 }
 #controls #chat-panel #chat-greet { flex:1; font-size:13px; padding:0 6px }
+#chat-panel .chat-compose {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:8px;
+  margin:8px 12px 12px;
+}
 #chat-panel form {
   display:flex;
   align-items:center;
+  flex:1;
+  min-width:0;
   padding:3px;
-  margin:8px 12px 12px;
   border-radius:28px;
   background:var(--soft,#eeefe9);
 }
@@ -197,22 +203,39 @@
     right:calc(max(var(--edge),env(safe-area-inset-right)) + 58px);
   }
 }
-@media (max-height:440px) {
-  #controls:has(#chat-panel:not([hidden])) :is(#customize,#seat-action) { visibility:hidden }
-  #chat-panel { --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px) }
+/* In a short landscape window the full right column becomes the chat drawer.
+   Keep the joystick and the entrance on the left, away from the keyboard. */
+@media (max-height:620px) and (orientation:landscape) {
+  #controls:has(#chat-panel:not([hidden])) :is(#classic,#theme,#sound,#rooms,#customize,#seat-action,#travel,#help,#stations,#live-status,#live-arrival) { visibility:hidden }
+  #chat-panel:not([hidden]) {
+    --chat-bottom:max(8px,env(safe-area-inset-bottom));
+    height:460px;
+    max-height:calc(100dvh - var(--chat-bottom) - max(8px,env(safe-area-inset-top)));
+  }
 }
-@media (max-height:620px) {
-  #chat-panel:not([hidden]) { max-height:calc(100dvh - var(--chat-bottom) - 68px) }
+@media (max-height:620px) and (max-width:520px) and (orientation:landscape) {
+  #controls:has(#chat-panel:not([hidden])) :is(#home,#stick) { visibility:hidden }
+}
+#controls:has(#chat-panel.keyboard:not([hidden])) :is(#home,#rooms,#classic,#theme,#help,#travel,#customize,#seat-action,#stick,#sound,#stations,#live-status,#live-arrival) { visibility:hidden }
+#chat-panel.keyboard:not([hidden]) {
+  --chat-bottom:max(calc(var(--keyboard-gap) + 6px),env(safe-area-inset-bottom));
+  max-height:calc(100% - var(--chat-bottom) - max(calc(var(--keyboard-top) + 6px),env(safe-area-inset-top)));
+}
+@container chat (max-height:310px) {
   #chat-panel header { padding:5px 46px 6px 14px }
   #chat-close { top:1px; right:2px }
   #chat-panel h2 { font-size:15px }
-  #chat-panel form { margin:3px 8px 6px }
-  /* Save the remaining log height in landscape. */
-  #chat-panel #chat-latest { position:absolute; left:8px; bottom:9px }
-  #chat-latest span { display:none }
-  #chat-latest:not([hidden]) ~ form { margin-left:60px }
+  #chat-panel .chat-compose { margin:4px 8px 7px }
+  .chat-message { padding:7px 47px 7px 14px }
+  .chat-author { margin-bottom:1px }
 }
-#chat-panel.keyboard:not([hidden]) {
-  bottom:var(--keyboard-bottom);
-  max-height:var(--keyboard-height);
+/* With little space above a software keyboard, move Close beside the input. */
+@container chat (max-height:185px) {
+  #chat-panel header { padding:0; border:none }
+  #chat-panel h2, #chat-notice { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  #chat-close { top:auto; bottom:9px; right:2px }
+  #chat-panel .chat-compose { margin:3px 48px 6px 7px; gap:5px }
+  #chat-panel .chat-status:not(:empty) { padding:1px 7px }
+  #chat-panel .chat-scroll { margin-top:4px }
+  #chat-panel .chat-prompt:not([hidden]) { margin:0 5px }
 }

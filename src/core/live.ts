@@ -1,3 +1,5 @@
+import { partyId } from '../data/content.ts'
+import { connectMusic, type MusicListener } from './music.ts'
 import { RealtimeClient } from '@supabase/realtime-js'
 import { movement, readPlayer, type Player, type Pose } from '../player/presence.ts'
 import { connectChat, type ChatHooks } from './chat.ts'
@@ -6,6 +8,7 @@ import { createRoster } from '../player/roster.ts'
 
 export type TotalUpdates={receive:(total:unknown)=>void,refresh:()=>void}
 type Hooks = {
+  music:MusicListener
   visits:TotalUpdates
   hearts:TotalUpdates
   chat:ChatHooks
@@ -47,7 +50,10 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   let claim:{side:number,room:number}|undefined
   let revision=0
 
+  const music=connectMusic(base,headers,token,socket,()=>Date.now()+skew,hooks.music)
+
   function notify() {
+    music.enter(self?.room===partyId && hooks.pose().room===partyId)
     roster.expire(Date.now()+skew)
     if (!self || !connected || offline) confirmed=false
     const others=self ? roster.list(self.id) : []
@@ -220,6 +226,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     leave()
     guide.dispose()
     chat.dispose()
+    music.dispose()
     void socket.disconnect()
   }
   function hide(e:PageTransitionEvent) {
@@ -233,7 +240,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',show)
   void firstJoin()
-  return {dispose,chat,guide,
+  return {dispose,chat,guide,music,
     request(side:number,room:number) {
       if (!self) return false
       claim={side,room}

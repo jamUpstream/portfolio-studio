@@ -11,11 +11,13 @@ import { entry } from '../player/travel.ts'
 import { createPeople } from './people.ts'
 import '../ui/people.css'
 import { createGuide } from './guide.ts'
+import type { MusicListener } from '../core/music.ts'
+import { guideMove } from '../player/music.ts'
 import { createTrail } from '../player/trail.ts'
 import '../ui/guide.css'
 
 export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
-  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket:string|undefined,visits:TotalUpdates,hearts:TotalUpdates) {
+  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket:string|undefined,visits:TotalUpdates,hearts:TotalUpdates,music:MusicListener) {
   const {VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:key,VITE_STUDIO_LIVE:live}=import.meta.env
   const enabled=live==='true' || (!live && location.origin==='https://jam-ownstudio.vercel.app')
   const params=new URLSearchParams(location.search)
@@ -50,7 +52,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   function keydown(event:KeyboardEvent) {
     if (!near || event.code!=='KeyE' || event.defaultPrevented || event.repeat || event.isComposing ||
         event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || controls.hidden ||
-        document.querySelector('dialog[open],#stations .approached,#seat-action:not([hidden]),#project-card:not([hidden])') ||
+        document.querySelector('dialog[open],#stations .approached,#seat-action:not([hidden]),#dj-action:not([hidden]),#project-card:not([hidden])') ||
         (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input,textarea,select')))) return
     event.preventDefault()
     void pressGuide()
@@ -87,7 +89,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   void import('../core/live.ts').then(({connect})=>{
     if (disposed) return
     session=connect(url,key,ticket,{
-      visits,hearts,
+      visits,hearts,music,
       chat:{render:chat.render,
         bubble:(id,body)=>id===guideCopy.sender ? guide.say(body) : people.bubble(id,body),
         clearBubble:id=>id===guideCopy.sender ? guide.say('') : people.clearBubble(id)},
@@ -174,10 +176,12 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     const here={...local,x:pos.x,z:pos.z,yaw:walk.root.rotation.y,seat:walk.seatSide,room:room()}
     const pose=trail.step(studio.layout!,mine ? here : target,mine ? peers : [here,...peers],dt)
     proximity(pose.x,pose.z)
-    guide.step(turn.look,pose,false,dt,reduced)
+    const move=guideMove(Date.now(),studio.layout!.party,pose.speed,reduced)
+    guide.step(turn.look,pose,false,dt,reduced,move)
   }
 
   return {
+    get music(){return session?.music},
     pressGuide,
     change(next:Look) {
       if (!local?.owner) { look=guest=next; walk.dress(next) }

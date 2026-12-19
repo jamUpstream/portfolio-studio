@@ -174,3 +174,20 @@ export const danceCopy = {
 } as const
 
 export const soundCopy = {on:'Turn sound on',off:'Mute sound',music:'Music',effects:'Sound effects',title:'Sound',unavailable:'Sound unavailable'}
+
+export const djCopy = {
+  open:'DJ booth', close:'Close DJ booth', playing:'Playing', upload:'Upload MP3', remove:'Remove song',
+  studio:'Studio hours', party:'After hours', guest:'Guest track', intro:'Pick a song for everyone in this room.',
+  tempo:{studio:'Laid-back keys · 80 BPM',party:'Funk · 112 BPM'},
+  rights:'Only share music you have permission to play.',
+  limits:'MP3 · up to 5 MiB and 6 minutes',
+  help:'Use the speaker to hear music on this device.',
+  preview:'Local preview. Only you will hear changes.',
+  pending:'Connecting to the booth…', sending:'Changing the music…', expired:'The song has finished.',
+  invalid:'Choose a playable MP3 up to 5 MiB and 6 minutes.',
+  failed:'Couldn’t change the music. Stay near the decks and try again.',
+  stale:'Someone changed the song. Check what’s playing and try again.',
+  wait:'Please wait 15 seconds between uploads.',
+  replace:'Uploads are deleted when replaced, removed or finished.',
+  guide:'At the Party Room turntables, press E or tap DJ booth to change the music.',
+}

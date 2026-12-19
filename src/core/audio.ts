@@ -1,3 +1,4 @@
+import { remaining, type Playback } from '../player/music.ts'
 export type Cue='step'|'door'|'sit'|'stand'|'dance'|'open'|'heart'|'ball'
 type Voice='keys'|'bass'|'lead'|'kick'|'hat'|'brush'
 type Play=(voice:Voice,key:number,beats:number,gain:number)=>void
@@ -142,10 +143,38 @@ function engine(ctx:AudioContext) {
   effects.connect(ctx.destination)
   let track:GainNode|undefined, party=false
   let timer:ReturnType<typeof setInterval>|undefined
-  function mix(level:number,fx:number,club:boolean) {
+  let upload:Playback|undefined
+  let load:AbortController|undefined
+  let source:AudioBufferSourceNode|undefined
+  function cancel() {
+    load?.abort()
+    load=undefined
+    source?.stop(ctx.currentTime+.22)
+    source=undefined
+    upload=undefined
+  }
+  async function listen(song:Playback,bus:GainNode,signal:AbortSignal,fail:()=>void) {
+    try {
+      const data=await song.load(signal)
+      if(signal.aborted) return
+      // Limit decoded size on phones even if the hardware runs at 48 kHz.
+      const buffer=await new OfflineAudioContext(2,1,24000).decodeAudioData(data)
+      if(signal.aborted)return
+      const left=remaining(song.song,song.now())
+      const offset=song.song.duration-left
+      if(!left || offset>=buffer.duration) return fail()
+      source=ctx.createBufferSource()
+      source.buffer=buffer
+      source.connect(bus)
+      source.onended=()=>{if(!signal.aborted)fail()}
+      source.start(0,offset,left)
+    } catch { if(!signal.aborted) fail() }
+  }
+  function mix(level:number,fx:number,club:boolean,record?:Playback,fail=()=>{}) {
     const now=ctx.currentTime
     effects.gain.setTargetAtTime(fx,now,.022)
-    if (track && (!level || party!==club)) {
+    if (track && (!level || party!==club || upload!==record)) {
+      cancel()
       clearInterval(timer)
       track.gain.setTargetAtTime(0,now,.075)
       track=undefined
@@ -156,26 +185,32 @@ function engine(ctx:AudioContext) {
       bus.connect(ctx.destination)
       track=bus
       party=club
-      const beat=60/tempo(club)
-      let step=0,next=now+.028
-      // Keep time on the audio clock. Skip stale beats after a long main-thread stall.
-      function schedule() {
-        const clock=ctx.currentTime
-        if (next<clock) {
-          const missed=Math.ceil((clock-next)*4/beat)
-          next+=missed*beat/4
-          step+=missed
+      if (record) {
+        upload=record
+        load=new AbortController()
+        void listen(record,bus,load.signal,fail)
+      } else {
+        const beat=60/tempo(club)
+        let step=0,next=now+.028
+        // Keep time on the audio clock. Skip stale beats after a long main-thread stall.
+        function schedule() {
+          const clock=ctx.currentTime
+          if (next<clock) {
+            const missed=Math.ceil((clock-next)*4/beat)
+            next+=missed*beat/4
+            step+=missed
+          }
+          while(next<clock+.32) {
+            const swing=!club && step%2 ? .023 : 0
+            sounds.barStep(bus,next+swing,beat,club,step++)
+            next+=beat/4
+          }
         }
-        while(next<clock+.32) {
-          const swing=!club && step%2 ? .023 : 0
-          sounds.barStep(bus,next+swing,beat,club,step++)
-          next+=beat/4
-        }
+        schedule()
+        timer=setInterval(schedule,90)
       }
-      schedule()
-      timer=setInterval(schedule,90)
     }
-    track?.gain.setTargetAtTime(level,now,.08)
+    track?.gain.setTargetAtTime(record?level*.36:level,now,.08)
   }
   const ready:Partial<Record<Cue,number>>={}
   function cue(id:Cue) {
@@ -183,7 +218,7 @@ function engine(ctx:AudioContext) {
     ready[id]=ctx.currentTime+(id==='step' ? .19 : id==='ball' ? .14 : .08)
     sounds.cue(effects,id)
   }
-  return {ctx,mix,cue,dispose(){clearInterval(timer);void ctx.close()}}
+  return {ctx,mix,cue,dispose(){cancel();clearInterval(timer);void ctx.close()}}
 }
 
 const volume=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
@@ -191,13 +226,22 @@ const volume=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
 export function createAudio() {
   let player:ReturnType<typeof engine>|undefined
   let music=0,fx=0,party=false,disposed=false
+  let choice:Playback|undefined
+  function select(value?:Playback) {
+    choice=value
+    sync()
+  }
   let sleep:ReturnType<typeof setTimeout>|undefined
   function sync() {
     if (!player) return
     clearTimeout(sleep)
     const {ctx}=player
     const quiet=document.hidden || !(music || fx)
-    player.mix(quiet?0:music,quiet?0:fx,party)
+    const song=party?choice:undefined
+    const record=song?.song.track==='upload'?song:undefined
+    player.mix(quiet?0:music,quiet?0:fx,party && song?.song.track!=='studio',record,()=>{
+      if(choice===record)select()
+    })
     if (quiet) sleep=setTimeout(()=>void ctx.suspend().catch(()=>{}),450)
     else if (ctx.state!=='running') void ctx.resume().catch(()=>{})
   }
@@ -223,7 +267,7 @@ export function createAudio() {
     party=inParty
     sync()
   }
-  return {enable,mix,cue(id:Cue){
+  return {enable,mix,select,cue(id:Cue){
     if (player && fx && !document.hidden) player.cue(id)
   },dispose(){
     disposed=true

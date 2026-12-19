@@ -7,6 +7,7 @@ import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
 import { startVisits } from './core/visits.ts'
 import { startLoop } from './core/loop.ts'
+import { bindDJ } from './ui/dj.ts'
 import { installAudio } from './ui/audio.ts'
 import { bindDance } from './ui/dance.ts'
 import { bindHearts } from './ui/hearts.ts'
@@ -65,9 +66,10 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   })
   const hearts=bindHearts(canvas,studio,records,input.reset,()=>shared?.pressGuide())
   const info = bindProjects(controls,scene,camera,records.length,input.reset,hearts.control)
-  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash),{
+  const deck=bindDJ(controls,input.reset,audio,()=>shared)
+  const shared:ReturnType<typeof sharedStudio>=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash),{
     receive:value=>visits?.receive(value),refresh:()=>visits?.refresh(),
-  },hearts)
+  },hearts,deck.receive)
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
   const dance=bindDance(controls,input.reset,id=>{
     hint.hidden=true
@@ -146,6 +148,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   }
   function unavailable() {
     input.reset()
+    deck.close()
     dance.close()
     hearts.close()
     info.close()
@@ -172,7 +175,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
     dance.update(walk.move,!walk.seatSide && shared?.unavailable!=='pending')
-    if (canvas.hidden || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
+    if (canvas.hidden || deck.open || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -197,6 +200,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     const contact=walk.kicking
     if(contact && !kicking) audio.cue('ball')
     kicking=contact
+    deck.update(studio.layout!.index,walk.root.position)
     if (placing) syncLabels()
     if (roomNav) roomNav.update(studio.layout!)
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
@@ -211,6 +215,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stop()
     input.dispose()
     document.removeEventListener('click',feedback,true)
+    deck.dispose()
     audio.dispose()
     help.removeEventListener('click', openGuide)
     guide.removeEventListener('close', input.reset)
