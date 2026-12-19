@@ -29,6 +29,17 @@
   #seat-action kbd { display:none }
   #controls #seat-action:not([hidden]) { min-width:88px }
 }
-@media (max-width:615px) {
+@media (max-width:680px) {
   #controls #seat-action:not([hidden]) { bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px) }
+}
+/* Center long actions between the 86px joystick and 46px wardrobe button. */
+@media (max-width:390px) {
+  #controls #seat-action:not([hidden]) {
+    left:calc(50% + 20px);
+    max-width:calc(100vw - 2 * var(--edge) - 148px);
+    padding-inline:10px;
+    font-size:13px;
+    line-height:1.15;
+    text-wrap:balance;
+  }
 }

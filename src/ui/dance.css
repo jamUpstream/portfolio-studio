@@ -39,7 +39,7 @@
     right:calc(var(--right) + 58px);
   }
   #dance span,#dance kbd { display:none }
-  #controls:has(#seat-action:not([hidden])) #dance { bottom:calc(var(--bottom) + 116px) }
+  #controls:has(#seat-action:not([hidden]),#dj-action:not([hidden])) #dance { bottom:calc(var(--bottom) + 116px) }
 }
 /* Keep the side card and the controls in separate columns in landscape. */
 @media (orientation:landscape) {

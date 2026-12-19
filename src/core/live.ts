@@ -50,7 +50,6 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   let lastFrame='', lastSend=0, retryAt=0, lastFetch=0, skew=0
   let busy=false, closed=false, connected=false, fetching=false, initial=true
   let claim:{side:number,room:number}|undefined
-  let revision=0
 
   const music=connectMusic(base,headers,token,socket,()=>Date.now()+skew,hooks.music)
 
@@ -75,9 +74,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   async function firstJoin() {
     busy=true
     try {
-      const rows=await loadPlayers(1200)
-      if (rows && !closed) {
-        for (const row of rows) roster.receive(row)
+      if (await roster.refresh(()=>loadPlayers(1200)) && !closed) {
         hooks.join(roster.list(''))
       }
     } catch { /* The normal snapshot below will retry. */ }
@@ -87,20 +84,16 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   async function snapshot() {
     if (closed || fetching || !self) return
     const identity=self.id
-    const before=revision
     const start=performance.now()
     fetching=true
     lastFetch=start
     try {
-      const rows=await loadPlayers(5000)
-      if (!rows || closed || self?.id!==identity) return
+      const loaded=await roster.refresh(async()=>{
+        const rows=await loadPlayers(5000)
+        return !closed && self?.id===identity ? rows : undefined
+      })
+      if (!loaded || closed || self?.id!==identity) return
       confirmed=connected
-      // Keep events received while this read was in flight. The next read repairs missed deletes.
-      if (before===revision) {
-        const ids=new Set(rows.map(p=>(p as Player)?.id))
-        for (const p of roster.list(self.id)) if (!ids.has(p.id)) roster.remove(p.id)
-      }
-      for (const row of rows) roster.receive(row)
       if (initial) {
         initial=false
         // Simultaneous arrivals give the earlier session priority at the entrance.
@@ -116,7 +109,6 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   socket.channel('studio-roster')
     .on('postgres_changes',{event:'*',schema:'public',table:'studio_players'},event=>{
       if (closed) return
-      revision++
       if (event.eventType==='DELETE') {
         roster.remove(event.old.id)
         if (self && self.id===event.old.id) {

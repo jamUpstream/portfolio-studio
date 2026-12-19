@@ -8,6 +8,7 @@ export function bindInput(canvas: HTMLCanvasElement, stick: HTMLButtonElement) {
   const keys = new Set<string>()
   const knob = stick.firstElementChild as HTMLElement
   let thumb: number | undefined
+  let stickBox: DOMRect
   let drag: number | undefined
   let stickX = 0, stickY = 0
   let lastX = 0, lastY = 0
@@ -26,7 +27,7 @@ export function bindInput(canvas: HTMLCanvasElement, stick: HTMLButtonElement) {
 
   function updateStick(event: PointerEvent) {
     if (event.pointerId !== thumb) return
-    const { left, top, width, height } = stick.getBoundingClientRect()
+    const { left, top, width, height } = stickBox
     const radius = width / 4
     const dx = event.clientX - left - width / 2
     const dy = event.clientY - top - height / 2
@@ -39,6 +40,9 @@ export function bindInput(canvas: HTMLCanvasElement, stick: HTMLButtonElement) {
   }
   stick.addEventListener('pointerdown', event => {
     if (inactive() || event.button !== 0 || thumb !== undefined) return
+    // The stick is fixed and the studio resets gestures on resize.
+    stickBox = stick.getBoundingClientRect()
+    if (!stickBox.width || !stickBox.height) return
     stick.setPointerCapture(event.pointerId)
     thumb = event.pointerId
     updateStick(event)
@@ -72,7 +76,10 @@ export function bindInput(canvas: HTMLCanvasElement, stick: HTMLButtonElement) {
       if (thumb === event.pointerId) centerStick()
     }, options)
     canvas.addEventListener(type, event => {
-      if (drag === event.pointerId) drag = undefined
+      if (drag !== event.pointerId) return
+      drag = undefined
+      // Normal release keeps the final swipe until the next frame.
+      if (type !== 'pointerup') lookX = lookY = 0
     }, options)
   }
 
