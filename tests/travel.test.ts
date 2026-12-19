@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cafeId, courtId, partyCopy, partyId, projects } from '../src/data/content.ts'
-import { createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide } from '../src/world/layout.ts'
+import { workshopId, cafeId, courtId, partyCopy, partyId, projects } from '../src/data/content.ts'
+import { createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide } from '../src/world/layout.ts'
 import { createStudio, disposeModels } from '../src/world/studio.ts'
 import { destinations } from '../src/player/travel.ts'
 import { nearestStation } from '../src/player/stations.ts'
@@ -16,11 +16,11 @@ test('travel points clear obstacles and activate exactly their intended station'
   for (const count of [0,1,5,6,12]) {
     const rooms = createRooms(work.slice(0,count))
     const list = destinations(rooms)
-    assert.equal(list.length,count+8)
-    assert.deepEqual(list.at(-3),{id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
+    assert.equal(list.length,count+9)
+    assert.deepEqual(list.at(-4),{id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
     assert.equal(new Set(list.map(item=>item.id)).size,list.length)
     for (const stop of list) {
-      const room = stop.room===cafeId ? createCafeLayout(rooms.length) : stop.room===courtId ? createCourtLayout(rooms.length) : stop.room===partyId ? createPartyLayout(rooms.length) : rooms[stop.room]!
+      const room = stop.room===workshopId ? createWorkshopLayout(rooms.length) : stop.room===cafeId ? createCafeLayout(rooms.length) : stop.room===courtId ? createCourtLayout(rooms.length) : stop.room===partyId ? createPartyLayout(rooms.length) : rooms[stop.room]!
       assert.equal(doorSide(stop,room),0)
       assert.ok(Math.abs(stop.x)<=5.41 && stop.z>=-3.74 && stop.z<=3.99)
       for (const box of room.obstacles) {
@@ -33,6 +33,8 @@ test('travel points clear obstacles and activate exactly their intended station'
       if (stop.kind==='project') {
         assert.equal(project?.project.id,stop.id)
         assert.equal(station,undefined)
+      } else if(stop.kind==='workshop') {
+        assert.ok(room.workshop && !project && !station)
       } else if(stop.kind==='cafe') {
         assert.equal(room.cafe,true)
         assert.equal(project,undefined)
@@ -88,6 +90,7 @@ test('same-room and cross-room jumps reset camera, update collision and return h
     walk.step(.05,0,0,.6,.1,false)
     walk.travel(stop)
     if (stop.room===courtId) assert.equal(studio.layout?.court,true)
+    else if (stop.room===workshopId) assert.equal(studio.layout?.workshop,true)
     else if (stop.room===cafeId) assert.equal(studio.layout?.cafe,true)
     else if (stop.room===partyId) assert.equal(studio.layout?.party,true)
     else assert.equal(studio.layout,rooms[stop.room])

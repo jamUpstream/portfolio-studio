@@ -81,6 +81,13 @@ export function floorMap() {
       station('',layout.heart,13,11)
         .append(svg('path',{d:'M0 4C-9 -2 -3 -6 0 -3C3 -6 9 -2 0 4Z',fill:'currentColor'}))
     }
+    if(layout.workshop){
+      station('workshop',{x:0,z:-3.65},46,12).append(icon('M-5 2L0 -3L2 -1L-3 4H-5ZM-2 4H6'))
+      for(const side of [-1,1]){
+        station('',{x:side*4.08,z:-2.85},27,16)
+        station('',{x:side*4.36,z:3.22},18,14)
+      }
+    }
     if(layout.cafe){
       station('cafe',{x:-3.15,z:-2.75},37,17).append(icon('M-5 -3H3V1Q3 5 -1 5T-5 1ZM3 -2H5Q8 1 3 2M-3 -5V-6M0 -5V-6'))
       furnishings.append(svg('circle',{cx:34,cy:-28,r:13,fill:'var(--plan-fixture)'}))

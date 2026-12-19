@@ -59,7 +59,12 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   let court:ReturnType<typeof import('./court.ts').createCourt>|undefined
   let cafe:ReturnType<typeof import('./cafe.ts').createCafe>|undefined
+  let workshop:ReturnType<typeof import('./workshop.ts').createWorkshop>|undefined
   function stage(next:Layout) {
+    workshop=undefined
+    if(next.workshop) void import('./workshop.ts').then(({createWorkshop})=>{
+      if(layout===next && room.parent) workshop=createWorkshop(room)
+    })
     shell.visible=!next.cafe
     ground.position.y=next.cafe?-2.8:0
     cafe=undefined
@@ -126,6 +131,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     if(!layout?.cafe) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
+    workshop?.cutaway(eye,visitor)
     if(court) court.hoop.visible=eye.z> -2.8
     if(terrace?.root.visible)terrace.cutaway(eye,visitor)
     const booth=layout?.party && room.getObjectByName("Party stage")
@@ -197,7 +203,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

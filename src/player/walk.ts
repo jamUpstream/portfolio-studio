@@ -1,12 +1,12 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
-import { cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
+import { workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
 import { nearBench, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
-import { connectingRoom, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
+import { connectingRoom, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
@@ -121,7 +121,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     guests=self ? others : []
   }
 
-  const balls=()=>studio.layout?.party || studio.layout?.court || studio.layout?.cafe ? [] : bumps.balls
+  const balls=()=>studio.layout?.party || studio.layout?.court || studio.layout?.cafe || studio.layout?.workshop ? [] : bumps.balls
   function exitSpot(room:Layout,bench:Bench) {
     const bodies=guests.filter(p=>p.room===room.index).map(({x,z})=>({x,z,radius:.41}))
     // During the transition the seat claim is only valid near its bench.
@@ -152,7 +152,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   }
 
   function arrive(index: number, side: number, target = entry) {
-    const next = index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
+    const next = index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
     if (!next) return
     move=0
     if (seat) {
@@ -175,8 +175,8 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       bumps.reset()
     }
     syncBalls(true)
-    for (const toy of toys) toy.root.visible=!next.party && !next.court && !next.cafe
-    const landingPoint=guestLanding(side?{x:-side*(halfWidth-1.55),z:doorZ}:target,guests,next,next.party||next.court||next.cafe?[]:bumps.balls)
+    for (const toy of toys) toy.root.visible=!next.party && !next.court && !next.cafe && !next.workshop
+    const landingPoint=guestLanding(side?{x:-side*(halfWidth-1.55),z:doorZ}:target,guests,next,next.party||next.court||next.cafe||next.workshop?[]:bumps.balls)
     root.position.set(landingPoint.x,0,landingPoint.z)
     // Keep the same heading when walking through a door.
     if (!side) {
@@ -249,7 +249,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       const shortest = Math.atan2(Math.sin(angle), Math.cos(angle))
       root.rotation.y += shortest * (reduced ? 1 : 1 - Math.exp(-20*dt))
     }
-    if (!room?.party && !room?.court && !room?.cafe && toys.length && (reduced || landing === undefined || landing >= impact)) {
+    if (!room?.party && !room?.court && !room?.cafe && !room?.workshop && toys.length && (reduced || landing === undefined || landing >= impact)) {
       bumps.step(root.position,next,dt,reduced)
       syncBalls()
     }
@@ -264,7 +264,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   }
   return {root, faceBasket, step, visit, travel, dance, get move(){return move}, dress, startLanding, toggleSeat, setGuests,
     get kicking() {
-      return !studio.layout?.party && !studio.layout?.court && !studio.layout?.cafe && bumps.balls.some(b=>Math.hypot(b.vx,b.vz)>.18 &&
+      return !studio.layout?.party && !studio.layout?.court && !studio.layout?.cafe && !studio.layout?.workshop && bumps.balls.some(b=>Math.hypot(b.vx,b.vz)>.18 &&
         Math.hypot(b.x-root.position.x,b.z-root.position.z)<b.radius+.54)
     },
     get seatSide() { return seat?.bench.seat ?? 0 },

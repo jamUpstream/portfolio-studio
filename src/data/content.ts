@@ -23,6 +23,17 @@ export const projectCopy = {
   email:'jamtercenio1223@gmail.com', classic:'Classic view',
 }
 
+export const workshopId=1003
+export const workshopCopy={
+  name:'Creative Workshop',activity:'Sketches & notes',enter:'Enter Creative Workshop',back:'Return to Rooftop Café',
+  action:'Open board',title:'Workshop board',paper:'Paper',ink:'Ink',eraser:'Eraser',undo:'Undo',clear:'Clear',
+  colors:['Butter','Mint','Blush','Sky'],inks:['Charcoal','Pine','Coral','Blue'],
+  sketch:'Sketch here. Use arrow keys to move and Space to paint.',message:'Short note',placeholder:'Leave a little note…',
+  public:'Public for 24 hours. Keep personal details private.',local:'On this device for 24 hours.',
+  pin:'Pin note',saving:'Pinning…',saved:'Pinned!',empty:'No notes yet. Pin the first one.',
+  retry:'Board unavailable. Try again shortly.',cooldown:'Wait 30 seconds between notes.',close:'Close board',
+  move:'Stand closer to the board and try again.',recent:'Latest pins',compose:'New note',sketchLabel:'Pixel sketch',you:'You',loading:'Loading notes…',
+}
 export const cafeId = 1002
 export const cafeCopy = {
   name:'Rooftop Café', activity:'Coffee & conversation', enter:'Enter Rooftop Café', back:'Return to Half Court',
@@ -36,7 +47,7 @@ export const courtCopy = {
 }
 export const partyId = 1000
 export const partyCopy = {name:'Party Room',activity:'Music & dancing',back:'Return to Studio 01',enter:'Enter Party Room'}
-export const studioLabel = (number: number) => number===cafeId+1 ? cafeCopy.name : number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
+export const studioLabel = (number: number) => number===workshopId+1 ? workshopCopy.name : number===cafeId+1 ? cafeCopy.name : number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
 
 export const landscapes={hills:'Sage Hills',coast:'Island Coast',city:'City Lights'} as const
 export type Landscape=keyof typeof landscapes
@@ -104,7 +115,7 @@ export const chatCopy = {
 }
 
 export const seatCopy = {
-  coffee:cafeCopy.serve,returnCup:cafeCopy.returnCup,
+  board:workshopCopy.action,coffee:cafeCopy.serve,returnCup:cafeCopy.returnCup,
   aim:'Aim',shoot:'Shoot',
   openDoors:'Open terrace doors',closeDoors:'Close terrace doors',clearDoors:'Move clear to close',stepBack:'Step back to open',
   sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
@@ -113,7 +124,7 @@ export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it.',
+  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it. Go left again for Creative Workshop. At the board, press E or tap to pin a note or sketch.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

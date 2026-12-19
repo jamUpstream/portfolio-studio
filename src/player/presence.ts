@@ -1,4 +1,4 @@
-import { cafeId, courtId, partyId, danceCopy, welcome } from '../data/content.ts'
+import { workshopId, cafeId, courtId, partyId, danceCopy, welcome } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 import { entry } from './travel.ts'
 import { terracePosition } from './terrace.ts'
@@ -22,8 +22,8 @@ export function readPlayer(value:unknown): Player|undefined {
   if (dance!==undefined && (!Number.isInteger(dance) || dance<0 || dance>danceCopy.moves.length)) return
   if (!look || typeof id!=='string' || !uuid.test(id) ||
       typeof name!=='string' || !name || name.length>48 || owner!==(name===welcome.name) ||
-      !Number.isInteger(room) || room<0 || room>cafeId || (room===courtId && seat!==0) || !Number.isInteger(seat) || Math.abs(seat)>(room===partyId?4:room===cafeId?2:1) ||
-      ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>(room===partyId || room===courtId?8.5:room===cafeId?5.5:6) || (((room===courtId || room===cafeId) && Math.abs(z)>4) || z< -4.5 || (room===0 ? !terracePosition(x,z) : z>4.5)) ||
+      !Number.isInteger(room) || room<0 || room>workshopId || ((room===courtId || room===workshopId) && seat!==0) || !Number.isInteger(seat) || Math.abs(seat)>(room===partyId?4:room===cafeId?2:1) ||
+      ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>(room===partyId || room===courtId?8.5:room>=cafeId?5.5:6) || (((room===courtId || room>=cafeId) && Math.abs(z)>4) || z< -4.5 || (room===0 ? !terracePosition(x,z) : z>4.5)) ||
       typeof updated_at!=='string' || !Number.isFinite(Date.parse(updated_at))) return
   return {id,name,owner,room,x,z,yaw,seat,updated_at,look,...(dance===undefined?{}:{dance:seat?0:dance})}
 }

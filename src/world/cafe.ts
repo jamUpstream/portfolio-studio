@@ -62,7 +62,7 @@ export function createCafe(room:Group,art=cafeArt()){
     deck.box(x,2.05,z,.139,4.1,.139,0x885637)
     deck.box(x,4.12,z,.175,.09,.175,0xd09858)
   }
-  const north=railing(11.78),south=railing(11.78),east=railing(8.8,true),west=railing(8.8)
+  const north=railing(11.78),south=railing(11.78),east=railing(8.8,true),west=railing(8.8,true)
   north.position.z=-4.4
   south.position.z=4.4
   east.rotation.y=west.rotation.y=-Math.PI/2
@@ -79,7 +79,7 @@ export function createCafe(room:Group,art=cafeArt()){
     north.visible=eye.z> -4.4
     south.visible=eye.z<4.4
     east.visible=eye.x<5.4
-    west.visible=eye.x> -5.89
+    west.visible=eye.x> -5.4
     if(!visitor)return
     head.copy(visitor).y+=1.18
     ray.origin.copy(eye)

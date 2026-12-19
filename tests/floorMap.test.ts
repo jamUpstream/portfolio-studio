@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { projects } from '../src/data/content.ts'
-import { createCafeLayout, createCourtLayout, createPartyLayout, createRooms } from '../src/world/layout.ts'
+import { createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms } from '../src/world/layout.ts'
 import { floorMap } from '../src/ui/floorMap.ts'
 
 class SymbolNode {
@@ -41,7 +41,10 @@ test('floor plan tracks station numbers, heading and available exits across room
   assert.deepEqual(exits(),['west','east'])
   assert.ok(nodes().some(n=>n.dataset.station==='court'))
   update(createCafeLayout(rooms.length),{x:0,z:0},0,'cafe')
-  assert.deepEqual(exits(),['east'])
+  assert.deepEqual(exits(),['west','east'])
   assert.ok(nodes().some(n=>n.dataset.station==='cafe'))
+  update(createWorkshopLayout(rooms.length),{x:0,z:0},0,'workshop')
+  assert.deepEqual(exits(),['east'])
+  assert.ok(nodes().some(n=>n.dataset.station==='workshop'))
   assert.ok(!labels().includes('06'))
 })

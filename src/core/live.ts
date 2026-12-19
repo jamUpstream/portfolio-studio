@@ -1,3 +1,4 @@
+import type { Draft } from '../player/notes.ts'
 import { partyId } from '../data/content.ts'
 import { connectMusic, type MusicListener } from './music.ts'
 import { RealtimeClient } from '@supabase/realtime-js'
@@ -240,7 +241,24 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',show)
   void firstJoin()
-  return {dispose,chat,guide,music,
+  const board={
+    now:()=>Date.now()+skew,
+    async list(){
+      const path='/rest/v1/studio_workshop_notes?select=*&order=created_at.desc,id.desc&limit=24'
+      const res=await fetch(base+path,{headers,cache:'no-store',signal:AbortSignal.timeout(5500)})
+      if(!res.ok)throw Error('Board unavailable')
+      return res.json()
+    },
+    async pin(draft:Draft){
+      const res=await fetch(base+'/rest/v1/rpc/studio_pin',{headers,method:'POST',cache:'no-store',
+        body:JSON.stringify({p_token:token,p_body:draft.body,p_drawing:draft.drawing,p_paper:draft.paper}),
+        signal:AbortSignal.timeout(7000)})
+      const data=await res.json()
+      if(!res.ok)throw Error(data.code)
+      return Array.isArray(data)?data[0]:data
+    },
+  }
+  return {dispose,chat,guide,music,board,
     request(side:number,room:number) {
       if (!self) return false
       claim={side,room}

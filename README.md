@@ -20,11 +20,21 @@ These scenes come from the procedural edition in this repository. Open any scree
 | **Customize your avatar** | **Dance in the Party Room** |
 | [![Avatar appearance options and preview](docs/screenshots/02-avatar.jpg)](docs/screenshots/02-avatar.jpg) | [![A visitor dancing by the turntables](docs/screenshots/06-party.jpg)](docs/screenshots/06-party.jpg) |
 
-[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all eight screenshots](docs/screenshots)
+[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all nine screenshots](docs/screenshots)
+
+## Leave a sketch in the Creative Workshop
+
+Choose **Creative Workshop** in Stations or take the left door from the Rooftop Café. Look for the miniature projects on the workbenches. Walk up to the corkboard and press **E** or tap **Open board**.
+
+Choose your paper and ink, then draw on the 16 × 10 grid or leave a note of up to 100 characters. You can do both. With the keyboard, focus the grid, move with the arrow keys and press **Space** to paint. Choose **Pin note** to post.
+
+The live board is public. It shows your studio name with each pin, limits each session to one post every 30 seconds and expires pins after 24 hours. The six newest pins appear in the room. Open the board for up to 24 recent notes. Standalone builds keep pins on this device.
+
+![The procedural workshop with a large corkboard, project miniatures and tool racks](docs/screenshots/09-workshop.jpg)
 
 ## Meet at the Rooftop Café
 
-Choose **Rooftop Café** in Stations or walk through the left door of Half Court. Walk up to the striped coffee bar and press **E** or tap **Take a coffee**. Pick one of four chairs to sit and sip. Return your cup at the counter or leave through the green door to head back to the court.
+Choose **Rooftop Café** in Stations or walk through the left door of Half Court. Walk up to the striped coffee bar and press **E** or tap **Take a coffee**. Pick one of four chairs to sit and sip. Return your cup at the counter or leave through the right door to head back to the court.
 
 Visitors in a live session share the chairs. Your cup stays on your device. Choose a different landscape in Help or switch to night for a view under the string lights.
 
@@ -146,7 +156,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court and café seats through `20261219140000_studio_cafe.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats and workshop notes through `20261219150000_studio_workshop.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 
