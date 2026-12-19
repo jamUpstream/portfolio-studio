@@ -4,11 +4,23 @@
 
 I’m James Tercenio, a product builder from the Philippines. I turned my portfolio into a studio you can walk through. Each project has a desk. Walk up to a screen to explore the work, sit down with other visitors or head through the left door for a dance break.
 
-![A visitor facing five project desks in the studio](public/studio.jpg)
+![The procedural Studio entrance with five project desks and the visitor avatar](docs/screenshots/01-studio.jpg)
 
 **This is the procedural edition.** Three.js builds the rooms, props and characters in code. The project uses TypeScript and Vite. No Blender install, paid assets or database required.
 
 The live studio also shows my Blender models, including the modular avatar, furniture and ceramics. I’ll offer the editable **Blender model kits** separately. They aren’t listed in a store yet.
+
+## Screenshots
+
+These scenes come from the procedural edition in this repository. Open any screenshot for the full 1920 × 1080 view.
+
+| Explore a project after dark | Step onto the terrace |
+| --- | --- |
+| [![KEYSMASH desk with the city lights outside](docs/screenshots/04-evening.jpg)](docs/screenshots/04-evening.jpg) | [![Island Coast seen from the terrace](docs/screenshots/03-terrace.jpg)](docs/screenshots/03-terrace.jpg) |
+| **Customize your avatar** | **Dance in the Party Room** |
+| [![Avatar appearance options and preview](docs/screenshots/02-avatar.jpg)](docs/screenshots/02-avatar.jpg) | [![A visitor dancing by the turntables](docs/screenshots/06-party.jpg)](docs/screenshots/06-party.jpg) |
+
+[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all six screenshots](docs/screenshots)
 
 ## Run locally
 
@@ -114,9 +126,9 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Presence and dance.** Up to 24 guests can join the owner. Each browser sends a random session token, outfit, room, position, facing, seat and dance state. Guests see generated names. Inactive players disappear after 30 seconds. When full or disconnected, the client retries while you explore solo. The owner joins through a single-use CMS ticket.
 - **Chat.** The right-hand chat shows unread messages and a shortcut to the latest post. Messages are public across rooms for 24 hours. Mute hides a sender’s posts and bubbles for this visit. The server limits each player to 200 characters per message and one send every two seconds. Row policies hide expired messages and a minute job deletes them and their retry receipts.
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
-- **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Heart choices can be undone in the same browser. Clearing browser storage resets that identity. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
+- **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback and terrace bounds through `20261219110000_studio_terrace.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds and repeated hearts through `20261219120000_studio_heart_clicks.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

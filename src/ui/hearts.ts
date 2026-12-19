@@ -22,15 +22,12 @@ export function bindHearts(canvas:HTMLCanvasElement,studio:ReturnType<typeof cre
     const {liked,total,status}=feed.read(target)
     const count=total?.toLocaleString('en-US') ?? '—'
     const name=names.get(target)!
-    const action=(liked?copy.undo:copy.give)+name
-    const busy=status==='saving'||status==='loading'
-    const confirmed=status==='added'||status==='removed'
-    const message=status==='ready'?action:confirmed?copy[status]+name+' · '+copy.reverse:copy[status]
-    node.setAttribute('aria-label',[message,status==='ready'||confirmed?'':name,copy.count+' '+count,
+    const message=status==='ready'?(liked?copy.more:copy.give)+name:copy[status]
+    node.setAttribute('aria-label',[message,status==='ready'?'':name,copy.count+' '+count,
       feed.preview?copy.preview:''].filter(Boolean).join(' · '))
-    node.setAttribute('aria-pressed',String(liked))
-    node.setAttribute('aria-disabled',String(busy))
-    node.title=action
+    node.classList.toggle('given',liked)
+    node.disabled=status==='loading'
+    node.title=message
     const label=node.querySelector('.heart-message')!
     if(label.textContent!==message) label.textContent=message
     node.querySelector('.heart-count')!.textContent=count
@@ -41,8 +38,9 @@ export function bindHearts(canvas:HTMLCanvasElement,studio:ReturnType<typeof cre
     const icon=element('span','','heart-symbol')
     icon.setAttribute('aria-hidden','true')
     const label=element('span','','heart-message')
-    label.setAttribute('role','status')
-    node.append(icon,label,element('span','','heart-count'))
+    const total=element('span','','heart-count')
+    total.setAttribute('role','status')
+    node.append(icon,label,total)
     if(feed.preview) node.append(element('span',copy.preview,'heart-preview'))
     draw(node)
     return node

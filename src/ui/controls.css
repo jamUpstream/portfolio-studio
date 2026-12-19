@@ -8,6 +8,8 @@
 body { font-family: Schibsted, system-ui, sans-serif }
 .visually-hidden, #skip-studio:not(:focus) {
   position: absolute;
+  /* The controls follow a full-height canvas. Keep their 1px labels inside it. */
+  inset: 0 auto auto 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
