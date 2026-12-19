@@ -1,12 +1,14 @@
-import { arcadeCopy as copy } from '../data/content.ts'
+import type { WebGLRenderer } from 'three'
+import { bowlingCopy, arcadeCopy as copy } from '../data/content.ts'
 import { nearCabinet,readScores } from '../player/arcade.ts'
 import type { createStudio } from '../world/studio.ts'
 import type { sharedStudio } from '../world/shared.ts'
 import type { createWalk } from '../player/walk.ts'
 import { button,element } from './projectPanel.ts'
 import './arcade.css'
+import './bowling.css'
 
-const actions=['rush','stack','memory'] as const
+const actions=['rush','stack','memory','bowl'] as const
 const localBests=new Map<number,number>()
 const key=(id:number)=>'studio.arcade.best.'+id
 function best(id:number){
@@ -19,9 +21,9 @@ function best(id:number){
 }
 
 export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
-  shared:ReturnType<typeof sharedStudio>,reset:()=>void,sound:(ok:boolean)=>void){
+  shared:ReturnType<typeof sharedStudio>,renderer:WebGLRenderer,reset:()=>void,sound:(ok:boolean)=>void){
   let active:(()=>void)|undefined
-  const nearby=()=>walk.move?0:nearCabinet(studio.layout!.index,walk.root.position)
+  const nearby=()=>walk.move || (studio.layout?.bowling && !studio.bowling)?0:nearCabinet(studio.layout!.index,walk.root.position)
   function press(){
     const game=nearby(),data=copy.games[game-1]
     if(active || !data)return
@@ -34,8 +36,8 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
     const title=element('h2',data.title)
     title.id='game-title'
     const header=element('header')
-    const close=button('×',copy.close,()=>dialog.close(),'arcade-close')
-    const badge=element('span','0'+game,'game-number')
+    const close=button('×',game===4?bowlingCopy.close:copy.close,()=>dialog.close(),'arcade-close')
+    const badge=element('span',game===4?bowlingCopy.lane:'0'+game,'game-number')
     const counter=element('span','','game-score')
     const points=element('strong','0')
     counter.append(copy.score+' ',points)
@@ -113,9 +115,9 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
       start.disabled=true
       const expected=++version
       start.textContent=copy.loading
-      const module=await import('./arcadeGames.ts').catch(()=>undefined)
+      const module=await (game===4?import('./bowling.ts'):import('./arcadeGames.ts')).catch(()=>undefined)
       if(version!==expected)return
-      if(!module){
+      if(!module || game===4 && !studio.bowling){
         status.textContent=copy.retry
         start.textContent=copy.start
         start.disabled=false
@@ -130,7 +132,11 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
       menu.hidden=true
       host.hidden=false
       dialog.scrollTop=0
-      stop=module.playGame(host,game,n=>points.textContent=String(n),n=>void finish(n),sound)
+      const update=(n:number)=>{points.textContent=String(n)}
+      const done=(n:number)=>void finish(n)
+      stop='playBowling' in module
+        ? module.playBowling(host,studio.bowling!,renderer,update,done,sound)
+        : module.playGame(host,game,update,done,sound)
     }
     function cleanup(){
       if(active!==cleanup)return

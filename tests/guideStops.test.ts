@@ -3,10 +3,11 @@ import test from 'node:test'
 import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
 import { createTrail,roam } from '../src/player/trail.ts'
-import { createCinemaLayout,createRooms,createCafeLayout,createCourtLayout,createPartyLayout,createWorkshopLayout,createArcadeLayout } from '../src/world/layout.ts'
+import { createBowlingLayout,createCinemaLayout,createRooms,createCafeLayout,createCourtLayout,createPartyLayout,createWorkshopLayout,createArcadeLayout } from '../src/world/layout.ts'
 
 const visitor={id:'1',name:'Visitor',room:0,x:0,z:1.7,yaw:0,seat:0,look:defaultLook,updated_at:'',owner:false}
 const stops=[
+  [createBowlingLayout(2),'bowling'],
   [createCinemaLayout(2),'cinema'],
   [createRooms(projects)[0]!,'browse'],[createCafeLayout(2),'cafe'],[createCourtLayout(2),'basketball'],
   [createArcadeLayout(2),'arcade'],[createWorkshopLayout(2),'browse'],[createPartyLayout(2),'dance']
@@ -14,7 +15,7 @@ const stops=[
 
 test('solo breaks start after following, stop at the correct activity and return to the visitor',()=>{
   for(const [room,kind] of stops){
-    const trail=createTrail(),guest={...visitor,room:room.index}
+    const trail=createTrail(),guest={...visitor,room:room.index,z:room.bowling ? 2.68 : visitor.z}
     let active=0,returned=false
     for(let i=0;i<20*30;i++){
       const pose=trail.step(room,guest,[],1/30,true)
@@ -75,7 +76,7 @@ test('the roaming guide actually reaches every activity from a moving route',()=
     if(kind==='browse')continue
     const trail=createTrail()
     let active=0
-    for(let frame=0;frame<210*30;frame++){
+    for(let frame=0;frame<240*30;frame++){
       const pose=trail.wander(layout,frame*1000/30,1/30,false)
       const scheduled=roam(layout,frame*1000/30)
       if(scheduled && pose)assert.ok(Math.hypot(scheduled.x-pose.x,scheduled.z-pose.z)<.02,kind+' off route')

@@ -6,6 +6,7 @@ import { doorZ, type Layout } from '../world/layout.ts'
 
 const distance=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)
 const center={x:0,z:0}
+const aisle=(room:Layout)=>room.bowling ? {x:0,z:2.68} : center
 
 // Stay on the rug side of the doors, including their landing spots.
 function clear(room:Layout,x:number,z:number,crossing=false) {
@@ -29,7 +30,7 @@ function shoulder(room:Layout,target:Player,guests:readonly Player[]) {
       const x=target.x+cos*lateral+sin*behind
       const z=target.z-sin*lateral+cos*behind
       // Reject pockets behind desks that cannot be entered from the rug.
-      if (clear(room,x,z) && guests.every(p=>Math.hypot(x-p.x,z-p.z)>.96) && path(room,center,{x,z},[])) return {x,z}
+      if (clear(room,x,z) && guests.every(p=>Math.hypot(x-p.x,z-p.z)>.96) && path(room,aisle(room),{x,z},[])) return {x,z}
     }
   }
 }
@@ -71,11 +72,11 @@ type Pose=Position & {speed:number,yaw:number,activity?:GuideActivity}
 
 export function roam(room:Layout,ms:number,exiting=false):Pose|undefined {
   // The Party Room is west of Studio 01 and outside the project numbering.
-  const span=room.count+5
-  const beat=ms/3000+30
+  const span=room.count+6
+  const beat=ms/3000+35
   const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
-  const index=(section>span ? span*2-section : section)-6
-  const local=room.cinema?-6:room.arcade?-5:room.workshop?-4:room.cafe?-3:room.court?-2:room.party?-1:room.index
+  const index=(section>span ? span*2-section : section)-7
+  const local=room.bowling?-7:room.cinema?-6:room.arcade?-5:room.workshop?-4:room.cafe?-3:room.court?-2:room.party?-1:room.index
   if (index!==local) {
     if (!exiting) return
     const side=Math.sign(index-local)
@@ -115,7 +116,7 @@ export function createTrail() {
       guests.push(target)
       if (layout!==room) {
         const welcome=!room && layout.index===0 && guests.every(p=>distance(center,p)>.9)
-        position=welcome ? center : goal ?? center
+        position=welcome ? center : goal ?? aisle(layout)
         yaw=welcome ? Math.PI : Math.atan2(position.x-target.x,position.z-target.z)
         room=layout
       }
@@ -143,7 +144,7 @@ export function createTrail() {
     stop=undefined
     if (greeting) {
       room=layout
-      position=center
+      position=aisle(layout)
       yaw=Math.PI
     }
     previous=undefined
@@ -166,7 +167,7 @@ export function createTrail() {
     let aim:Position=end
     const lane=layout.halfWidth-2.2
     if (Math.abs(end.x)>lane && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*lane,z:doorZ}
-    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[],true)) aim=waypoint(layout,position,aim,[]) ?? center
+    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[],true)) aim=waypoint(layout,position,aim,[]) ?? aisle(layout)
     const gap=distance(position,aim)
     const moved=Math.min(2.6*dt,gap)
     const dx=aim.x-position.x,dz=aim.z-position.z

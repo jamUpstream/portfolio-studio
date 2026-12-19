@@ -22,6 +22,14 @@ These scenes come from the procedural edition in this repository. Open any scree
 
 [See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all screenshots](docs/screenshots)
 
+## Bowl ten frames
+
+Choose **Stations → Bowling Alley** or take the left door in the Cinema Room. Approach the lane and press **E** or tap **Bowl**. Aim with ← and →, adjust power with ↑ and ↓, then press **Space** or **Enter**. On touch screens, drag the sliders and tap **Roll**.
+
+Everyone gets their own game, so you can play at the same time. A strike or spare in frame ten earns bonus throws. Your best stays in this browser. With live sessions enabled, other visitors see when you’re bowling and the top 20 show studio names. The browser scores each throw. The server checks proximity at the start, elapsed time and the final score range.
+
+![Ten pins below the retro Bowling sign, with ball racks on both sides](docs/screenshots/12-bowling.jpg)
+
 ## Watch Night Flight
 
 Walk through the left door of the Arcade Room or choose **Cinema Room** in Stations. A golden paper plane flies over the coast in *Night Flight*, an original 48-second silent loop drawn in the browser.
@@ -178,7 +186,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out. On a solo visit, he takes short breaks in your room and comes back to you. Watch him shoot hoops, play an arcade game, sip coffee, watch the film or dance. His animations leave seats, cabinets and scores available to visitors.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes and arcade rankings through `20261219170000_studio_cinema.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes, arcade rankings, cinema seats and bowling through `20261219180000_studio_bowling.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

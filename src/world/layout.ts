@@ -1,5 +1,5 @@
 import { cabinetXs } from '../player/arcade.ts'
-import { cinemaId, arcadeId, workshopId, cafeId, courtId, partyId, type Project } from '../data/content.ts'
+import { bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, partyId, type Project } from '../data/content.ts'
 import type { Box, Position } from '../player/collision.ts'
 
 const capacity = 5
@@ -15,6 +15,7 @@ export function createRooms(projects: readonly Project[]): Layout[] {
 
 export function createLayout(projects: readonly Project[], index = 0, count = 1) {
   if (projects.length > capacity) throw new RangeError('Use createRooms for more than five projects')
+  const bowling=index===bowlingId
   const cinema=index===cinemaId
   const arcade=index===arcadeId
   const workshop=index===workshopId
@@ -22,8 +23,8 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
   const court=index===courtId
   const party=index===partyId
   const partyDoor=index===0 && count>1
-  const previous = index > 0 && !cinema
-  const next = cinema || arcade || workshop || cafe || party || court || index+1 < count
+  const previous = index > 0 && !bowling
+  const next = bowling || cinema || arcade || workshop || cafe || party || court || index+1 < count
   const spacing = 2.96
   const halfWidth = party || court ? 9 : 6
   const obstacles: Box[] = []
@@ -70,6 +71,10 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     place(0,-3.87,1.12,.8)
     for(const x of [-5.8,5.8])place(x,-3.65,2.5,1)
   }
+  if(bowling){
+    place(0,-1.5,3.2,5.76)
+    for(const side of [-1,1])place(side*3.55,-2.95,1.9,1.15)
+  }
   if(cinema)place(0,-3.84,12,1.32)
   if(arcade){
     for(const x of cabinetXs)place(x,-2.95,1.86,1.5)
@@ -88,12 +93,12 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     place(0,-4.08,11,.52)
     for(const x of [-2.7,2.7])place(x,3.45,.76,.76)
   }
-  const seats=cinema || cafe ? [-2,-1,1,2] : court || workshop || arcade ? [] : party ? [-4,-3,-2,-1,1,2,3,4] : index===0 ? [] : [-1,1]
+  const seats=cinema || cafe ? [-2,-1,1,2] : court || workshop || arcade || bowling ? [] : party ? [-4,-3,-2,-1,1,2,3,4] : index===0 ? [] : [-1,1]
   const benches=seats.map(seat=>{
     const x=cinema || cafe ? Math.sign(seat)*(Math.abs(seat)===1?1.6:3.8) : party ? Math.sign(seat)*(1.7+1.8*(Math.abs(seat)-1)) : 3.75*seat
     return {...place(x,3.64,cinema?1.4:cafe?1.24:party?1.72:2.36,.94),seat,approach:{x,z:2.29}}
   })
-  const pots = cinema || arcade || workshop || cafe ? [] : [-1,1].flatMap(side => {
+  const pots = bowling || cinema || arcade || workshop || cafe ? [] : [-1,1].flatMap(side => {
     const corner = { ...place(side*(halfWidth-.84),-3.19,.88,.9), height:2.74 }
     if (index !== 0) return [corner]
     const front = { ...place(side*(halfWidth-.53),3.79,.46,.46), height:.84 }
@@ -101,7 +106,7 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     const window = { ...place(side*(halfWidth-.78),1.25,.6,.64), height:1.66 }
     return [corner,window,front]
   })
-  return { index, count, party, court, cafe, workshop, arcade, cinema, partyDoor, previous, next, desks, halfWidth, about, timeline, easel, counter, heart, benches, pots, obstacles }
+  return { index, count, party, court, cafe, workshop, arcade, cinema, bowling, partyDoor, previous, next, desks, halfWidth, about, timeline, easel, counter, heart, benches, pots, obstacles }
 }
 
 export type Layout = ReturnType<typeof createLayout>
@@ -111,6 +116,9 @@ export function createPartyLayout(count:number) {
 }
 export function createCourtLayout(count:number) {
   return createLayout([],courtId,count)
+}
+export function createBowlingLayout(count:number) {
+  return createLayout([],bowlingId,count)
 }
 export function createCinemaLayout(count:number) {
   return createLayout([],cinemaId,count)
@@ -125,7 +133,8 @@ export function createCafeLayout(count:number) {
   return createLayout([],cafeId,count)
 }
 export function connectingRoom(layout:Layout,side:number) {
-  if(layout.cinema) return arcadeId
+  if(layout.bowling) return cinemaId
+  if(layout.cinema) return side<0 ? bowlingId : arcadeId
   if(layout.arcade) return side<0 ? cinemaId : workshopId
   if(layout.workshop) return side<0 ? arcadeId : cafeId
   if(layout.cafe) return side<0 ? workshopId : courtId

@@ -3,7 +3,7 @@ import type { Position } from './collision.ts'
 import type { Player } from './presence.ts'
 import { cabinetXs } from './arcade.ts'
 
-export type GuideActivity={kind:'basketball'|'cinema'|'arcade'|'cafe'|'dance'|'browse',seconds:number,slot:number}
+export type GuideActivity={kind:'basketball'|'bowling'|'cinema'|'arcade'|'cafe'|'dance'|'browse',seconds:number,slot:number}
 
 type Stop=Position & {yaw:number,kind:GuideActivity['kind'],slot:number}
 
@@ -11,7 +11,13 @@ export function activityStop(room:Layout,lap:number,reverse:boolean):Stop|undefi
   // The route turns around midway through the screening. Keep the same chair.
   const side=(lap%2===0 ? 1 : -1)*(reverse && !room.cinema ? -1 : 1)
   let kind:GuideActivity['kind'],slot:number,x:number,z:number,yaw=0
-  if(room.arcade){
+  if(room.bowling){
+    kind='bowling'
+    slot=lap%2?1:-1
+    x=1.36
+    z=2.46
+    yaw=.51
+  }else if(room.arcade){
     kind='arcade'
     slot=lap%cabinetXs.length+1
     x=cabinetXs[slot-1]!
@@ -41,6 +47,7 @@ export function activityStop(room:Layout,lap:number,reverse:boolean):Stop|undefi
 export function occupiedStop(room:Layout,point:Position,activity:Pick<GuideActivity,'slot'|'kind'>,guest:Player){
   if(guest.room!==room.index)return false
   const {slot,kind}=activity
+  if(kind==='bowling' && guest.arcade===4)return true
   if((kind==='cafe'||kind==='cinema') && guest.seat===slot || kind==='arcade' && guest.arcade===slot)return true
   return Math.hypot(guest.x-point.x,guest.z-point.z)<1.08
 }

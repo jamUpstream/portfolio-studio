@@ -3,7 +3,7 @@ import { holdBasketball } from '../player/courtPose.ts'
 import { flight, launch, path, type Shot } from '../player/shots.ts'
 import type { GuideActivity } from '../player/guideActivities.ts'
 
-type RoomProps={scene:Scene,court?:{ball:Object3D},cafe?:{cup:Object3D}}
+type RoomProps={scene:Scene,bowling?:{demo:(time:number)=>void},court?:{ball:Object3D},cafe?:{cup:Object3D}}
 
 // The guide borrows the room's artwork only. Its props have independent
 // transforms, and are detached before the room disposes its geometry.
@@ -79,8 +79,15 @@ export function createGuideActivities(root:Group,studio:RoomProps){
       }
     }
     if(kind!=='arcade')releaseControls()
+    studio.bowling?.demo(activity?.kind==='bowling' && !reduced ? activity.seconds : 0)
     if(!activity)return
     const t=activity.seconds
+    if(kind==='bowling' && !reduced){
+      const phase=t%3.2
+      const swing=MathUtils.smoothstep(phase,.25,.76)-MathUtils.smoothstep(phase,.8,1.46)
+      right.rotation.x=1.8*swing-.58*(1-MathUtils.smoothstep(phase,.15,.4))
+      left.rotation.z=.64*swing
+    }
     if(kind==='basketball' && prop)basketball(prop,t,reduced)
     if(kind==='cafe' && prop)coffee(prop,t,reduced)
     if(kind==='arcade'){

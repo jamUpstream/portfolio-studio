@@ -91,7 +91,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   function prepareArcade(){
     if(arcade)return
     void import('./ui/arcade.ts').then(({bindArcade})=>{
-      arcade??=bindArcade(controls,studio,walk,shared,input.reset,ok=>audio.cue(ok?'heart':'ball'))
+      arcade??=bindArcade(controls,studio,walk,shared,renderer,input.reset,ok=>audio.cue(ok?'heart':'ball'))
     })
   }
   const workshop=bindWorkshop(controls,studio,walk,records,shared,input.reset)
@@ -130,7 +130,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema' || stop.kind==='bowling') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -222,7 +222,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (audibleRoom!==studio.layout) {
       audibleRoom=studio.layout!
       if(audibleRoom.cinema)prepareCinema()
-      if(audibleRoom.arcade)prepareArcade()
+      if(audibleRoom.arcade || audibleRoom.bowling)prepareArcade()
       if(audibleRoom.court)prepareCourt()
       audio.mix(audibleRoom.party,audibleRoom.arcade)
       audio.cue('door')

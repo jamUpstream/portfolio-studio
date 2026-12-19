@@ -1,4 +1,5 @@
 import type { Draft } from '../player/notes.ts'
+import { nearCabinet } from '../player/arcade.ts'
 import { partyId } from '../data/content.ts'
 import { connectMusic, type MusicListener } from './music.ts'
 import { RealtimeClient } from '@supabase/realtime-js'
@@ -269,6 +270,12 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     },
     round(game:number,score:number|null=null){
       const request=pending.then(async()=>{
+        // An immediate start after fast travel can precede the first position update.
+        if(game===4 && score===null){
+          for(let i=0;i<10 && !closed && (!self || nearCabinet(self.room,self)!==4);i++){
+            await new Promise(resolve=>setTimeout(resolve,100))
+          }
+        }
         if(closed || !self)throw Error('Session unavailable')
         const res=await fetch(base+'/rest/v1/rpc/studio_arcade',{headers,method:'POST',
           body:JSON.stringify({p_token:token,p_game:game,p_score:score}),signal:AbortSignal.timeout(4000)})

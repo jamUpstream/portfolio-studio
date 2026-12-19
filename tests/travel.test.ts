@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cinemaId, arcadeId, workshopId, cafeId, courtId, partyCopy, partyId, projects } from '../src/data/content.ts'
-import { createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide } from '../src/world/layout.ts'
+import { bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, partyCopy, partyId, projects } from '../src/data/content.ts'
+import { createBowlingLayout, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide } from '../src/world/layout.ts'
 import { createStudio, disposeModels } from '../src/world/studio.ts'
 import { destinations } from '../src/player/travel.ts'
 import { nearestStation } from '../src/player/stations.ts'
@@ -16,11 +16,11 @@ test('travel points clear obstacles and activate exactly their intended station'
   for (const count of [0,1,5,6,12]) {
     const rooms = createRooms(work.slice(0,count))
     const list = destinations(rooms)
-    assert.equal(list.length,count+11)
-    assert.deepEqual(list.at(-6),{id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
+    assert.equal(list.length,count+12)
+    assert.deepEqual(list.at(-7),{id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
     assert.equal(new Set(list.map(item=>item.id)).size,list.length)
     for (const stop of list) {
-      const room = stop.room===cinemaId ? createCinemaLayout(rooms.length) : stop.room===arcadeId ? createArcadeLayout(rooms.length) : stop.room===workshopId ? createWorkshopLayout(rooms.length) : stop.room===cafeId ? createCafeLayout(rooms.length) : stop.room===courtId ? createCourtLayout(rooms.length) : stop.room===partyId ? createPartyLayout(rooms.length) : rooms[stop.room]!
+      const room = stop.room===bowlingId ? createBowlingLayout(rooms.length) : stop.room===cinemaId ? createCinemaLayout(rooms.length) : stop.room===arcadeId ? createArcadeLayout(rooms.length) : stop.room===workshopId ? createWorkshopLayout(rooms.length) : stop.room===cafeId ? createCafeLayout(rooms.length) : stop.room===courtId ? createCourtLayout(rooms.length) : stop.room===partyId ? createPartyLayout(rooms.length) : rooms[stop.room]!
       assert.equal(doorSide(stop,room),0)
       assert.ok(Math.abs(stop.x)<=5.41 && stop.z>=-3.74 && stop.z<=3.99)
       for (const box of room.obstacles) {
@@ -33,6 +33,8 @@ test('travel points clear obstacles and activate exactly their intended station'
       if (stop.kind==='project') {
         assert.equal(project?.project.id,stop.id)
         assert.equal(station,undefined)
+      } else if(stop.kind==='bowling') {
+        assert.ok(room.bowling && !project && !station)
       } else if(stop.kind==='cinema') {
         assert.ok(room.cinema && !project && !station)
       } else if(stop.kind==='arcade') {
@@ -94,6 +96,7 @@ test('same-room and cross-room jumps reset camera, update collision and return h
     walk.step(.05,0,0,.6,.1,false)
     walk.travel(stop)
     if (stop.room===courtId) assert.equal(studio.layout?.court,true)
+    else if (stop.room===bowlingId) assert.equal(studio.layout?.bowling,true)
     else if (stop.room===cinemaId) assert.equal(studio.layout?.cinema,true)
     else if (stop.room===arcadeId) assert.equal(studio.layout?.arcade,true)
     else if (stop.room===workshopId) assert.equal(studio.layout?.workshop,true)

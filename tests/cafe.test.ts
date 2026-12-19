@@ -29,7 +29,7 @@ test('four café seats agree across the floor plan, claims and visible guest coo
     const guest={id:'00000000-0000-4000-8000-000000000001',owner:false,name:'Mango',look:defaultLook,
       room:cafeId,x:b.x,z:3.4,yaw:0,seat:b.seat,updated_at:new Date().toISOString()}
     assert.ok(readPlayer(guest))
-    for(const update of [{room:1006},{seat:3},{x:5.51},{z:4.1}])assert.equal(readPlayer({...guest,...update}),undefined)
+    for(const update of [{room:1007},{seat:3},{x:5.51},{z:4.1}])assert.equal(readPlayer({...guest,...update}),undefined)
     const other=remoteWalk(guest).pose
     assert.equal(other.x,b.x)
     assert.equal(other.z,3.4)
