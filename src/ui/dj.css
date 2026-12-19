@@ -24,6 +24,7 @@
   font-size:15px;
   text-align:left;
   overscroll-behavior:contain;
+  overflow-y:auto;
 }
 #dj header,#dj .dj-guest:not([hidden]) { display:flex; align-items:center; gap:14px }
 #dj h2 { margin:1px 0 0; font-size:28px }
@@ -78,7 +79,10 @@
 }
 @media(max-height:530px) and (min-width:560px) {
   #controls #dj { width:min(620px,90vw); padding:14px 18px }
-  #dj .dj-list { display:flex; gap:8px }
+  #dj .dj-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:8px }
+  #controls #dj .dj-list button { padding:6px 12px; min-height:48px }
   #dj p { margin:6px 0 }
-  #controls #dj .dj-upload { flex-direction:row; margin:8px 0 }
+  #controls #dj .dj-list .dj-upload { margin:7px 0 0; justify-content:center }
+  #dj .dj-list { margin-bottom:8px }
+  #dj small+small:not(:empty) { margin-top:3px }
 }

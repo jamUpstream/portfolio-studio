@@ -12,9 +12,11 @@ export function guideMove(ms:number,party:boolean,speed:number,reduced:boolean) 
   return ms%interval<(party?6500:5000) ? Math.floor(ms/interval)%8+1 : 0
 }
 
-export type Track='party'|'studio'|'upload'
+export const builtins=['party','house','island','arcade','studio'] as const
+export type Builtin=typeof builtins[number]
+export type Track=Builtin|'upload'
 export type Song={track:Track,revision:number,start:number,duration:number}
-export type Selection={track:'party'|'studio'}|{track:'upload',file:File,duration:number}
+export type Selection={track:Builtin}|{track:'upload',file:File,duration:number}
 export type Playback={song:Song,now:()=>number,load:(signal:AbortSignal)=>Promise<ArrayBuffer>}
 export const limit=5*1024*1024
 export function canUpload(size:number,duration:number){
@@ -25,7 +27,8 @@ export function readMusic(raw:unknown):Song|undefined {
   const {track,revision,started_at,duration}=raw as Record<string,unknown>
   const start=typeof started_at==='string'?Date.parse(started_at):NaN
   if (typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0||!Number.isFinite(start)) return
-  if ((track==='party'||track==='studio') && duration===null) return {track,revision,start,duration:0}
+  const builtin=builtins.find(id=>id===track)
+  if (builtin && duration===null) return {track:builtin,revision,start,duration:0}
   if (track==='upload' && typeof duration==='number' && canUpload(1,duration)) return {track,revision,start,duration}
 }
 export function remaining(song:Song,ms:number) {

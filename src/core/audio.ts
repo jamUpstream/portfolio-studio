@@ -1,9 +1,10 @@
-import { remaining, type Playback } from '../player/music.ts'
+import { partyScore, partyTempo } from './partyTracks.ts'
+import { remaining, type Builtin, type Playback } from '../player/music.ts'
 export type Cue='step'|'door'|'sit'|'stand'|'dance'|'open'|'heart'|'ball'
-type Voice='keys'|'bass'|'lead'|'kick'|'hat'|'brush'
-type Play=(voice:Voice,key:number,beats:number,gain:number)=>void
+type Voice='keys'|'bass'|'lead'|'pluck'|'square'|'kick'|'hat'|'brush'
+export type Play=(voice:Voice,key:number,beats:number,gain:number)=>void
 
-export const tempo=(party:boolean)=>party?112:80
+export const tempo={studio:80,party:112,...partyTempo}
 
 // Root and four upper voices. The last two bars lead back into the opening.
 const voicings={
@@ -26,7 +27,9 @@ const phrases=[
     [0,77,6,74,10,72],[2,67,7,72,11,76],[3,74,7,71,10,67],[2,64,8,67,11,69,14,73]],
 ]
 
-export function score(party:boolean,step:number,play:Play) {
+export function score(track:Builtin,step:number,play:Play) {
+  if(track!=='studio' && track!=='party') return partyScore(track,step,play)
+  const party=track==='party'
   const bar=Math.floor(step/16)%16, i=step%16
   const [root,...keys]=(party?club:studio)[bar]!
   const fill=bar%4===3
@@ -54,7 +57,8 @@ export function score(party:boolean,step:number,play:Play) {
 function instruments(ctx:AudioContext) {
   const wave=(...partials:number[])=>ctx.createPeriodicWave(
     new Float32Array(partials.length+1),new Float32Array([0,...partials]))
-  const waves={keys:wave(1,.24,.08,.04,.075),bass:wave(1,.36,.22,.1,.07),lead:wave(1,.12,.16,.045)}
+  const waves={keys:wave(1,.24,.08,.04,.075),bass:wave(1,.36,.22,.1,.07),lead:wave(1,.12,.16,.045),
+    pluck:wave(1,.33,.07,.28,.09),square:wave(1,0,.32,0,.18,0,.1)}
   // Three short textures from the same noise sample, generated only on unlock.
   const noise=()=>ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.5),ctx.sampleRate)
   const kit={hat:noise(),brush:noise(),felt:noise()}
@@ -91,9 +95,9 @@ function instruments(ctx:AudioContext) {
     source.start(at)
     source.stop(at+length+.01)
   }
-  function barStep(out:GainNode,at:number,beat:number,party:boolean,step:number) {
+  function barStep(out:GainNode,at:number,beat:number,track:Builtin,step:number) {
     let strum=0
-    score(party,step,(voice,key,beats,level)=>{
+    score(track,step,(voice,key,beats,level)=>{
       const duration=beat*beats
       if (voice==='brush' || voice==='hat') hit(out,at,duration,level,voice)
       else if (voice==='kick') tone(out,at,duration,level,143,48)
@@ -113,7 +117,8 @@ function instruments(ctx:AudioContext) {
         tone(out,t,.072,.045,118+Math.random()*20,72)
         break
       case 'door':
-        hit(out,t,.055,.10,'brush')
+        hit(out,t,.047,.078,'brush')
+        tone(out,t+.032,.072,.044,670,385,'pluck')
         tone(out,t,.11,.12,265,180)
         tone(out,t+.105,.23,.13,142,82)
         break
@@ -125,12 +130,17 @@ function instruments(ctx:AudioContext) {
       case 'dance':
         for (const [i,hz] of [392,523,659].entries()) tone(out,t+i*.068,.24,.085,hz,hz,'keys')
         break
-      case 'open': tone(out,t,.097,.06,494,554); break
-      case 'heart':
-        tone(out,t,.23,.09,523,587)
-        tone(out,t+.097,.33,.085,784)
+      case 'open':
+        hit(out,t,.032,.052,'felt')
+        tone(out,t,.11,.052,554,659,'pluck')
         break
-      case 'ball': tone(out,t,.133,.1,215,83); break
+      case 'heart':
+        for (const [i,hz] of [523,659,988].entries()) tone(out,t+i*.07,.32,.068,hz,hz,'pluck')
+        break
+      case 'ball':
+        hit(out,t,.055,.084,'felt')
+        tone(out,t,.147,.096,184+Math.random()*22,77)
+        break
     }
   }
   return {barStep,cue}
@@ -141,7 +151,7 @@ function engine(ctx:AudioContext) {
   const effects=ctx.createGain()
   effects.gain.value=0
   effects.connect(ctx.destination)
-  let track:GainNode|undefined, party=false
+  let track:GainNode|undefined, current:Builtin='studio'
   let timer:ReturnType<typeof setInterval>|undefined
   let upload:Playback|undefined
   let load:AbortController|undefined
@@ -170,10 +180,10 @@ function engine(ctx:AudioContext) {
       source.start(0,offset,left)
     } catch { if(!signal.aborted) fail() }
   }
-  function mix(level:number,fx:number,club:boolean,record?:Playback,fail=()=>{}) {
+  function mix(level:number,fx:number,selection:Builtin,record?:Playback,fail=()=>{}) {
     const now=ctx.currentTime
     effects.gain.setTargetAtTime(fx,now,.022)
-    if (track && (!level || party!==club || upload!==record)) {
+    if (track && (!level || current!==selection || upload!==record)) {
       cancel()
       clearInterval(timer)
       track.gain.setTargetAtTime(0,now,.075)
@@ -184,13 +194,13 @@ function engine(ctx:AudioContext) {
       bus.gain.value=0
       bus.connect(ctx.destination)
       track=bus
-      party=club
+      current=selection
       if (record) {
         upload=record
         load=new AbortController()
         void listen(record,bus,load.signal,fail)
       } else {
-        const beat=60/tempo(club)
+        const beat=60/tempo[selection]
         let step=0,next=now+.028
         // Keep time on the audio clock. Skip stale beats after a long main-thread stall.
         function schedule() {
@@ -201,8 +211,8 @@ function engine(ctx:AudioContext) {
             step+=missed
           }
           while(next<clock+.32) {
-            const swing=!club && step%2 ? .023 : 0
-            sounds.barStep(bus,next+swing,beat,club,step++)
+            const swing=selection==='studio' && step%2 ? .023 : 0
+            sounds.barStep(bus,next+swing,beat,selection,step++)
             next+=beat/4
           }
         }
@@ -239,7 +249,9 @@ export function createAudio() {
     const quiet=document.hidden || !(music || fx)
     const song=party?choice:undefined
     const record=song?.song.track==='upload'?song:undefined
-    player.mix(quiet?0:music,quiet?0:fx,party && song?.song.track!=='studio',record,()=>{
+    const id=song?.song.track
+    const selection=party ? (id && id!=='upload' ? id : 'party') : 'studio'
+    player.mix(quiet?0:music,quiet?0:fx,selection,record,()=>{
       if(choice===record)select()
     })
     if (quiet) sleep=setTimeout(()=>void ctx.suspend().catch(()=>{}),450)

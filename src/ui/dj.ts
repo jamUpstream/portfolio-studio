@@ -1,5 +1,5 @@
 import { djCopy as copy, partyCopy } from '../data/content.ts'
-import { byDeck, canUpload, limit, remaining, type Playback, type Selection } from '../player/music.ts'
+import { builtins, byDeck, canUpload, limit, remaining, type Playback, type Selection } from '../player/music.ts'
 import type { connectMusic } from '../core/music.ts'
 import type { installAudio } from './audio.ts'
 import { button, element } from './projectPanel.ts'
@@ -49,7 +49,7 @@ export function bindDJ(controls:HTMLElement,reset:()=>void,audio:ReturnType<type
   header.append(element('i','','dj-disc'),label,close)
   const intro=element('p')
   const list=element('div','','dj-list')
-  const records=(['party','studio'] as const).map(track=>{
+  const records=builtins.map(track=>{
     const row=button('',copy[track],()=>void change({track}))
     row.dataset.track=track
     const details=element('span')
@@ -76,7 +76,8 @@ export function bindDJ(controls:HTMLElement,reset:()=>void,audio:ReturnType<type
   const status=element('p','','dj-status')
   status.setAttribute('role','status')
   const tip=element('small')
-  dialog.append(header,intro,list,guest,upload,file,element('small',copy.rights+' '+copy.replace),tip,status)
+  list.append(upload)
+  dialog.append(header,intro,list,guest,file,element('small',copy.rights+' '+copy.replace),tip,status)
   controls.append(action,dialog)
 
   let current:Playback|undefined,timer:ReturnType<typeof setTimeout>|undefined

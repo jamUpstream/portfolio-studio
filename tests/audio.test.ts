@@ -4,11 +4,11 @@ import { createAudio, score, tempo, type Cue } from '../src/core/audio.ts'
 
 test('the studio and party scores vary across phrases and repeat cleanly at sixteen bars',()=>{
   const signatures=new Set<string>()
-  for (const party of [false,true]) {
-    assert.equal(tempo(party),party?112:80)
+  for (const track of ['studio','party'] as const) {
+    assert.equal(tempo[track],track==='party'?112:80)
     const bars=Array.from({length:32},(_,bar)=>{
       const notes:string[]=[]
-      for(let i=0;i<16;i++)score(party,16*bar+i,(voice,key,beats,gain)=>{
+      for(let i=0;i<16;i++)score(track,16*bar+i,(voice,key,beats,gain)=>{
         assert.ok(Number.isFinite(key) && beats>0 && gain>0 && gain<.25)
         notes.push([i,voice,key,beats,gain].join('/'))
       })
@@ -64,6 +64,14 @@ test('audio unlocks on demand, respects both mutes, pauses in the background and
   const studio=starts.length
   audio.mix(1,1,true)
   assert.ok(starts.length>studio)
+  for(const track of ['house','island','arcade','studio','party'] as const){
+    const before=starts.length
+    audio.select({song:{track,revision:1,start:0,duration:0},now:()=>0,load:async()=>assert.fail()})
+    assert.ok(starts.length>before,track)
+    const scheduled=starts.length
+    audio.mix(.5,1,true)
+    assert.equal(starts.length,scheduled)
+  }
   audio.mix(0,1,true)
   const effects:Cue[]=['step','door','sit','stand','dance','open','heart','ball']
   for(const cue of effects){

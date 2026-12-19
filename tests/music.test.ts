@@ -29,7 +29,11 @@ test('shared track metadata is bounded and playback uses only remaining time',()
   for(const delta of [{duration:361},{duration:null},{revision:-1},{started_at:'garbage'},{track:'https://invalid'}]){
     assert.equal(readMusic({...row,...delta}),undefined)
   }
-  assert.ok(readMusic({...row,track:'studio',duration:null}))
+  for (const track of ['studio','party','house','island','arcade']) {
+    assert.equal(readMusic({...row,track,duration:null})?.track,track)
+    assert.equal(readMusic({...row,track}),undefined)
+  }
+  assert.equal(readMusic({...row,track:'unknown',duration:null}),undefined)
   assert.ok(canUpload(5*1024*1024,360))
   for (const [size,duration] of [[0,0],[5242881,60],[10,NaN],[1024,361]] as const) assert.ok(!canUpload(size,duration))
 })

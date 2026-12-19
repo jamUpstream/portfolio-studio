@@ -178,7 +178,9 @@ export const soundCopy = {on:'Turn sound on',off:'Mute sound',music:'Music',effe
 export const djCopy = {
   open:'DJ booth', close:'Close DJ booth', playing:'Playing', upload:'Upload MP3', remove:'Remove song',
   studio:'Studio hours', party:'After hours', guest:'Guest track', intro:'Pick a song for everyone in this room.',
-  tempo:{studio:'Laid-back keys · 80 BPM',party:'Funk · 112 BPM'},
+  house:'Neon tide', island:'Mango sunset', arcade:'Pixel rush',
+  tempo:{studio:'Laid-back keys · 80 BPM',party:'Funk · 112 BPM',house:'House · 124 BPM',
+    island:'Tropical · 100 BPM',arcade:'Chiptune · 136 BPM'},
   rights:'Only share music you have permission to play.',
   limits:'MP3 · up to 5 MiB and 6 minutes',
   help:'Use the speaker to hear music on this device.',
