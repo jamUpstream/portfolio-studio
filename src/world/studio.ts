@@ -2,6 +2,7 @@ import {
   BoxGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial,
   MathUtils, PerspectiveCamera, PlaneGeometry, PointLight, Points, Scene, type Object3D, type Vector3,
 } from 'three'
+import { createTerrace } from './terrace.ts'
 import { createFloor } from './floor.ts'
 import { createOutlook, createSky } from './outlook.ts'
 import { createOrbit } from './orbit.ts'
@@ -31,7 +32,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   scene.fog = fog
   let { shell, bulbs, updateCutaway: cutShell, setRoom: updateWalls } = createShell(halfWidth, layout)
   // A low base and sloping garden keep the floor edge grounded in cutaway views.
-  const threshold = layout ? 1.25 : 0
+  const threshold = layout ? .24 : 0
   const base = new Mesh(new BoxGeometry(halfWidth*2,.21,9+threshold), new MeshLambertMaterial({color:0x926846}))
   base.position.set(0,-.108,threshold/2)
   const lawn = new PlaneGeometry(48+extra*2,48,32,32).rotateX(-Math.PI/2)
@@ -50,11 +51,14 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   outlook.scale.x = halfWidth/6
   let floor=createFloor(halfWidth*2,threshold)
   scene.add(floor, shell, outlook, ground, base, twilight, stars, motes)
+  const terrace=layout ? createTerrace() : undefined
+  if(terrace)scene.add(terrace.root)
   const room = new Group()
   scene.add(room)
   let contents = layout && furnish(room,layout,profile)
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   function stage(next:Layout) {
+    if(terrace) terrace.root.visible=next.index===0
     danceLights=undefined
     if (next.party) void import('./party.ts').then(({createParty})=>{
       if(layout===next && room.parent) danceLights=createParty(room,next)
@@ -109,6 +113,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     cutShell(eye,visitor)
+    if(terrace?.root.visible)terrace.cutaway(eye,visitor)
     const booth=layout?.party && room.getObjectByName("Party stage")
     if(booth) booth.visible=eye.z> -2.6
     contents?.updateCutaway(eye,visitor,dt)
@@ -171,13 +176,14 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     danceLights?.(dt,reduced)
     drift(dt,reduced)
     orbit.step(dt,reduced)
+    terrace?.animate(dt,reduced,night)
   }
 
   const camera = new PerspectiveCamera(40, 1, .1, 85)
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

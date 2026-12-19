@@ -54,7 +54,7 @@ export function bindStations(controls: HTMLElement, profile: Profile, camera: Pe
   const view = new Matrix4()
   let width = 0, height = 0
   function update(room: Layout, player: Position, projectSelected: boolean) {
-    const hidden = room.index!==0 || projectSelected
+    const hidden = room.index!==0 || player.z>4.36 || projectSelected
     if (pins.hidden!==hidden) pins.hidden = hidden
     const active = hidden ? undefined : nearestStation(room,player,profile.experience.length)
     const changed = active!==nearby

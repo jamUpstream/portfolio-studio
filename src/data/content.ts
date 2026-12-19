@@ -93,13 +93,15 @@ export const chatCopy = {
   greeting:(name:string,back:boolean)=>back ? `Hi back, ${name}!` : `Hi, ${name}!`,
 }
 
-export const seatCopy = {sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
+export const seatCopy = {
+  openDoors:'Open terrace doors',closeDoors:'Close terrace doors',clearDoors:'Move clear to close',stepBack:'Step back to open',
+  sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
 
 export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it.',
+  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

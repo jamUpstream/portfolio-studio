@@ -236,7 +236,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(reduced?1:1-Math.exp(-10*dt))
     }
     follow.turn(turn, tilt, dt, reduced)
-    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
+    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth, studio.gate)
     const dx = next.x - root.position.x, dz = next.z - root.position.z
     const distance = Math.hypot(dx,dz)
     if (distance > 1e-8 && (right || forward)) {

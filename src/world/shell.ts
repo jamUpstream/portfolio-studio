@@ -141,9 +141,25 @@ export function createShell(halfWidth = 6, layout?: Layout) {
         wall(side*(3.65+extra/2), 2.8, 4.62, 4.7+extra, 5.6, .24)
         beam(side*(3.65+extra/2), .11, 4.465, 4.7+extra, .22, .09)
         beam(side*1.35, 1.81, 4.48, .21, 3.62, .25)
+        // Exterior casing and plank wainscot stay in the entrance cutaway batch.
+        beam(side*1.35,1.81,4.78,.21,3.62,.22)
+        beam(side*3.27,2.68,4.78,.16,5.36,.16,timber)
+        beam(side*2.31,.56,4.75,1.8,1.12,.075,0x869176)
+        for(let i=1;i<6;i++)beam(side*(1.43+i*.29),.56,4.795,.019,1.04,.02,0x626f55)
+        for(const y of [.09,1.12])beam(side*2.32,y,4.8,1.82,.106,.13)
+        const x=side*2.31
+        beam(x,2.21,4.8,.23,.62,.11,0x63432e)
+        beam(x,2.17,4.96,.27,.39,.21,0xffdf91)
+        for(const edge of [-1,1]) {
+          beam(x+.128*edge,2.17,5.06,.031,.42,.038,0x544331)
+          beam(x,2.17+edge*.21,4.96,.35,.06,.33,0x544331)
+        }
+        beam(x,2.46,4.96,.19,.11,.2,0x976638)
       }
       wall(0, 4.6, 4.62, 2.6, 2, .24)
       beam(0, 3.61, 4.44, 3.03, .24, .28, timber)
+      beam(0,3.61,4.82,3.08,.24,.28,timber)
+      beam(0,3.76,4.83,3.21,.074,.32)
     } else {
       wall(0, 2.8, 4.62, width, 5.6, .24)
       beam(0, .11, 4.465, width, .22, .09)
@@ -154,7 +170,7 @@ export function createShell(halfWidth = 6, layout?: Layout) {
     }
     return entrance ? 'Entry' : 'South wall'
   }
-  const south = batch(buildSouth(), eye => 4.5 - eye.z)
+  const south = batch(buildSouth(), eye => entrance && sight.end.z>4.6 ? eye.z-4.74 : 4.5-eye.z)
   function setRoom(room: Layout) {
     for (const update of sides) update(room)
     if (entrance === !room.index) return

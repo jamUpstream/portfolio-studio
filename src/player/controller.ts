@@ -1,3 +1,4 @@
+import type { createGate } from './terrace.ts'
 import { slide, type Box, type Position } from './collision.ts'
 
 export type { Box } from './collision.ts'
@@ -6,7 +7,7 @@ const walkSpeed = 2.15
 
 export function movePlayer(
   position: Position, right: number, forward: number, yaw: number, seconds: number,
-  obstacles: readonly Box[] = [], halfWidth = 6,
+  obstacles: readonly Box[] = [], halfWidth = 6, gate?:ReturnType<typeof createGate>,
 ): Position {
   const length = Math.hypot(right, forward)
   if (!length || seconds <= 0) return { ...position }
@@ -16,6 +17,6 @@ export function movePlayer(
   return slide(position,
     (right * cos - forward * sin) * scale,
     (-right * sin - forward * cos) * scale,
-    obstacles, halfWidth,
+    gate ? [...obstacles,...gate.walls] : obstacles, halfWidth, gate ? 7.02 : undefined,
   )
 }

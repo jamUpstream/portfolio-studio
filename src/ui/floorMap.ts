@@ -46,7 +46,7 @@ export function floorMap() {
   function draw(layout:Layout) {
     const {halfWidth,party,previous,partyDoor,next,index}=layout
     const w=10*halfWidth
-    map.setAttribute('viewBox',(-w-10)+' -50 '+(2*w+20)+' 100')
+    map.setAttribute('viewBox',(-w-10)+' -50 '+(2*w+20)+(index===0?' 134':' 100'))
     walls.setAttribute('d','M-10 45H-'+w+'V17'+(previous || partyDoor?'M-'+w+' 0':'V0')+
       'V-45H'+w+'V0'+(next?'M'+w+' 17':'V17')+'V45H'+(index?'-10':'10'))
 
@@ -64,6 +64,8 @@ export function floorMap() {
       station(desk.project.id,desk,desk.width*9,12).append(label)
     }
     if(index===0) {
+      furnishings.append(svg('path',{d:'M-10 45H-33V76H33V45H10',fill:'var(--plan-rug)',
+        stroke:'var(--plan-wall)','stroke-width':2}))
       station('entry',layout.easel,13,5)
       station('about',layout.about,18,13,layout.about.yaw)
         .append(icon('M-4 4Q-3 -1 0 0Q3 -1 4 4M-2 -2.7a2 2 0 1 1 4 0a2 2 0 1 1 -4 0'))

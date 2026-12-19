@@ -23,7 +23,8 @@ export function createFollowCamera(camera: PerspectiveCamera, spawn: Point, half
       z = reduced ? player.z : MathUtils.damp(z, player.z, 11, dt)
       const sin = Math.sin(yaw), cos = Math.cos(yaw)
       // Frame the whole studio at the entrance, then move closer as the visitor explores.
-      const entry = MathUtils.smoothstep(z, -.5, 2.58)
+      const terrace = MathUtils.smoothstep(z, 3.15, 5.85)
+      const entry = (1-terrace) * MathUtils.smoothstep(z, -.5, 2.58)
         * (1 - MathUtils.smoothstep(Math.abs(x), 0, 4))
         * MathUtils.smoothstep(cos, .5, 1)
       const clearance = Math.min(
@@ -31,7 +32,7 @@ export function createFollowCamera(camera: PerspectiveCamera, spawn: Point, half
         (4.5 - Math.sign(cos) * z) / Math.max(.001, Math.abs(cos)),
       )
       const distance = MathUtils.lerp(4.35, 5.65, MathUtils.smoothstep(clearance, 1, 6))
-      const desired = MathUtils.lerp(distance, 7.42, entry)
+      const desired = MathUtils.lerp(MathUtils.lerp(distance, 7.42, entry), 4.35, terrace)
       arm = reduced ? desired : MathUtils.damp(arm, desired, 6, dt)
       // Keep the camera below the beams and the feet in frame even at the pitch limits.
       const slope = Math.tan(pitch + feetOffset)

@@ -65,3 +65,12 @@ test('simultaneous arrivals at a preselected alternate slot also reserve unique 
   const b=entranceSpot([guest,reserved,{...reserved,id:'another'}],room)
   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.8)
 })
+
+test('live terrace coordinates are accepted only in the first studio',()=>{
+  for(const [x,z] of [[0,4.5],[2.85,7.15],[-2.85,5.05]] as const) {
+    assert.ok(readPlayer({...guest,x,z}))
+    assert.equal(readPlayer({...guest,x,z:6,room:1}),undefined)
+  }
+  for(const [x,z] of [[1,4.72],[2.86,6.3],[0,7.16]] as const)
+    assert.equal(readPlayer({...guest,x,z}),undefined)
+})

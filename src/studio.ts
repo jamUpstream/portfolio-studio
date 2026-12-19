@@ -78,11 +78,15 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if(walk.move) audio.cue('dance')
   })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
+  const action=()=>info.selected ? undefined :
+    studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    if (!shared?.request()) walk.toggleSeat()
-    seat.update(walk.seatAction)
+    if(studio.gate?.action(walk.root.position)){
+      if(studio.gate.toggle(walk.root.position))audio.cue('door')
+    } else if (!shared?.request()) walk.toggleSeat()
+    seat.update(action())
   })
   const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
     hint.hidden = true
@@ -94,7 +98,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (roomNav) roomNav.update(layout)
     info.update(layout,walk.root.position,false,true)
     stations.update(layout,walk.root.position,info.selected)
-    seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
+    seat.update(action())
     if (stop.kind==='project') info.focus()
     else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party') canvas.focus({preventScroll:true})
     else stations.focus()
@@ -207,7 +211,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
     stations.update(studio.layout!,walk.root.position,info.selected)
     shared?.step(dt,reducedMotion.matches,!!(right || forward))
-    seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
+    seat.update(action())
     navigation.update(studio.layout!,walk.root,info.nearbyId ?? stations.nearbyId)
     renderer.render(scene, camera)
   })

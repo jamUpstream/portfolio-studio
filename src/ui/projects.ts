@@ -67,6 +67,7 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
   const projection = new Matrix4()
   let width = 0, height = 0
   function update(layout: Layout, player: Position, moving: boolean, arrived = false) {
+    if (pins.hidden!==(player.z>4.36)) pins.hidden=player.z>4.36
     if (room !== layout) {
       release?.()
       release = undefined

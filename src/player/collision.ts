@@ -11,13 +11,13 @@ function clamp(value: number, low: number, high: number) {
 
 // Start from a clear point. Substeps shorter than the radius keep the centre
 // outside each box, even when a frame covers an entire obstacle.
-export function slide(position: Position, dx: number, dz: number, obstacles: readonly Box[], halfWidth = 6): Position {
+export function slide(position: Position, dx: number, dz: number, obstacles: readonly Box[], halfWidth = 6, south = limitZ): Position {
   const limitX = halfWidth - wallInset
   const steps = obstacles.length ? Math.max(1, Math.ceil(Math.hypot(dx, dz) / (radius / 3))) : 1
   let { x, z } = position
   for (let step = 0; step < steps; step++) {
     let nextX = clamp(x + dx / steps, -limitX, limitX)
-    let nextZ = clamp(z + dz / steps, -limitZ, limitZ)
+    let nextZ = clamp(z + dz / steps, -limitZ, south)
     for (const box of obstacles) {
       const nx = nextX - clamp(nextX, box.minX, box.maxX)
       const nz = nextZ - clamp(nextZ, box.minZ, box.maxZ)
@@ -29,7 +29,7 @@ export function slide(position: Position, dx: number, dz: number, obstacles: rea
       nextZ += nz * correction
     }
     // A second contact can push the candidate back through a wall or desk.
-    if (Math.abs(nextX) > limitX || Math.abs(nextZ) > limitZ) break
+    if (Math.abs(nextX) > limitX || nextZ < -limitZ || nextZ > south) break
     if (obstacles.some(box => Math.hypot(
       nextX - clamp(nextX, box.minX, box.maxX),
       nextZ - clamp(nextZ, box.minZ, box.maxZ),

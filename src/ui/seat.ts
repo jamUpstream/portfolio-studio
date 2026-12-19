@@ -32,7 +32,7 @@ export function bindSeat(controls:HTMLElement, activate:()=>void) {
       if (action===current) return
       current = action
       if (!action && document.activeElement===prompt) document.querySelector('canvas')?.focus({preventScroll:true})
-      prompt.disabled = action==='pending' || action==='occupied'
+      prompt.disabled = action==='stepBack' || action==='clearDoors' || action==='pending' || action==='occupied'
       shortcut.hidden = prompt.disabled
       prompt.hidden = !action
       if (action) label.textContent = seatCopy[action]

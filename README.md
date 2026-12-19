@@ -53,6 +53,12 @@ Open the local URL printed by Vite. Leave the Supabase variables unset to see fi
 
 Walk or choose **Stop** to finish dancing. Reduced motion turns each dance into a pose. Visit **Studio 02** for benches, the visits counter and portfolio heart. Each project has a separate heart.
 
+### Step onto the terrace
+
+Turn around at the Studio 01 entrance and walk up to the green double doors. Press **E** or tap **Open terrace doors**. Walk through to the railing, then use the same control to close the doors. If you’re in the swing path, step back toward the railing first.
+
+The desktop minimap includes the deck. In live mode visitors can see one another on the terrace. Each person controls their own doors, so nobody can lock another player out.
+
 ### Change the view
 
 Open **? → Window view** and pick a landscape. Your browser remembers it across rooms and visits. Use the sun or moon button to change the lighting independently. All three views are [generated in code](src/world/outlook.ts). You can customize the shapes, colors and landmarks directly in Three.js.
@@ -110,7 +116,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Heart choices can be undone in the same browser. Clearing browser storage resets that identity. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating and DJ playback through `20261219100000_studio_playlist.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback and terrace bounds through `20261219110000_studio_terrace.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 
