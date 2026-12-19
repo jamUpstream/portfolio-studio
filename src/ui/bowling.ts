@@ -1,4 +1,4 @@
-import { shotKeys,slider } from './shotControls.ts'
+import { mountScore,shotKeys,slider } from './shotControls.ts'
 import type { WebGLRenderer } from 'three'
 import { bowlingCopy as copy } from '../data/content.ts'
 import type { createAlley } from '../world/bowling.ts'
@@ -27,6 +27,7 @@ export function playBowling(host:HTMLElement,alley:NonNullable<Awaited<ReturnTyp
   strip.append(status,pins)
   host.replaceChildren(strip,area,bar)
   dialog.classList.add('bowling')
+  mountScore(dialog,strip)
   const resize=new ResizeObserver(()=>{dirty=true})
   resize.observe(area)
   function update(){
@@ -47,8 +48,21 @@ export function playBowling(host:HTMLElement,alley:NonNullable<Awaited<ReturnTyp
     sound(false)
     last=performance.now()
   }
+  function point(e:PointerEvent){
+    const value=lane.point(e.clientX,e.clientY)
+    if(value===undefined || value===aim.valueAsNumber)return
+    aim.valueAsNumber=value
+    aim.dispatchEvent(new Event('input'))
+  }
+  area.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0 || aim.disabled)return
+    area.setPointerCapture(e.pointerId)
+    point(e)
+  }
+  area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))point(e)}
   const keys=shotKeys(dialog,aim,power,launch)
   function stop(){
+    strip.remove()
     cancelAnimationFrame(request)
     resize.disconnect()
     dialog.removeEventListener('keydown',keys)

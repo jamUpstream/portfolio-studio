@@ -54,7 +54,7 @@ export const golfId=1007
 export const golfCopy={
   name:'Mini Golf Garden',activity:'Six holes · Par 17',enter:'Enter Mini Golf Garden',back:'Return to Bowling Alley',
   title:'Mini Golf',action:'Play golf',close:'Leave mini golf',hole:'Hole',par:'Par',strokes:'Strokes',putt:'Putt',
-  hint:'Play all six holes from this tee. Tap the green to aim or use ← and →. Set power with the slider or ↑ and ↓. Tap Putt or press Space. Fewest strokes wins. Each hole has a ten-stroke limit.',
+  hint:'Play all six holes from this tee. Tap or drag on the green to aim, or use ← and →. Set power with the slider or ↑ and ↓. Tap Putt or press Space. Fewest strokes wins. Each hole has a ten-stroke limit.',
   holes:['Twin Palms','Dogleg','Crosswind','Stepping Stones','Tide Gates','Crescent Bay'],
   ace:'Hole in one!',sunk:'In the cup',limit:'Stroke limit',next:'Next hole',results:'See results',ranks:'Fewest strokes',
   rolling:'Rolling…',aim:'Aim',power:'Power',best:'Best round',tee:'Tee',finished:'Round complete',
@@ -64,7 +64,7 @@ export const bowlingCopy={
   name:'Bowling Alley',activity:'Ten-pin bowling',enter:'Enter Bowling Alley',back:'Return to Cinema Room',
   title:'Bowling',action:'Bowl',close:'Leave bowling',frame:'Frame',aim:'Aim',power:'Power',roll:'Roll',
   gutter:'Gutter ball',strike:'Strike!',spare:'Spare!',standing:'standing',rolling:'Rolling…',
-  hint:'Knock down ten pins per frame. Use ← / → to aim, ↑ / ↓ for power, then press Space or tap Roll. A strike adds your next two throws as a bonus. A spare adds one.',
+  hint:'Tap or drag on the lane to aim. Set power, then tap Roll. On a keyboard, use ← and → to aim, ↑ and ↓ for power, and Space to roll. A strike adds your next two throws as a bonus. A spare adds one.',
   lane:'Lane 01',sign:'BOWLING',pins:'Pins down'
 }
 export const cinemaId=1005

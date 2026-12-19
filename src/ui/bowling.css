@@ -1,90 +1,270 @@
-#controls #arcade[data-game="4"] {
-  --tint:#ffc86a;
-  background:#102c34;
-  border-color:#47646a;
-}
+#controls #arcade[data-game="4"] { --tint:#ffc86a; background:#102c34; border-color:#47646a }
 #arcade[data-game="4"] .game-ranks { background:#193b42 }
 #arcade[data-game="4"] :is(p,.game-ranks,.game-score) { color:#d2ebe8 }
+#controls #arcade[data-game="5"] { --tint:#ffd483; background:#123a31; border-color:#59796a }
+#arcade[data-game="5"] .game-ranks { background:#19493d }
+#arcade[data-game="5"] :is(p,.game-ranks,.game-score) { color:#e5f0d8 }
+
 #controls:has(#arcade.bowling) > :not(#arcade) { visibility:hidden!important }
 #controls #arcade.bowling {
+  --panel:#092a33f7;
+  --mint:#80e9d1;
+  --edge-x:max(clamp(10px,2vw,22px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --top:max(12px,env(safe-area-inset-top));
+  --bottom:max(14px,env(safe-area-inset-bottom));
   position:fixed;
   inset:0;
   box-sizing:border-box;
   margin:0;
   max-width:none;
   max-height:none;
-  width:100vw;
+  width:100%;
   height:100dvh;
-  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  padding:var(--top) var(--edge-x) var(--bottom);
   border:0;
-  background:linear-gradient(#061d26a8,transparent 25%,transparent 72%,#061d2680);
+  background:linear-gradient(#041c253e,transparent 17%,transparent 82%,#041c253e);
   box-shadow:none;
   border-radius:0;
   overflow:hidden;
 }
+#controls #arcade[data-game="5"].bowling { --panel:#0b3029f7; --mint:#9debbe }
 #controls #arcade.bowling::backdrop { background:transparent; backdrop-filter:none }
-#arcade.bowling[open] { display:flex; flex-direction:column; align-items:center }
-#arcade.bowling header,.bowl-bar,.bowl-strip {
+#arcade.bowling .game-host {
   display:flex;
+  flex-direction:column;
   align-items:center;
-  color:#fff5dc;
-  background:#0b2933f7;
-  border:1px solid #75ead038;
+  height:100%;
+  gap:10px;
+  padding-top:62px;
+  box-sizing:border-box;
+}
+.bowl-view { flex:1; width:100%; cursor:crosshair; touch-action:none }
+#arcade.bowling header, #arcade.bowling .arcade-close, .bowl-bar {
+  box-sizing:border-box;
+  background:var(--panel);
+  color:#fff9eb;
+  border:1px solid #d5ffed30;
+  box-shadow:0 4px 12px #03161930;
   border-radius:18px;
-  box-shadow:0 4px 16px #04111b44;
-}
-#arcade.bowling header { padding:6px 8px 6px 18px; margin:0; width:min(100%,520px); box-sizing:border-box }
-#arcade.bowling h2 { font-size:20px }
-#arcade.bowling .game-number { display:none }
-#controls #arcade.bowling .arcade-close { background:#21424a }
-#arcade.bowling .game-host { display:flex; flex-direction:column; flex:1; width:100%; align-items:center; min-height:0 }
-.bowl-strip { padding:7px 16px; margin-top:6px; font-size:14px; gap:12px; border-radius:22px }
-.bowl-status span:not(:empty) { margin-left:10px; color:#ffcf82 }
-.bowl-pins { display:flex; gap:3px }
-.bowl-pins i { width:6px; height:10px; background:#ffffff30; border-radius:4px }
-.bowl-pins i.up { background:#78e0be }
-.bowl-view { flex:1; width:100%; margin:6px 0 }
-.bowl-bar { gap:22px; padding:12px 16px 8px; width:min(100%,600px); box-sizing:border-box }
-.bowl-bar label { flex:1; min-width:0 }
-.bowl-bar label span { display:flex; font-weight:650; justify-content:space-between; align-items:center }
-.bowl-bar b { font-size:13px; color:#7fe9ce }
-.bowl-bar input { width:100%; accent-color:#7fe9ce; margin:0; height:38px; display:block; touch-action:none; cursor:pointer }
-#controls #arcade .bowl-roll { border-radius:12px; color:#132628; background:var(--tint); margin:0 0 4px; width:100px; box-shadow:none; font-size:17px; font-weight:750 }
-.bowl-roll[aria-disabled="true"] { opacity:.64 }
-@media (max-width:540px) {
-  .bowl-bar { gap:12px; padding:11px 12px 5px }
-  .bowl-bar label { font-size:13px }
-  .bowl-bar b {font-size:12px}
-  #controls #arcade .bowl-roll { width:66px; font-size:15px }
-  .bowl-pins {display:none}
-}
-@media (max-height:500px) and (orientation:landscape) {
-  #controls #arcade.bowling { padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left)) }
-  #arcade.bowling header { position:absolute; z-index:1; top:8px; left:max(10px,env(safe-area-inset-left)); width:auto; gap:8px; padding:4px 6px 4px 12px }
-  #arcade.bowling h2 { display:none }
-  .bowl-strip { position:absolute; right:max(10px,env(safe-area-inset-right)); top:8px; font-size:13px; padding:8px 12px; margin:0 }
-  .bowl-status span:not(:empty) { display:block; margin:3px 0 0 }
-  .bowl-pins {display:none}
-  .bowl-bar { padding:6px 12px; width:min(95%,500px); gap:18px }
-  .bowl-bar input { height:26px }
-  .bowl-view {width:52%}
-  #controls #arcade .bowl-roll {margin:0}
 }
 
-#controls #arcade[data-game="5"] { --tint:#ffd483; background:#123a31; border-color:#59796a }
-#arcade[data-game="5"] .game-ranks { background:#19493d }
-#arcade[data-game="5"] :is(p,.game-ranks,.game-score) { color:#e5f0d8 }
-#controls #arcade[data-game="5"].bowling { background:linear-gradient(#0b271964,transparent 22%,transparent 76%,#0b271970) }
-#arcade[data-game="5"].bowling :is(header,.bowl-bar,.bowl-strip) { background:#103a30f7 }
-#arcade[data-game="5"] .bowl-strip { flex-wrap:wrap; justify-content:center; gap:3px 12px; max-width:100%; box-sizing:border-box }
-#arcade[data-game="5"] .bowl-view { cursor:crosshair; touch-action:none }
-#arcade[data-game="5"] .bowl-strip span { color:var(--tint) }
-#arcade[data-game="5"] .bowl-strip span:empty { display:none }
-#controls #arcade[data-game="5"] .bowl-roll { width:114px; font-size:15px; padding-inline:6px }
-@media (max-width:540px) {
-  #controls #arcade[data-game="5"] .bowl-roll { width:80px; font-size:14px }
-  #arcade[data-game="5"] .bowl-strip { font-size:13px }
+/* One scoreboard with a fixed footprint, even when the shot result changes. */
+#arcade.bowling header {
+  position:fixed;
+  z-index:1;
+  top:var(--top);
+  left:var(--edge-x);
+  margin:0;
+  padding:8px 14px 8px 10px;
+  gap:14px;
+  height:54px;
 }
-@media (max-height:470px) {
-  #arcade[data-game="5"] .bowl-strip { max-width:34%; text-align:center }
+#arcade.bowling .game-number { display:none }
+#arcade.bowling h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+#controls #arcade.bowling .arcade-close {
+  position:fixed;
+  right:var(--edge-x);
+  top:var(--top);
+  width:44px;
+  border-radius:50%;
+  background:var(--panel);
+  border:1px solid #d5ffed30;
+}
+#controls #arcade.bowling .arcade-close:hover { background:#29534e }
+#arcade.bowling .game-score {
+  display:grid;
+  justify-items:center;
+  padding-left:13px;
+  border-left:1px solid #ffffff38;
+  font-size:10px;
+  font-weight:650;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+  line-height:1.1;
+}
+#arcade.bowling .game-score strong { margin:0; font-size:20px; letter-spacing:0 }
+.bowl-strip {
+  display:grid;
+  grid-template-columns:34px 104px;
+  grid-template-rows:18px 16px;
+  align-items:center;
+  column-gap:10px;
+  white-space:nowrap;
+  font-size:14px;
+  line-height:1.1;
+}
+.sport-mark { grid-row:1/3 }
+.sport-mark svg { width:100%; display:block }
+.bowl-status { display:contents }
+.bowl-strip small, .bowl-strip span { font-size:12px; color:var(--mint); font-weight:600 }
+.bowl-strip span { color:var(--tint) }
+.bowl-strip span:empty, .bowl-strip:has(span:not(:empty)) :is(.bowl-pins,small) { display:none }
+.bowl-pins { display:flex; gap:3px }
+.bowl-pins i { width:6px; height:10px; background:#ffffff30; border-radius:4px }
+.bowl-pins i.up { background:var(--mint) }
+
+/* The full label is a drag target. Only the track and its thumb are painted. */
+.bowl-bar {
+  display:flex;
+  align-items:center;
+  width:min(100%,506px);
+  gap:20px;
+  padding:7px 8px 7px 16px;
+}
+.bowl-bar label {
+  flex:1;
+  min-width:0;
+  position:relative;
+  height:44px;
+  cursor:pointer;
+  --handle:var(--mint);
+}
+.bowl-bar .shot-power { --handle:var(--tint) }
+.bowl-bar span {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:13px;
+  font-weight:630;
+  line-height:18px;
+}
+.bowl-bar b { margin-left:auto; color:var(--handle); white-space:nowrap; font-size:13px }
+.bowl-bar label::before, .bowl-bar label::after {
+  position:absolute;
+  content:"";
+  top:30px;
+  height:6px;
+  border-radius:3px;
+  left:9px;
+  right:9px;
+}
+.bowl-bar label::before { background:#ffffff36; left:0; right:0 }
+.bowl-bar .shot-aim::after {
+  background:linear-gradient(to right,transparent min(50%,var(--value)),var(--handle) 0 max(50%,var(--value)),transparent 0);
+}
+.shot-aim span::after {
+  content:"";
+  position:absolute;
+  left:calc(50% - 1px);
+  top:26px;
+  width:2px;
+  height:14px;
+  border-radius:1px;
+  background:#fff9eb;
+}
+.bowl-bar .shot-power::after {
+  left:0;
+  right:0;
+  height:9px;
+  top:28px;
+  background:linear-gradient(to right,var(--handle) var(--value),#ffffff36 0);
+  mask:repeating-linear-gradient(90deg,#000 0 calc(8.333% - 2px),transparent 0 8.333%);
+}
+.bowl-bar .shot-power::before { display:none }
+.bowl-bar input {
+  appearance:none;
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:transparent;
+  width:100%;
+  height:100%;
+  box-sizing:border-box;
+  border:0;
+  padding:22px 0 0;
+  margin:0;
+  cursor:pointer;
+  touch-action:none;
+  border-radius:6px;
+}
+.bowl-bar input::-webkit-slider-thumb {
+  appearance:none;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:3px solid var(--handle);
+  background:var(--panel);
+  box-shadow:0 0 0 2px var(--panel);
+}
+.bowl-bar input::-moz-range-thumb {
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  border:3px solid var(--handle);
+  background:var(--panel);
+  box-shadow:0 0 0 2px var(--panel);
+}
+.bowl-bar label:has(:disabled) { opacity:.57 }
+#controls #arcade.bowling :focus-visible { outline:2px solid #fff8dc; outline-offset:3px; box-shadow:none }
+#controls #arcade .bowl-roll {
+  flex:none;
+  border-radius:13px;
+  color:#162820;
+  background:var(--tint);
+  margin:0;
+  padding:0 6px;
+  width:100px;
+  box-shadow:inset 0 -3px #a14a172e;
+  font-size:16px;
+  font-weight:750;
+}
+#controls #arcade .bowl-roll[aria-disabled=true] { opacity:.66; cursor:default }
+#controls #arcade .bowl-roll:not([aria-disabled]):active { box-shadow:inset 0 2px #a14a1738 }
+@media (hover:hover) {
+  #controls #arcade .bowl-roll:not([aria-disabled]):hover { filter:brightness(1.08) }
+}
+@media (max-width:480px) {
+  .bowl-bar { gap:14px; padding:6px 6px 6px 12px }
+  #controls #arcade .bowl-roll { width:76px; font-size:14px }
+  .bowl-bar :is(span,b) { font-size:12px }
+}
+@media (max-width:350px) {
+  #arcade.bowling header { gap:8px; padding:6px 10px }
+  .bowl-strip { column-gap:6px; grid-template-columns:28px 100px }
+  #arcade.bowling .game-score { padding-left:9px }
+  .bowl-bar { gap:10px }
+  #controls #arcade .bowl-roll { width:66px; line-height:1.05 }
+  .bowl-bar :is(span,b) { font-size:11px }
+}
+
+/* In short landscape layouts the camera uses the full height between the thumbs. */
+@media (max-height:560px) and (min-aspect-ratio: 5/3) {
+  #controls #arcade.bowling {
+    --side:clamp(164px,21vw,182px);
+    --shot-width:clamp(100px,16vw,136px);
+    --top:max(8px,env(safe-area-inset-top));
+    --bottom:max(8px,env(safe-area-inset-bottom));
+  }
+  #arcade.bowling .game-host { padding:0 }
+  .bowl-view {
+    align-self:stretch;
+    width:auto;
+    margin-left:calc(var(--side) + 6px);
+    margin-right:calc(var(--shot-width) + 6px);
+  }
+  #arcade.bowling header { width:var(--side); height:50px; padding:6px 8px; gap:5px }
+  #arcade.bowling .game-score { padding-left:6px; font-size:9px; letter-spacing:0 }
+  .sport-mark { display:none }
+  .bowl-strip { grid-template-columns:1fr; font-size:12px; min-width:0 }
+  .bowl-strip small,.bowl-strip span { font-size:11px; overflow:hidden; text-overflow:ellipsis }
+  .bowl-pins { gap:2px }
+  .bowl-bar {
+    position:fixed;
+    bottom:var(--bottom);
+    left:var(--edge-x);
+    width:var(--side);
+    padding:7px 12px;
+    gap:6px;
+    flex-direction:column;
+  }
+  .bowl-bar label { flex:none; width:100% }
+  #controls #arcade .bowl-roll {
+    position:fixed;
+    right:var(--edge-x);
+    bottom:var(--bottom);
+    width:var(--shot-width);
+    height:54px;
+    border-radius:28px;
+    box-shadow:inset 0 -4px #a14a1738,0 3px 10px #03161938;
+  }
 }

@@ -36,7 +36,7 @@ Choose **Stations → Trophy Room** or walk through the west gate in Mini Golf G
 
 Choose **Stations → Mini Golf Garden** or walk through the left door in Bowling Alley. The numbered greens form a loop around two rows of garden paths. Start at any tee with **E** or **Play golf**.
 
-Tap or click the green to aim. Use the slider to set power and press **Putt**. On a keyboard, use **← →** to aim, **↑ ↓** to change power and **Space** to putt. Bank shots off the rails and watch the timing of the moving gates. Reduced motion keeps the gates still.
+Tap or drag on the green to aim. Fine-tune with **Aim**, set **Power**, then press **Putt**. On a keyboard, use **← →** to aim, **↑ ↓** to change power and **Space** to putt. Bank shots off the rails and watch the timing of the moving gates. Reduced motion keeps the gates still.
 
 The six holes have a combined par of 17 and a limit of ten strokes per hole. The lowest total wins. Your best stays in this browser. Live sessions show the top 20 under studio display names. Each visitor plays independently.
 
@@ -44,7 +44,7 @@ The six holes have a combined par of 17 and a limit of ten strokes per hole. The
 
 ## Bowl ten frames
 
-Choose **Stations → Bowling Alley** or take the left door in the Cinema Room. Approach the lane and press **E** or tap **Bowl**. Aim with ← and →, adjust power with ↑ and ↓, then press **Space** or **Enter**. On touch screens, drag the sliders and tap **Roll**.
+Choose **Stations → Bowling Alley** or take the left door in the Cinema Room. Approach the lane and press **E** or tap **Bowl**. Tap or drag on the lane to aim the dotted line. Adjust **Aim** and **Power**, then press **Roll**. On a keyboard, use ← and → to aim, ↑ and ↓ for power, and **Space** or **Enter** to roll.
 
 Everyone gets their own game, so you can play at the same time. A strike or spare in frame ten earns bonus throws. Your best stays in this browser. With live sessions enabled, other visitors see when you’re bowling and the top 20 show studio names. The browser scores each throw. The server checks proximity at the start, elapsed time and the final score range.
 

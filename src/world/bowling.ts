@@ -1,6 +1,6 @@
 import {
   CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, type Vector3, type WebGLRenderer,
+  MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, type WebGLRenderer,
 } from 'three'
 import { bowlingCopy as copy } from '../data/content.ts'
 import { createBowling } from '../player/bowling.ts'
@@ -154,6 +154,7 @@ export async function createAlley(room:Group,valid:()=>boolean){
   const shadow=new Mesh(new CircleGeometry(1,20),new MeshBasicMaterial({color:0x4e2115,opacity:.44,transparent:true,depthWrite:false}))
   shadow.rotation.x=-Math.PI/2
   const dots=new Group()
+  const guideY=.09,releaseZ=1.05,run=3.55
   const dot=new Mesh(new CircleGeometry(.031,12),new MeshBasicMaterial({color:0x143342}))
   dot.rotation.x=-Math.PI/2
   for(let i=0;i<13;i++)dots.add(dot.clone())
@@ -183,7 +184,7 @@ export async function createAlley(room:Group,valid:()=>boolean){
     dots.visible=aim!==undefined && !game.rolling
     if(dots.visible)dots.children.forEach((piece,i)=>{
       const t=(i+1)/14
-      piece.position.set(t*aim!,.09,1.05-t*3.55)
+      piece.position.set(t*aim!,guideY,releaseZ-t*run)
     })
   }
   sync()
@@ -218,7 +219,20 @@ export async function createAlley(room:Group,valid:()=>boolean){
       cutaway(camera.position)
       renderer.render(view,camera)
     }
-    return {game,draw,stop(){
+    const ray=new Vector3()
+    function point(x:number,y:number){
+      if(!camera.view || game.rolling || game.over)return
+      // Intersect the rendered guide plane, then extend that line to the head pin.
+      const {fullWidth,fullHeight}=camera.view
+      ray.set(2*x/fullWidth-1,1-2*y/fullHeight,0).unproject(camera).sub(camera.position)
+      if(ray.y>=0)return
+      ray.multiplyScalar((guideY-camera.position.y)/ray.y).add(camera.position)
+      const forward=releaseZ-ray.z
+      if(forward<.2)return // Ignore the ball and points behind the release.
+      const aim=ray.x*run/forward
+      return Math.round(Math.max(-1.5,Math.min(1.5,aim))*20)*5 || 0
+    }
+    return {game,draw,point,stop(){
       game.reset()
       sync()
       room.add(root)

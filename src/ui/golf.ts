@@ -3,7 +3,7 @@ import { golfCopy as copy } from '../data/content.ts'
 import { createGolf,holes,putt,stepGolf,stepSeconds } from '../player/golf.ts'
 import type { createGarden } from '../world/golf.ts'
 import { button,element } from './projectPanel.ts'
-import { shotKeys,slider } from './shotControls.ts'
+import { mountScore,shotKeys,slider } from './shotControls.ts'
 
 export function playGolf(host:HTMLElement,garden:NonNullable<Awaited<ReturnType<typeof createGarden>>>,renderer:WebGLRenderer,
   tee:number,score:(n:number)=>void,finish:(n:number)=>void,sound:(ok:boolean)=>void){
@@ -16,7 +16,8 @@ export function playGolf(host:HTMLElement,garden:NonNullable<Awaited<ReturnType<
   const info=element('strong')
   const result=element('span')
   strip.setAttribute('role','status')
-  strip.append(info,result)
+  const name=element('small')
+  strip.append(info,name,result)
   const bar=element('div','','bowl-bar')
   const area=element('div','','bowl-view')
   const action=button(copy.putt,copy.putt,launch,'bowl-roll')
@@ -27,6 +28,7 @@ export function playGolf(host:HTMLElement,garden:NonNullable<Awaited<ReturnType<
   bar.append(action)
   host.replaceChildren(strip,area,bar)
   dialog.classList.add('bowling')
+  mountScore(dialog,strip)
   const resize=new ResizeObserver(refresh)
   resize.observe(area)
   function label(text:string){
@@ -34,7 +36,8 @@ export function playGolf(host:HTMLElement,garden:NonNullable<Awaited<ReturnType<
     action.setAttribute('aria-label',text)
   }
   function update(){
-    info.textContent=copy.hole+' '+(index+1)+' · '+game.hole.name+' · '+copy.par+' '+game.hole.par
+    info.textContent=copy.hole+' '+(index+1)+' · '+copy.par+' '+game.hole.par
+    name.textContent=game.hole.name
     score(total)
     dirty=true
   }
@@ -84,18 +87,19 @@ export function playGolf(host:HTMLElement,garden:NonNullable<Awaited<ReturnType<
   function point(e:PointerEvent){
     if(done || game.moving || !e.isPrimary)return
     const angle=course.point(game,area.getBoundingClientRect(),e.clientX,e.clientY)
-    if(angle===undefined)return
+    if(angle===undefined || aim.valueAsNumber===angle)return
     aim.valueAsNumber=angle
     aim.dispatchEvent(new Event('input'))
   }
   area.onpointerdown=e=>{
-    if(e.button!==0)return
+    if(!e.isPrimary || e.button!==0 || aim.disabled)return
     area.setPointerCapture(e.pointerId)
     point(e)
   }
   area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))point(e)}
   const keys=shotKeys(dialog,aim,power,launch)
   function stop(){
+    strip.remove()
     cancelAnimationFrame(request)
     resize.disconnect()
     dialog.removeEventListener('keydown',keys)
