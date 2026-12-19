@@ -15,7 +15,6 @@ import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
 import { bindWorkshop } from './ui/workshop.ts'
 import { bindCafe } from './ui/cafe.ts'
-import { bindCourt } from './ui/court.ts'
 import { bindSeat } from './ui/seat.ts'
 import { bindStations } from './ui/stations.ts'
 import { bindNavigation } from './ui/navigation.ts'
@@ -90,16 +89,22 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   }
   const workshop=bindWorkshop(controls,studio,walk,records,shared,input.reset)
   const cafe=bindCafe(controls,studio,walk)
-  const court=bindCourt(controls,studio,walk,made=>audio.cue(made?'heart':'ball'))
+  let court:ReturnType<typeof import('./ui/court.ts').bindCourt>|undefined
+  function prepareCourt(){
+    if(court)return
+    void import('./ui/court.ts').then(({bindCourt})=>{
+      if(studio.layout?.court)court??=bindCourt(controls,studio,walk,made=>audio.cue(made?'heart':'ball'))
+    })
+  }
   const action=()=>info.selected ? undefined :
-    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
+    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court?.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
     if(arcade?.action()){arcade.press(); audio.cue('open')}
     else if(workshop.action()){workshop.press(); audio.cue('open')}
     else if(cafe.action()){cafe.press(); audio.cue('open')}
-    else if(court.action())court.press(reducedMotion.matches)
+    else if(court?.action())court.press(reducedMotion.matches)
     else if(studio.gate?.action(walk.root.position)){
       if(studio.gate.toggle(walk.root.position))audio.cue('door')
     } else if (!shared?.request()) walk.toggleSeat()
@@ -208,6 +213,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (audibleRoom!==studio.layout) {
       audibleRoom=studio.layout!
       if(audibleRoom.arcade)prepareArcade()
+      if(audibleRoom.court)prepareCourt()
       audio.mix(audibleRoom.party,audibleRoom.arcade)
       audio.cue('door')
       stride=0
@@ -225,7 +231,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     kicking=contact
     workshop.step()
     cafe.step(dt,reducedMotion.matches)
-    court.step(dt,!!(right || forward),reducedMotion.matches)
+    court?.step(dt,!!(right || forward),reducedMotion.matches)
     deck.update(studio.layout!.index,walk.root.position)
     if (placing) syncLabels()
     if (roomNav) roomNav.update(studio.layout!)
@@ -261,7 +267,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     arcade?.dispose()
     workshop.dispose()
     cafe.dispose()
-    court.dispose()
+    court?.dispose()
     seat.dispose()
     stations.dispose()
     wardrobe.dispose()

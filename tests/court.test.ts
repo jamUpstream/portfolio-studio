@@ -66,3 +66,69 @@ test('aim cancels safely, each shot scores once, misses reset the streak and lea
   assert.equal(game.streak,0)
   assert.equal(game.best,2)
 })
+
+test('each release starts at its actual hand position, even if the hand moves afterwards',()=>{
+  for(const p of spots){
+    const game=practice(0)
+    game.press(p)
+    game.step(.6)
+    const ball={x:p.x+.12,y:1.49,z:p.z-.43},origin={...ball}
+    game.press(p,ball)
+    ball.y=0
+    assert.deepEqual(path(game.shot!,0),origin)
+    assert.deepEqual(path(game.shot!,flight),{x:0,y:2.65,z:-2.95})
+  }
+})
+
+test('both edges count and outside shots miss the visible green zone',()=>{
+  for(const level of [.3799,.38,.62,.6201]){
+    const game=practice(0),p=spots[0]!
+    game.press(p)
+    game.step(1.2*level)
+    game.press(p)
+    assert.equal(game.step(flight),level<.38?'early':level>.62?'late':'made')
+  }
+})
+
+test('streaks cycle through narrow, moving and recovery shots using the displayed target',()=>{
+  for(const reduced of [false,true]){
+    const game=practice(90,reduced),p=spots[0]!
+    function score(){
+      game.press(p)
+      for(let frame=0;frame<72;frame++){
+        game.step(1/60)
+        const {center,width}=game.zone
+        assert.ok(center>=width/2 && center<=1-width/2)
+        if(Math.abs(game.level-center)<width/4)break
+      }
+      game.press(p)
+      assert.equal(game.step(flight),'made')
+      game.step(1.1)
+    }
+    for(const [i,width] of [.24,.24,.18,.22,.16,.24,.18,.22,.16,.24].entries()){
+      game.press(p)
+      assert.equal(game.zone.width,width)
+      const start=game.zone.center
+      game.step(.6)
+      const moving=width===.22 || width===.16
+      if(moving){
+        assert.equal(game.zone.center===start,reduced)
+        assert.ok(Math.abs(game.zone.center-game.level)>width/2)
+      }else assert.equal(game.zone.center,.5)
+      game.cancel()
+      score()
+      assert.equal(game.streak,i+1)
+    }
+    // Release in the old center during each offset stage.
+    for(const [streak,miss] of [[11,'early'],[4,'late']] as const){
+      for(let i=game.streak;i<streak;i++)score()
+      game.press(p)
+      game.step(.6)
+      game.press(p)
+      assert.equal(game.step(flight),miss)
+      assert.deepEqual(game.zone,{center:.5,width:.24})
+      assert.equal(game.streak,0)
+      game.step(1.1)
+    }
+  }
+})

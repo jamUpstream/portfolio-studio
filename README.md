@@ -58,7 +58,7 @@ Visitors in a live session share the chairs. Your cup stays on your device. Choo
 
 Choose **Half Court** in Stations or walk through the left door of the Party Room. The right door takes you back.
 
-Stand on one of three shooting circles. Press **E** or tap **Aim**, then press **E** again or tap **Shoot** when the marker reaches the green band in the middle. Move to cancel. A miss resets your streak. Your best streak stays on this device.
+Stand on one of three shooting circles. Press **E** or tap **Aim**, then press **E** again or tap **Shoot** when the marker reaches the green band. After two baskets the band gets narrower, then moves in each direction before returning to a stationary center shot. The pattern repeats. With reduced motion, moving targets stay at fixed offsets. Move to cancel. A miss resets your streak. Your best streak stays on this device.
 
 In a live session you can see other visitors on the court. Each player practices with their own ball and score.
 

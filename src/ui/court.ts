@@ -1,4 +1,5 @@
 import { courtCopy as copy } from '../data/content.ts'
+import { holdBasketball } from '../player/courtPose.ts'
 import { nearSpot, path, practice, spots } from '../player/shots.ts'
 import type { createWalk } from '../player/walk.ts'
 import type { createStudio } from '../world/studio.ts'
@@ -23,7 +24,8 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
   const status=element('span','','visually-hidden')
   status.setAttribute('role','status')
   meter.setAttribute('aria-hidden','true')
-  meter.append(needle)
+  const band=element('span')
+  meter.append(band,needle)
   feedback.append(message,meter)
   score.append(element('span',copy.streak),streak,element('span',copy.best),best)
   controls.append(score,feedback,status)
@@ -37,7 +39,7 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
   function press(reduced:boolean){
     if(!action())return
     if(!game.aiming)walk.faceBasket(reduced)
-    game.press(player.position)
+    game.press(player.position,current!.ball.position)
     if(game.shot)sound(false)
   }
   function step(dt:number,moving:boolean,reduced:boolean){
@@ -45,7 +47,7 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
     if(current!==art){
       current=art
       score.hidden=feedback.hidden=!art
-      game=practice(Math.max(game.best,personalBest()))
+      game=practice(Math.max(game.best,personalBest()),reduced)
       hold=0
       status.textContent=''
       streak.textContent='0'
@@ -70,19 +72,24 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
     const hide=!text||!!walk.move
     if(feedback.hidden!==hide)feedback.hidden=hide
     if(meter.hidden===aiming)meter.hidden=!aiming
-    if(aiming)needle.style.left=(game.level*100)+'%'
+    if(aiming){
+      const {center,width}=game.zone
+      band.style.left=((center-width/2)*100)+'%'
+      band.style.width=(width*100)+'%'
+      needle.style.left=(game.level*100)+'%'
+    }
     rings.forEach((ring,i)=>ring.material.color.setHex(spot===spots[i]?0xffad42:0xfff4c9))
 
-    // Rig pivots are shared by the Blender and procedural outfits.
     const target=aiming?1:shot&&game.elapsed<.18&&!moving?1.22:0
     hold=reduced?target:hold+(target-hold)*(1-Math.exp(-dt*22))
     if(hold>.01&&!walk.move){
-      for(const [i,side] of ['Left','Right'].entries()){
-        const arm=player.getObjectByName(side+' arm')
-        if(arm){
-          arm.rotation.x+=(i?2.23:1.12)*hold
-          arm.rotation.z+=(i?.16:.48)*hold
-        }
+      const left=player.getObjectByName('Left arm')!
+      left.rotation.x+=1.12*hold
+      left.rotation.z+=.48*hold
+      if(shot){
+        const right=player.getObjectByName('Right arm')!
+        right.rotation.x+=2.07*hold
+        right.rotation.z+=.36*hold
       }
     }
     ball.visible=shade.visible=!!shot||(!walk.move&&!!spot)
@@ -92,10 +99,8 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
       ball.position.set(pos.x,pos.y,pos.z)
       if(!reduced)ball.rotation.x+=dt*8
     }else{
-      const yaw=player.rotation.y
-      const reach=.35*hold, side=.438-.048*hold
-      ball.position.set(p.x+side*Math.cos(yaw)-reach*Math.sin(yaw),.52+.76*hold,
-        p.z-side*Math.sin(yaw)-reach*Math.cos(yaw))
+      holdBasketball(player,ball.position,hold)
+      ball.parent!.worldToLocal(ball.position)
     }
     shade.position.set(ball.position.x,.029,ball.position.z)
     shade.material.opacity=.32/(1+ball.position.y)

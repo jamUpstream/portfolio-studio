@@ -41,9 +41,14 @@
   position:relative;
   width:clamp(158px,24vw,250px);
   height:11px;
-  background:linear-gradient(to right,#aa7150 38%,#a6ecaa 38% 62%,#aa7150 62%);
+  background:#aa7150;
   border-radius:8px;
   margin:10px auto 5px;
+}
+.shot-meter > span {
+  position:absolute;
+  inset-block:0;
+  background:#a6ecaa;
 }
 .shot-meter i {
   position:absolute;
