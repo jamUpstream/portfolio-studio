@@ -6,6 +6,7 @@ import { bindInput } from './core/input.ts'
 import { startLoop } from './core/loop.ts'
 import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
+import { bindSeat } from './ui/seat.ts'
 import { bindStations } from './ui/stations.ts'
 import { bindNavigation } from './ui/navigation.ts'
 import { graphics, type lighting } from './ui/display.ts'
@@ -52,6 +53,12 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const info = bindProjects(controls,scene,camera,records.length,input.reset)
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,walk.dress,input.reset)
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
+  const seat = bindSeat(controls,()=>{
+    if (info.selected) return
+    input.reset()
+    walk.toggleSeat()
+    seat.update(walk.seatAction)
+  })
   const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
     hint.hidden = true
     walk.travel(stop)
@@ -62,6 +69,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (roomNav) roomNav.update(layout)
     info.update(layout,walk.root.position,false,true)
     stations.update(layout,walk.root.position,info.selected)
+    seat.update(info.selected ? undefined : walk.seatAction)
     if (stop.kind==='project') info.focus()
     else if (stop.kind==='entry') canvas.focus({preventScroll:true})
     else stations.focus()
@@ -143,6 +151,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (roomNav) roomNav.update(studio.layout!)
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
     stations.update(studio.layout!,walk.root.position,info.selected)
+    seat.update(info.selected ? undefined : walk.seatAction)
     navigation.update(studio.layout!,walk.root,info.nearbyId ?? stations.nearbyId)
     renderer.render(scene, camera)
   })
@@ -161,6 +170,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     notice.remove()
     navigation.dispose()
     info.dispose()
+    seat.dispose()
     stations.dispose()
     wardrobe.dispose()
     disposeModels(scene)

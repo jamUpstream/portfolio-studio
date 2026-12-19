@@ -1,5 +1,7 @@
-import { Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { createBall } from '../world/ball.ts'
+import { nearBench, standSpot, type Bench } from './seating.ts'
+import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
 import { doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
@@ -80,6 +82,10 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   function startLanding() {
     landing ??= 0
   }
+  let sitting = 0
+  let seat: {
+    bench:Bench, start:Position, yaw:number, orbit:number, elapsed:number, leaving:boolean
+  } | undefined
   function pose(dt: number, distance: number, reduced: boolean) {
     let height = 0, dip = 0
     if (landing !== undefined && landing < settled) {
@@ -94,16 +100,43 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
         toys[i]!.sphere.position.y = bumps.balls[i]!.radius + .68*height + dip
       }
     }
-    animate(dt, distance, reduced, height, dip)
+    shadow.visible = sitting < .5
+    animate(dt, distance, reduced, height, dip, sitting)
   }
   scene.add(root)
   const walls = windowReveals(halfWidth)
   let obstacles = [...walls, ...(studio.layout?.obstacles ?? [])]
   let follow = createFollowCamera(camera, root.position, halfWidth)
 
+  function toggleSeat() {
+    const room = studio.layout
+    if (!room || seat?.leaving) return
+    if (seat) {
+      const exit = standSpot(room,seat.bench,bumps.balls)
+      if (!exit) return
+      if (sitting === 1) seat.start = exit
+      seat.leaving = true
+      seat.orbit = 0
+      return
+    }
+    const bench = nearBench(room,root.position)
+    if (!bench || !standSpot(room,bench,bumps.balls)) return
+    const {x,z} = root.position
+    // Reveal the seated pose from the rug, taking the short arc. Keep a front view if already there.
+    const angle = -Math.sign(bench.x)*2.58 - follow.yaw
+    const orbit = Math.cos(follow.yaw)<-.65 ? 0 : Math.atan2(Math.sin(angle),Math.cos(angle))
+    const yaw = Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))
+    seat = {bench,start:{x,z},yaw,orbit,elapsed:0,leaving:false}
+  }
+
   function arrive(index: number, side: number, target = entry) {
     const next = rooms[index]
     if (!next) return
+    if (seat) {
+      seat = undefined
+      sitting = 0
+      pose(0,0,true)
+    }
     if (landing !== undefined && landing < settled) pose(0,0,true)
     if (next !== studio.layout) {
       studio.setRoom(next)
@@ -132,6 +165,36 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     arrive(destination.room,0,destination)
   }
   function step(dt: number, right: number, forward: number, turn: number, tilt: number, reduced: boolean) {
+    const room = studio.layout
+    if (seat && room) {
+      if (right || forward) toggleSeat()
+      if (turn || tilt) seat.orbit = 0
+      const previous = seat.elapsed
+      const rate = seat.leaving ? -1/.38 : 1/.85
+      seat.elapsed = reduced ? Number(!seat.leaving) : MathUtils.clamp(previous + dt*rate,0,1)
+      const orbit = seat.orbit * (MathUtils.smoothstep(seat.elapsed,0,1) - MathUtils.smoothstep(previous,0,1))
+      follow.turn(turn+orbit,tilt,dt,reduced)
+      sitting = MathUtils.smoothstep(seat.elapsed,0,1)
+      const {bench,start,yaw} = seat
+      root.position.set(MathUtils.lerp(start.x,bench.x,sitting),0,
+        MathUtils.lerp(start.z,bench.z-.24,sitting*sitting))
+      root.rotation.y = yaw*(1-MathUtils.smoothstep(sitting,0,.72))
+      // Transition movement is cosmetic. Never kick a ball from the cushion.
+      bumps.step(root.position,root.position,dt,reduced)
+      syncBalls()
+      if (seat.leaving && sitting === 0) {
+        // Recheck only if a rolling ball reached the chosen landing during the animation.
+        if (bumps.balls.some(ball=>Math.hypot(ball.x-start.x,ball.z-start.z)<.39+ball.radius)) {
+          const exit = standSpot(room,bench,bumps.balls)
+          if (exit) root.position.set(exit.x,0,exit.z)
+        }
+        seat = undefined
+      }
+      pose(dt,0,reduced)
+      follow.update(root.position,dt,reduced,false,rooms.length>1)
+      updateCutaway(camera.position,root.position,reduced ? 0 : dt)
+      return
+    }
     follow.turn(turn, tilt, dt, reduced)
     const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
     const dx = next.x - root.position.x, dz = next.z - root.position.z
@@ -147,7 +210,6 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     }
     root.position.set(next.x,0,next.z)
     pose(dt, distance, reduced)
-    const room = studio.layout
     if (room && rooms.length > 1) {
       const side = doorSide(next,room)
       if (side && distance > 0) return visit(room.index+side,side)
@@ -155,7 +217,12 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
-  return {root, step, visit, travel, dress, startLanding,
+  return {root, step, visit, travel, dress, startLanding, toggleSeat,
+    get seatAction(): 'sit'|'stand'|undefined {
+      if (seat) return seat.leaving ? undefined : 'stand'
+      const room = studio.layout
+      if (room && nearBench(room,root.position)) return 'sit'
+    },
     get placing() { return landing !== undefined && landing < settled }
   }
 }

@@ -94,24 +94,56 @@ export function createVisitor(look?: Look) {
     return { s, arm, leg, shoe }
   })
 
+  // A short lower leg shares the trousers' geometry and dyed material. Only
+  // show it when the knees bend, leaving standing and walking draws unchanged.
+  const joints = limbs.map(limb => {
+    const shin = limb.leg.clone()
+    shin.name = limb.s < 0 ? 'Left shin' : 'Right shin'
+    shin.visible = false
+    root.add(shin)
+    return {...limb,shin}
+  })
+
   let phase = 0, time = 0, blend = 0
-  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0) {
+  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0, sitting = 0) {
     const stride = 1.16
     const target = distanceMoved > 0 ? 1 : 0
     blend += (target - blend) * (1 - Math.exp(-24 * deltaSeconds))
     if (blend < .0001 && !target) blend = phase = 0
     phase = (phase + distanceMoved / stride) % 1
     time += deltaSeconds
+    if (sitting) blend = phase = 0
     const swing = Math.sin(tau * phase)
     const breathe = Math.sin(time * 1.9) * (1 - blend)
     const rise = reducedMotion ? 0 : .006 * breathe + .014 * Math.cos(2*tau*phase) * blend - dip
-    const body = height + rise
+    // A small hop clears the cushion before the hips settle onto it.
+    const hop = .56*sitting*(1-sitting)
+    const body = height + rise + .315*sitting + hop
     coat.position.y = .46 + body
     coat.rotation.y = reducedMotion ? 0 : -.07 * swing * blend
     head.position.y = .92 + body
-    head.rotation.x = -dip
+    head.rotation.x = -dip - .045*sitting
     head.rotation.z = reducedMotion ? 0 : .012*breathe + .018*blend*Math.cos(tau*phase)
-    for (const { s, arm, leg, shoe } of limbs) {
+    for (const { s, arm, leg, shin, shoe } of joints) {
+      arm.position.y = .825 + body
+      arm.rotation.z = s * (.28 * height + 1.4 * dip + .055*sitting)
+      arm.rotation.x = -.53 * swing * s * blend + .34*sitting
+      shin.visible = sitting > 0
+      shoe.rotation.x = sitting ? -.17*sitting : 0
+      if (sitting) {
+        // The hips settle on the .648 m cushion. Swing the thighs forward
+        // and keep the lower legs and shoes hanging beyond the front rail.
+        leg.position.y = .485 + .274*sitting + hop
+        leg.rotation.x = 1.55*sitting
+        leg.scale.y = 1
+        shin.position.y = leg.position.y - .35*Math.cos(leg.rotation.x)
+        shin.position.z = -.35*Math.sin(leg.rotation.x)
+        shin.rotation.x = .16*sitting
+        shin.scale.set(.93,.53*sitting,.92)
+        shoe.position.y = shin.position.y - .135 - .19*sitting
+        shoe.position.z = shin.position.z - .035*sitting
+        continue
+      }
       // Support foot moves backwards at ground speed. The other foot clears the floor.
       const t = (phase + (s < 0 ? .25 : .75)) % 1
       const z = (t <= .5 ? t - .25 : .25 * Math.cos(tau * (t - .5))) * stride * blend
@@ -121,9 +153,6 @@ export function createVisitor(look?: Look) {
       leg.position.y = .485 + body
       leg.rotation.x = -Math.atan2(z, reach)
       leg.scale.y = Math.hypot(z, reach) / .385
-      arm.position.y = .825 + body
-      arm.rotation.z = s * (.28 * height + 1.4 * dip)
-      arm.rotation.x = -.53 * swing * s * blend
     }
   }
   return { root, animate }

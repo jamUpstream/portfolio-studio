@@ -46,11 +46,13 @@ export const travelCopy = {
   read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
 }
 
+export const seatCopy = {sit:'Sit',stand:'Stand'}
+
 export const roomCopy = {
   section: 'Studio navigation',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top.',
+  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

@@ -215,3 +215,72 @@ test('both balls are in frame and clear of the welcome sign at the entrance', t 
     }
   }
 })
+
+test('each gallery bench stays visible while seated, through a change of clothes and a camera turn', t => {
+  const {studio,walk,rooms} = setup(t,12)
+  assert.equal(walk.seatAction,undefined)
+  for (const room of rooms.slice(1)) {
+    walk.visit(room.index)
+    for (const bench of room.benches) {
+      const advance = (moving=0)=>walk.step(.05,moving,0,0,0,false)
+      walk.root.position.set(bench.x-.65,0,2.58)
+      assert.equal(walk.seatAction,'sit')
+      walk.toggleSeat()
+      advance()
+      assert.ok(walk.root.position.x < bench.x)
+      for(let i=0;i<24;i++) advance()
+      assert.equal(walk.seatAction,'stand')
+      assert.ok(Math.abs(walk.root.position.x-bench.x)<.001)
+      assert.ok(Math.abs(walk.root.position.z-bench.z+.24)<.001)
+      assert.ok(Math.abs(Math.sin(walk.root.rotation.y/2))<1e-6)
+      assert.ok(studio.camera.position.z < bench.z)
+      walk.dress({hair:2,hat:2,top:1,glasses:1,bag:1,skin:2,hairColor:1,hatColor:1,shirt:1,pants:1,shoes:1})
+      assert.ok(walk.root.getObjectByName('Left shoe')!.position.y>.2)
+      for(let i=0;i<8;i++) {
+        walk.step(.016,0,0,Math.PI/4,0,true)
+        const model=studio.scene.getObjectsByProperty('name','Reading bench').find(o=>o.position.x===bench.x)!
+        model.traverse(o=>{if (o instanceof Mesh) assert.equal(o.material.opacity,1)})
+      }
+      walk.toggleSeat()
+      for(let i=0;i<14;i++) advance()
+      assert.equal(walk.seatAction,'sit')
+      assert.ok(walk.root.position.z<=bench.z-.86)
+      assert.equal(walk.root.getObjectByName('Left shoe')!.position.y,0)
+    }
+  }
+})
+
+test('reduced motion sits instantly, movement stands and travel cancels the pose', t => {
+  const {walk,rooms} = setup(t,6)
+  const bench=rooms[1]!.benches[0]!
+  walk.visit(1)
+  walk.root.position.set(bench.x,0,2.58)
+  walk.toggleSeat()
+  walk.step(.016,0,0,0,0,true)
+  assert.equal(walk.seatAction,'stand')
+  assert.equal(walk.root.position.z,bench.z-.24)
+  walk.step(.016,0,1,0,0,true)
+  assert.equal(walk.seatAction,'sit')
+  assert.ok(walk.root.position.z<=2.78)
+  walk.toggleSeat()
+  walk.step(.05,0,0,0,0,false)
+  walk.visit(0)
+  assert.equal(walk.seatAction,undefined)
+  assert.equal(walk.root.position.z,2.58)
+  assert.equal(walk.root.getObjectByName('Left shoe')!.position.y,0)
+})
+
+test('the approach keeps its bench visible and an interrupted sit returns without a sideways snap', t => {
+  const {studio,walk,rooms} = setup(t,6)
+  walk.visit(1)
+  const bench = rooms[1]!.benches[0]!
+  const start = bench.x+.8
+  walk.root.position.set(start,0,2.58)
+  walk.step(.016,0,0,0,0,true)
+  const seat = studio.scene.getObjectsByProperty('name','Reading bench')[0]!
+  seat.traverse(o=>{if(o instanceof Mesh) assert.equal(o.material.opacity,1)})
+  walk.toggleSeat()
+  walk.step(.05,0,0,0,0,false)
+  walk.step(.05,1,0,0,0,false)
+  assert.ok(Math.abs(walk.root.position.x-start)<.01)
+})

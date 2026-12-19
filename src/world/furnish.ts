@@ -7,6 +7,7 @@ import { profileCopy, welcome, type Profile } from '../data/content.ts'
 import { createDesk, createDisplay, joinery } from './desks.ts'
 import { createBench } from './bench.ts'
 import { createDoor } from './door.ts'
+import { nearBench } from '../player/seating.ts'
 import { doorZ, type Layout } from './layout.ts'
 import { easel, frame, mail, skillShelves } from './prints.ts'
 import { showScreen } from './media.ts'
@@ -145,7 +146,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
     bounds.expandByScalar(.19)
     const parts: Material[] = []
     object.traverse(part => { if (part instanceof Mesh && !part.material.transparent) parts.push(part.material) })
-    return {bounds,parts,opacity:1}
+    return {bounds,parts,opacity:1,bench:object.name==='Reading bench' ? object.position : undefined}
   })
   const ray = new Ray()
   const hit = new Vector3()
@@ -164,8 +165,11 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
     ray.origin.copy(target)
     ray.direction.subVectors(eye,target).normalize()
     const distance = eye.distanceTo(target)
+    const nearby = nearBench(layout,visitor)
     for (const group of groups) {
-      const blocked = ray.intersectBox(group.bounds,hit) && hit.distanceTo(target)<distance
+      // Keep the low bench visible from the first Sit prompt through standing up.
+      const occupied = group.bench && (nearby?.x===group.bench.x || group.bounds.containsPoint(target))
+      const blocked = !occupied && ray.intersectBox(group.bounds,hit) && hit.distanceTo(target)<distance
       const goal = blocked ? 0 : 1
       const fade = dt ? MathUtils.damp(group.opacity,goal,26,dt) : goal
       const opacity = Math.abs(fade-goal)<.01 ? goal : fade
