@@ -92,7 +92,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
         bubble:(id,body)=>id===guideCopy.sender ? guide.say(body) : people.bubble(id,body),
         clearBubble:id=>id===guideCopy.sender ? guide.say('') : people.clearBubble(id)},
       pose:()=>({room:room(),x:walk.root.position.x,z:walk.root.position.z,
-        yaw:walk.root.rotation.y,seat:walk.seatSide,look}),
+        yaw:walk.root.rotation.y,seat:walk.seatSide,dance:walk.move,look}),
       join(others) {
         const pos=walk.root.position
         // Reconcile the preliminary landing only if the visitor hasn't moved.

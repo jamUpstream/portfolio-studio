@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three'
 import { colors, skinTones, hairColors, type Look } from './look.ts'
 import { garments, tone } from './garments.ts'
+import { createDance } from './dance.ts'
 
 const leather = 0x734931, suede = 0xd6a16c
 const tau = Math.PI * 2
@@ -104,8 +105,13 @@ export function createVisitor(look?: Look) {
     return {...limb,shin}
   })
 
+  const perform = createDance(coat,head,joints)
   let phase = 0, time = 0, blend = 0
-  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0, sitting = 0) {
+  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0, sitting = 0, dance = 0) {
+    if (perform(sitting || height || dip ? 0 : dance,deltaSeconds,reducedMotion)) {
+      phase = blend = 0
+      return
+    }
     const stride = 1.16
     const target = distanceMoved > 0 ? 1 : 0
     blend += (target - blend) * (1 - Math.exp(-24 * deltaSeconds))

@@ -25,6 +25,12 @@ With no Supabase variables, the studio uses five sample projects and the profile
 
 Walk with WASD or the arrow keys, drag to turn, and use **E** to interact. **M** opens Stations. On a phone, drag the joystick to walk and tap a station to visit it. The question mark opens controls and graphics quality. Switch to `/?read` to browse without the 3D renderer.
 
+### Dancing
+
+While standing, press **Q** or tap the dancer icon. Select one of eight moves by clicking, tapping or using the arrow keys and Enter. Escape dismisses the wheel without changing the current move. Select **Stop** in the center, walk, sit or travel to finish. With reduced motion enabled each move holds a pose.
+
+Dances work in solo mode. To share them in live mode, apply `20261219070000_studio_dances.sql` in the companion CMS after the presence migrations and before deploying the updated client. It keeps a move number on each live player. Earlier clients can still join. Each viewer plays the move locally.
+
 ## Configure published content
 
 Copy [.env.example](.env.example) to `.env.local` for local development. The optional data adapter expects the [main portfolio’s schema](https://github.com/jamUpstream/portfolio/tree/main/supabase/migrations) and read access to published rows. The studio has no admin session or content editor.
@@ -44,7 +50,7 @@ Vite embeds public variables in browser code. Keep service-role keys, secret key
 
 Shared visits default to off outside James’s production Studio. Enable only after installing the main portfolio schema including `20261219001500_studio_presence.sql` followed by `20261219010000_studio_chat.sql` and configuring both Supabase variables. The CMS owner enters through **Site content → Join as James** with a single-use ticket. Guest browsers never receive admin credentials.
 
-In live mode, the interactive view sends a random session token and your outfit, room, position, facing and seat to Supabase. Other visitors see a generated name and the current avatar state. Leaving releases the session. Inactive players disappear after 30 seconds and the server allows a short reconnect window. Up to 24 guests can share the Studio with James. When full or disconnected, visitors can explore solo while the client retries.
+In live mode, the interactive view sends a random session token and your outfit, room, position, facing, dance and seat to Supabase. Other visitors see a generated name and the current avatar state. Leaving releases the session. Inactive players disappear after 30 seconds and the server allows a short reconnect window. Up to 24 guests can share the Studio with James. When full or disconnected, visitors can explore solo while the client retries.
 
 Live visitors pick a free arrival point before joining when the roster is available. Visitors can walk through other avatars. They still choose nearby spots at occupied destinations, and walls and furniture stay solid.
 

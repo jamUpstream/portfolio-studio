@@ -89,7 +89,7 @@ export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up.',
+  guide: 'Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Press Q or tap Dance to pick a move. Walk or choose Stop to end it.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),
@@ -165,3 +165,8 @@ export const projects: Project[] = [
   { ...sample, id:'yapper', name:'Yapper', device:'phone' },
   { ...sample, id:'zest', name:'Zest', device:'phone' },
 ]
+
+export const danceCopy = {
+  title:'Dance', stop:'Stop', close:'Close',
+  moves:['Groove','Disco','Shuffle','Wave','Twist','Bounce','Robot','Spin'],
+} as const

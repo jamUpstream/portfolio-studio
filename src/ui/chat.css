@@ -180,7 +180,7 @@
   #controls:has(#project-card:not([hidden])) #chat-toggle {
     --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px);
   }
-  #controls:has(#chat-toggle) #project-card:not([hidden]) {
+  #controls:has(#chat-toggle,#dance) #project-card:not([hidden]) {
     --card-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 116px);
     top:auto;
     bottom:var(--card-bottom);
@@ -188,12 +188,12 @@
   }
 }
 @media (orientation:landscape) {
-  #controls:has(#chat-toggle) #project-card:not(.on-left) {
+  #controls:has(#chat-toggle,#dance) #project-card:not(.on-left) {
     right:max(clamp(22px,8vw,150px),calc(max(var(--edge),env(safe-area-inset-right)) + 58px));
   }
 }
 @media (max-height:620px) and (orientation:landscape) {
-  #controls:has(#chat-toggle) #project-card.on-left {
+  #controls:has(#chat-toggle,#dance) #project-card.on-left {
     right:calc(max(var(--edge),env(safe-area-inset-right)) + 58px);
   }
 }

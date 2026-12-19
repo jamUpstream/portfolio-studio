@@ -1,4 +1,5 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { danceCopy } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
 import { nearBench, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
@@ -84,6 +85,13 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   function startLanding() {
     landing ??= 0
   }
+  let move=0, facing=0
+  function dance(id:number) {
+    if (seat || !Number.isInteger(id) || id<0 || id>danceCopy.moves.length) return
+    move=id
+    // Face the viewer once. Visitors can still orbit freely during the dance.
+    facing=follow.yaw+Math.PI
+  }
   let sitting = 0
   let seat: {
     bench:Bench, start:Position, yaw:number, orbit:number, elapsed:number, leaving:boolean
@@ -103,7 +111,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       }
     }
     shadow.visible = sitting < .5
-    animate(dt, distance, reduced, height, dip, sitting)
+    animate(dt, distance, reduced, height, dip, sitting, move)
   }
   scene.add(root)
   const walls = windowReveals(halfWidth)
@@ -139,12 +147,14 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     const angle = -Math.sign(bench.x)*2.58 - follow.yaw
     const orbit = Math.cos(follow.yaw)<-.65 ? 0 : Math.atan2(Math.sin(angle),Math.cos(angle))
     const yaw = Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))
+    move=0
     seat = {bench,start:{x,z},yaw,orbit,elapsed:0,leaving:false}
   }
 
   function arrive(index: number, side: number, target = entry) {
     const next = rooms[index]
     if (!next) return
+    move=0
     if (seat) {
       seat = undefined
       sitting = 0
@@ -211,6 +221,11 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       updateCutaway(camera.position,root.position,reduced ? 0 : dt)
       return
     }
+    if (right || forward) move=0
+    if (move) {
+      const angle=facing-root.rotation.y
+      root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(reduced?1:1-Math.exp(-10*dt))
+    }
     follow.turn(turn, tilt, dt, reduced)
     const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
     const dx = next.x - root.position.x, dz = next.z - root.position.z
@@ -233,7 +248,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     follow.update(root.position, dt, reduced, !room?.previous, rooms.length>1)
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
-  return {root, step, visit, travel, dress, startLanding, toggleSeat, setGuests,
+  return {root, step, visit, travel, dance, get move(){return move}, dress, startLanding, toggleSeat, setGuests,
     get seatSide() { return seat ? Math.sign(seat.bench.x) : 0 },
     get seatAction(): 'sit'|'stand'|undefined {
       if (seat) return seat.leaving ? undefined : 'stand'

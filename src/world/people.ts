@@ -191,7 +191,7 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       root.rotation.y=yaw
       peer.shadow.visible = !seat
       peer.sitting = Number(!!seat)
-      peer.animate(dt,moved,reduced,0,0,peer.sitting)
+      peer.animate(dt,moved,reduced,0,0,peer.sitting,player.dance)
 
       project(player.id,root,1.81+.315*peer.sitting,peer)
     }

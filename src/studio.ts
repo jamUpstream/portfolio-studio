@@ -7,6 +7,7 @@ import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
 import { startVisits } from './core/visits.ts'
 import { startLoop } from './core/loop.ts'
+import { bindDance } from './ui/dance.ts'
 import { bindHearts } from './ui/hearts.ts'
 import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
@@ -59,6 +60,10 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     receive:value=>visits?.receive(value),refresh:()=>visits?.refresh(),
   },hearts)
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
+  const dance=bindDance(controls,input.reset,id=>{
+    hint.hidden=true
+    walk.dance(id)
+  })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
@@ -130,6 +135,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   }
   function unavailable() {
     input.reset()
+    dance.close()
     hearts.close()
     info.close()
     stations.close()
@@ -153,7 +159,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextlost', unavailable)
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
-    if (canvas.hidden || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
+    dance.update(walk.move,!walk.seatSide && shared?.unavailable!=='pending')
+    if (canvas.hidden || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -185,6 +192,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     navigation.dispose()
     info.dispose()
     visits?.dispose()
+    dance.dispose()
     hearts.dispose()
     shared?.dispose()
     seat.dispose()

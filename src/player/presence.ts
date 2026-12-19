@@ -1,11 +1,11 @@
-import { welcome } from '../data/content.ts'
+import { danceCopy, welcome } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 import { entry } from './travel.ts'
 import { readLook, type Look } from './look.ts'
 
 export type Player = {
   id:string, name:string, owner:boolean, look:Look, room:number,
-  x:number, z:number, yaw:number, seat:number, updated_at:string
+  x:number, z:number, yaw:number, seat:number, dance?:number, updated_at:string
 }
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
@@ -16,21 +16,22 @@ export function readTicket(hash:string) {
 
 export function readPlayer(value:unknown): Player|undefined {
   if (!value || typeof value!=='object') return
-  const {id,name,owner,room,x,z,yaw,seat,updated_at,look:raw} = value as Player
+  const {id,name,owner,room,x,z,yaw,seat,dance,updated_at,look:raw} = value as Player
   const look = readLook(raw)
+  if (dance!==undefined && (!Number.isInteger(dance) || dance<0 || dance>danceCopy.moves.length)) return
   if (!look || typeof id!=='string' || !uuid.test(id) ||
       typeof name!=='string' || !name || name.length>48 || owner!==(name===welcome.name) ||
       !Number.isInteger(room) || room<0 || ![-1,0,1].includes(seat) ||
       ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>6 || Math.abs(z)>4.5 ||
       typeof updated_at!=='string' || !Number.isFinite(Date.parse(updated_at))) return
-  return {id,name,owner,room,x,z,yaw,seat,updated_at,look}
+  return {id,name,owner,room,x,z,yaw,seat,updated_at,look,...(dance===undefined?{}:{dance:seat?0:dance})}
 }
 
-export type Pose = Pick<Player,'room'|'x'|'z'|'yaw'|'seat'|'look'>
+export type Pose = Pick<Player,'room'|'x'|'z'|'yaw'|'seat'|'look'|'dance'>
 const round = (value:number)=>Math.round(value*1000)/1000
-export function movement({room,x,z,yaw,seat,look}:Pose) {
+export function movement({room,x,z,yaw,seat,look,dance=0}:Pose) {
   return {p_room:room,p_x:round(x),p_z:round(z),
-    p_yaw:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),p_seat:seat,p_look:look}
+    p_yaw:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),p_seat:seat,p_look:look,p_dance:seat?0:dance}
 }
 
 // Try the entrance first, then work out across the rug.

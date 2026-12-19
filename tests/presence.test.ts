@@ -37,7 +37,7 @@ test('entrance placements avoid the easel, desks, balls and other visitors acros
 
 test('outgoing movement contains no owner, name, id, or ticket and normalizes yaw',()=>{
   const frame=movement({...guest,yaw:Math.PI*18+.5})
-  assert.deepEqual(frame,{p_room:0,p_x:0,p_z:2.58,p_yaw:.5,p_seat:0,p_look:defaultLook})
+  assert.deepEqual(frame,{p_room:0,p_x:0,p_z:2.58,p_yaw:.5,p_seat:0,p_look:defaultLook,p_dance:0})
 })
 
 test('a burst of arrivals reserves distinct spots before earlier guests report their new positions',()=>{
