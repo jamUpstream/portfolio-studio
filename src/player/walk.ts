@@ -11,7 +11,7 @@ import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
 import { movePlayer, type Box } from './controller.ts'
-import { entry, type Destination } from './travel.ts'
+import { entry, golfEntry, type Destination } from './travel.ts'
 import { createVisitor } from './visitor.ts'
 
 // Keep a continuous sliding edge along the deepest trim on each wall.
@@ -151,7 +151,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     seat = {bench,start:{x,z},yaw,orbit,elapsed:0,leaving:false}
   }
 
-  function arrive(index: number, side: number, target = entry) {
+  function arrive(index: number, side: number, target = index===golfId ? golfEntry : entry) {
     const next = index===golfId ? createGolfLayout(rooms.length) : index===bowlingId ? createBowlingLayout(rooms.length) : index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
     if (!next) return
     move=0

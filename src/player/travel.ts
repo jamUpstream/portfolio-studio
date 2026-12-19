@@ -1,4 +1,5 @@
 import { golfCopy, golfId, bowlingCopy, bowlingId, cinemaCopy, cinemaId, arcadeCopy, arcadeId, workshopCopy, workshopId, cafeCopy, cafeId, courtCopy, courtId, partyCopy, partyId, profileCopy, travelCopy } from '../data/content.ts'
+import { golfTees } from './arcade.ts'
 import type { Layout } from '../world/layout.ts'
 
 export type Destination = {
@@ -13,6 +14,9 @@ export type Destination = {
 }
 
 export const entry = {x:0,z:2.58,yaw:0}
+
+// Arrow travel and Stations must land on the same path outside the solid green.
+export const golfEntry = {...golfTees[0]!,yaw:0}
 
 export function destinations(rooms:readonly Layout[]): Destination[] {
   const main = rooms[0]
@@ -43,6 +47,6 @@ export function destinations(rooms:readonly Layout[]): Destination[] {
   stops.push({id:'arcade',kind:'arcade',label:arcadeCopy.name,room:arcadeId,x:0,z:2.28,yaw:0})
   stops.push({id:'cinema',kind:'cinema',label:cinemaCopy.name,room:cinemaId,x:0,z:2.28,yaw:0})
   stops.push({id:'bowling',kind:'bowling',label:bowlingCopy.name,room:bowlingId,x:0,z:2.68,yaw:0})
-  stops.push({id:'golf',kind:'golf',label:golfCopy.name,room:golfId,x:0,z:9.1,yaw:0})
+  stops.push({id:'golf',kind:'golf',label:golfCopy.name,room:golfId,...golfEntry})
   return stops
 }
