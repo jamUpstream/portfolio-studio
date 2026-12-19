@@ -13,17 +13,28 @@ function walk(x:number,z:number,toX:number,toZ:number,seconds:number):Pose {
   return {x:x+dx*progress,z:z+dz*progress,yaw:Math.atan2(-dx,-dz),speed:6*pace*t*(1-t)}
 }
 
-// Keep the same 15-second clock in both directions. The garden is the
-// western endpoint, so both halves of that visit use its east door.
+// The gallery is the western endpoint. Its tour returns to the east door.
 export function activityRoute(room:Layout,time:number,reverse:boolean,lap:number):Pose|undefined {
   const stop=activityStop(room,lap,reverse)
   if(!stop)return
   const {x,z,yaw,kind,slot}=stop
-  const from=room.golf||reverse ? 1 : -1
-  const to=room.golf ? 1 : -from
+  const from=room.trophy||reverse ? 1 : -1
+  const to=room.trophy ? 1 : -from
   const door=room.halfWidth-.92,lane=room.halfWidth-2.2
-  // Turn in front of the bowling lane and down the middle garden path.
-  const laneZ=room.bowling ? 2.15 : room.golf ? z : doorZ
+  // The long garden crossing needs a constant walking pace to fit a dance
+  // into the shared 15-second turn. Ease to rest at the middle tee.
+  if(room.golf){
+    const duration=5.85, ease=.5
+    const t=Math.min(time,15-time)
+    if(t>=duration)return {x,z,yaw,speed:0,activity:{kind,slot,seconds:time-duration}}
+    const side=time<duration?from:to
+    const remaining=duration-t
+    const u=(remaining<ease?remaining**2/(2*ease):remaining-ease/2)/(duration-ease/2)
+    const speed=Math.min(1,remaining/ease)*Math.hypot(door,doorZ-z)/(duration-ease/2)
+    return {x:side*door*u,z:doorZ+(z-doorZ)*(1-u),yaw:from*Math.PI/2,speed}
+  }
+  // Turn in front of the bowling lane.
+  const laneZ=room.bowling ? 2.15 : doorZ
   const crossing=Math.hypot(door-lane,laneZ-doorZ)/pace
   if(time<crossing)return walk(from*door,doorZ,from*lane,laneZ,time)
   if(time>=15-crossing)return walk(to*lane,laneZ,to*door,doorZ,time-(15-crossing))

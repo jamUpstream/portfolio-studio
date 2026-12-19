@@ -23,7 +23,7 @@ test('court links the café and party, clear spots and no seats',()=>{
 test('court presence accepts full width and rejects seats, out-of-bounds and unknown rooms',()=>{
   const guest={id:'00000000-0000-4000-8000-000000000001',owner:false,name:'Mango',look:defaultLook,room:courtId,x:8.49,z:3.99,yaw:0,seat:0,updated_at:new Date().toISOString()}
   assert.ok(readPlayer(guest))
-  for(const values of [{room:1008},{seat:1},{x:-8.51},{z:4.1}])assert.equal(readPlayer({...guest,...values}),undefined)
+  for(const values of [{room:1009},{seat:1},{x:-8.51},{z:4.1}])assert.equal(readPlayer({...guest,...values}),undefined)
 })
 test('timing repeats and every good shot drops through the hoop while early and late shots deflect',()=>{
   assert.equal(aimLevel(0),0)

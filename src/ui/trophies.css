@@ -1,0 +1,102 @@
+#controls #trophies {
+  --gold:#835916;
+  --medal:#f6e8ca;
+  --pad:clamp(16px,4vw,26px);
+  width:min(492px,calc(100vw - 24px));
+  max-height:min(676px,calc(100dvh - 28px));
+  padding:0 var(--pad) var(--pad);
+  color:var(--ink,#222522);
+  text-align:left;
+  font-size:15px;
+  font-variant-numeric:tabular-nums;
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+:root[data-theme="dark"] #controls #trophies { --gold:#efd197; --medal:#4c402c }
+#trophies header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:var(--pad) 0 18px;
+  background:var(--paper);
+}
+#trophies small {
+  color:var(--gold);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.095em;
+  text-transform:uppercase;
+}
+#trophies h2 { margin:3px 0 0; font-size:clamp(22px,6vw,30px); line-height:1.04 }
+#controls #trophies button {
+  margin:0;
+  box-shadow:none;
+  width:auto;
+  padding:0 18px;
+  background:var(--soft,#eaede5);
+  color:inherit;
+}
+#controls #trophies .trophy-close { flex:0 0 44px; min-height:44px; padding:0; font-size:23px }
+#controls #trophies button:hover { background:var(--active,#dbe6d9) }
+#trophies p { color:var(--sub,#535d51); font-size:14px; line-height:1.55 }
+#trophies select {
+  box-sizing:border-box;
+  width:100%;
+  background:var(--soft,#eaede5);
+  color:inherit;
+  font:inherit;
+  font-size:16px;
+  font-weight:640;
+  margin-top:5px;
+  min-height:46px;
+  padding:0 12px;
+  border-radius:12px;
+  border:1px solid var(--hair,#d9dfd6);
+}
+#trophies select:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+#trophies .trophy-status:not(:empty) { margin:20px 0 12px }
+#trophies table { width:100%; border-spacing:0; margin-top:10px }
+#trophies :is(th,td) { padding:12px 10px; font-size:14px }
+#trophies th { text-align:left; color:var(--sub,#535d51); font-size:12px; font-weight:550 }
+#trophies :is(th,td):first-child { width:3em; text-align:center }
+#trophies :is(th,td):last-child { text-align:right }
+#trophies td:last-child { font-weight:720 }
+#trophies tbody tr:first-child { color:var(--gold); background:var(--medal); font-weight:700 }
+#trophies tbody tr:first-child td:first-child { border-radius:10px 0 0 10px }
+#trophies tbody tr:first-child td:last-child { border-radius:0 10px 10px 0 }
+#trophies tbody tr:nth-child(n+3) td, #trophies .trophy-personal div { border-top:1px solid var(--hair,#dfe2db) }
+#trophies dl { margin:0 }
+#trophies dd { margin:0; font-weight:700 }
+#trophies .trophy-personal { margin-top:18px }
+#trophies .trophy-personal div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0 }
+#trophies .trophy-personal dd { color:var(--gold); text-align:right }
+#trophies .trophy-personal .unplayed { color:var(--sub,#535d51); font-size:13px; font-weight:500 }
+#trophies .trophy-totals { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px }
+#trophies .trophy-totals div { display:flex; flex-direction:column; justify-content:space-between; padding:14px; background:var(--medal); border-radius:14px }
+#trophies .trophy-totals dt { font-size:13px; font-weight:550 }
+#trophies .trophy-totals dd { color:var(--gold); font-size:clamp(18px,4.9vw,24px); letter-spacing:-.04em; margin-top:6px }
+#trophies .trophy-timeline { list-style:none; padding:0; margin:0 0 0 6px }
+#trophies .trophy-timeline li { position:relative; padding:0 0 22px 20px; border-left:1px solid var(--hair,#d9dfd6) }
+#trophies .trophy-timeline li:last-child { border-color:transparent; padding-bottom:0 }
+#trophies .trophy-timeline li::before {
+  content:'';
+  position:absolute;
+  left:-5px;
+  top:5px;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--gold);
+  box-shadow:0 0 0 4px var(--paper);
+}
+#trophies .trophy-timeline h3 { margin:3px 0 5px; letter-spacing:-.03em }
+@media(max-height:480px) {
+  #controls #trophies { --pad:16px }
+  #trophies header { padding:10px 0 }
+  #trophies h2 { font-size:22px }
+}

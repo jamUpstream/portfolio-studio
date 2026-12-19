@@ -22,6 +22,16 @@ These scenes come from the procedural edition in this repository. Open any scree
 
 [See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all screenshots](docs/screenshots)
 
+## Visit the Trophy Room
+
+Choose **Stations → Trophy Room** or walk through the west gate in Mini Golf Garden. Approach a case and press **E** or tap the prompt.
+
+- **Hall of Fame** shows the top 20 for each arcade game, bowling and mini golf when live sessions are enabled. In golf, fewer strokes wins. Local play puts your own results on the plaques.
+- **Your achievements** shows six personal bests saved in this browser, including your basketball streak.
+- **Studio milestones** pairs James’s timeline with available visit and portfolio heart counts. One visitor can leave several hearts.
+
+![The Trophy Room with a gold cup, five miniature game trophies and an open journal](docs/screenshots/14-trophy.jpg)
+
 ## Play the Mini Golf Garden
 
 Choose **Stations → Mini Golf Garden** or walk through the left door in Bowling Alley. The numbered greens form a loop around two rows of garden paths. Start at any tee with **E** or **Play golf**.
@@ -196,7 +206,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out. On a solo visit, he takes short breaks in your room and comes back to you. Watch him shoot hoops, play an arcade game, sip coffee, watch the film or dance. His animations leave seats, cabinets and scores available to visitors.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes, arcade rankings, cinema seats, bowling and mini golf through `20261219190000_studio_golf.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes, arcade rankings, cinema seats, bowling, mini golf and the Trophy Room through `20261219200000_studio_trophy.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

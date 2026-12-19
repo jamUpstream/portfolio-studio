@@ -1,5 +1,6 @@
 import { PCFShadowMap, WebGLRenderer } from 'three'
 import { createVisitor } from './player/visitor.ts'
+import { nearTrophy } from './player/trophy.ts'
 import { readTicket } from './player/presence.ts'
 import { sharedStudio } from './world/shared.ts'
 import { guestLook } from './player/look.ts'
@@ -103,12 +104,27 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
       if(studio.layout?.court)court??=bindCourt(controls,studio,walk,made=>audio.cue(made?'heart':'ball'))
     })
   }
+  let currentGallery:typeof studio.gallery
+  let trophies:ReturnType<typeof import('./ui/trophies.ts').bindTrophies>|undefined
+  function prepareTrophies(room:typeof audibleRoom){
+    trophies?.dispose()
+    trophies=undefined
+    if(!room.trophy)return
+    void import('./ui/trophies.ts').then(({bindTrophies})=>{
+      if(studio.layout!==room || canvas.hidden)return
+      trophies=bindTrophies(controls,profile,shared,input.reset,()=>studio.totals,plaques=>studio.gallery?.paint(plaques))
+      trophies.refresh()
+    })
+  }
+  const display=()=>trophies && studio.gallery && nearTrophy(studio.layout!,walk.root.position)
   const action=()=>info.selected ? undefined :
-    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court?.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction ?? (studio.cinema && cinema ? 'watch' : undefined)
+    display()?.section ?? arcade?.action() ?? workshop.action() ?? cafe.action() ?? court?.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction ?? (studio.cinema && cinema ? 'watch' : undefined)
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    if(action()==='watch')cinema?.open()
+    const target=display()
+    if(target){trophies?.press(target.section,target.game); audio.cue('open')}
+    else if(action()==='watch')cinema?.open()
     else if(arcade?.action()){arcade.press(); audio.cue('open')}
     else if(workshop.action()){workshop.press(); audio.cue('open')}
     else if(cafe.action()){cafe.press(); audio.cue('open')}
@@ -130,7 +146,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema' || stop.kind==='bowling' || stop.kind==='golf') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema' || stop.kind==='bowling' || stop.kind==='golf' || stop.kind==='trophy') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -183,6 +199,9 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   }
   function unavailable() {
     input.reset()
+    trophies?.dispose()
+    trophies=undefined
+    currentGallery=undefined
     deck.close()
     dance.close()
     hearts.close()
@@ -211,7 +230,12 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const stop = startLoop(dt => {
     if(cinema?.active){cinema.draw(); return}
     dance.update(walk.move,!walk.seatSide && shared?.unavailable!=='pending')
+    if(trophies?.open){trophies.updateTotals(); return}
     if (canvas.hidden || arcade?.open || workshop.open || deck.open || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
+    if(currentGallery!==studio.gallery){
+      currentGallery=studio.gallery
+      prepareTrophies(studio.layout!)
+    }
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -276,6 +300,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     hearts.dispose()
     shared?.dispose()
     cinema?.dispose()
+    trophies?.dispose()
     arcade?.dispose()
     workshop.dispose()
     cafe.dispose()

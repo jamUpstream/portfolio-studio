@@ -4,17 +4,17 @@ import { activityRoute } from '../src/player/guideRoute.ts'
 import { nearCabinet } from '../src/player/arcade.ts'
 import { nearSpot } from '../src/player/shots.ts'
 import { nearBench } from '../src/player/seating.ts'
-import { createGolfLayout,createBowlingLayout,createCinemaLayout,createArcadeLayout,createCafeLayout,createCourtLayout,createPartyLayout,createRooms,createWorkshopLayout,doorSide,doorZ } from '../src/world/layout.ts'
+import { createTrophyLayout,createGolfLayout,createBowlingLayout,createCinemaLayout,createArcadeLayout,createCafeLayout,createCourtLayout,createPartyLayout,createRooms,createWorkshopLayout,doorSide,doorZ } from '../src/world/layout.ts'
 
-const games=[createGolfLayout(2),createBowlingLayout(2),createCinemaLayout(2),createCourtLayout(2),createCafeLayout(2),createArcadeLayout(2),createPartyLayout(2)]
+const games=[createTrophyLayout(2),createGolfLayout(2),createBowlingLayout(2),createCinemaLayout(2),createCourtLayout(2),createCafeLayout(2),createArcadeLayout(2),createPartyLayout(2)]
 
 test('activity routes enter and leave through the correct doors and never intersect furniture',()=>{
   for(const room of games)for(const reverse of [true,false])for(let lap=0;lap<4;lap++){
     const door=room.halfWidth-.92
     const start=activityRoute(room,0,reverse,lap)!
     const end=activityRoute(room,15,reverse,lap)!
-    assert.equal(start.x,reverse||room.golf ? door : -door)
-    assert.equal(end.x,reverse&&!room.golf ? -door : door)
+    assert.equal(start.x,reverse||room.trophy ? door : -door)
+    assert.equal(end.x,reverse&&!room.trophy ? -door : door)
     assert.equal(start.z,doorZ)
     assert.ok(Math.abs(end.z-doorZ)<1e-8)
     let previous=start, stationary=0
@@ -38,7 +38,7 @@ test('activity routes enter and leave through the correct doors and never inters
       }
       previous=pose
     }
-    assert.ok(stationary>=240)
+    assert.ok(stationary>=(room.golf?195:240))
   }
 })
 
@@ -50,7 +50,10 @@ test('shared tour varies activities by lap and leaves the project and workshop r
       const pose=activityRoute(room,7.5,reverse,lap)!
       const {kind,slot}=pose.activity!
       slots.add(slot)
-      if(room.golf){
+      if(room.trophy){
+        assert.equal(kind,'browse')
+        assert.ok(Math.abs(pose.x)<=1 && pose.z< -1)
+      }else if(room.golf){
         assert.equal(kind,'dance')
         assert.equal(nearCabinet(room.index,pose),5)
         assert.deepEqual(pose,activityRoute(room,7.5,!reverse,lap))

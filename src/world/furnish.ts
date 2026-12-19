@@ -58,6 +58,10 @@ function floorShadows(layout: Layout) {
   if (!layout.index) {
     for (const side of [-1,1]) shadows.push(patch(layout.easel.x+side*.605,layout.easel.z,.52))
   }
+  for(const c of layout.cases){
+    const n=Math.round(c.width)
+    for(let i=0;i<n;i++)shadows.push(patch(c.x+i-(n-1)/2,c.z,2.1))
+  }
   if(layout.arcade || layout.bowling){
     for(const box of layout.obstacles)if(box.maxX-box.minX>1)
       shadows.push(patch((box.minX+box.maxX)/2,(box.minZ+box.maxZ)/2,3.1))
@@ -146,7 +150,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   for (const {x,z,height} of layout.pots) contents.add(at(plant(height,height<1),x,0,z))
   const shelves = new Group()
   for (const side of [-1,1]) {
-    if(layout.golf || layout.bowling || layout.cinema || layout.cafe || layout.workshop || layout.arcade)break
+    if(layout.trophy || layout.golf || layout.bowling || layout.cinema || layout.cafe || layout.workshop || layout.arcade)break
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
     if (!layout.party && !layout.court && !layout.cafe) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }

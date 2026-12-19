@@ -11,7 +11,8 @@ export function activityStop(room:Layout,lap:number,reverse:boolean):Stop|undefi
   // Both passes on a lap use the same cinema chair.
   const side=(lap%2===0 ? 1 : -1)*(reverse && !room.cinema ? -1 : 1)
   let kind:GuideActivity['kind'],slot:number,x:number,z:number,yaw=0
-  if(room.golf)return {...golfTees[4]!,kind:'dance',slot:1+lap%8,yaw:Math.PI}
+  if(room.trophy)return {kind:'browse',slot:lap%2+1,x:lap%2?-1:1,z:-1.8,yaw:0}
+  if(room.golf)return {...golfTees[3]!,kind:'dance',slot:1+lap%8,yaw:Math.PI}
   if(room.bowling){
     kind='bowling'
     slot=lap%2?1:-1
@@ -56,6 +57,7 @@ export function occupiedStop(room:Layout,point:Position,activity:Pick<GuideActiv
 // Solo breaks use the same destinations as the shared route. The guide can
 // also stop to look at a project or the workshop board between games.
 function destination(room:Layout,n:number):Stop|undefined {
+  if(room.golf)return {...golfTees[4]!,kind:'dance',slot:1+n%8,yaw:Math.PI}
   if(room.workshop)return {kind:'browse',x:n%2?-1:1,z:-2.28,yaw:0,slot:0}
   if(room.desks.length){
     const desk=room.desks[n%room.desks.length]!

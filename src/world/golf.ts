@@ -127,11 +127,10 @@ function grounds(){
       b.box(side*14.83,.86,i*2.12,.19,.08,.19,honey)
     }
     for(const y of [.26,.65])b.box(side*14.83,y,0,.077,.092,21.8,cream)
+    for(const s of [-1,1])b.box(side*14.88,1.64,.86+s*1.13,.42,3.28,.32,0xa3663e)
+    b.box(side*14.87,3.34,.86,.95,.22,3.1,pine)
+    b.box(side*14.87,3.2,.86,.88,.11,3.02,honey)
   }
-  // A timber garden portal anchors the return door.
-  for(const s of [-1,1])b.box(14.88,1.64,.86+s*1.13,.42,3.28,.32,0xa3663e)
-  b.box(14.87,3.34,.86,.95,.22,3.1,pine)
-  b.box(14.87,3.2,.86,.88,.11,3.02,honey)
   const mesh=b.finish()
   mesh.castShadow=false
   return mesh

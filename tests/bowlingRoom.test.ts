@@ -23,6 +23,6 @@ test('live bowling indicator only appears on a standing visitor at the alley',()
     room:bowlingId,x:0,z:2.5,yaw:0,seat:0,arcade:4,updated_at:new Date().toISOString()}
   assert.equal(readPlayer(row)?.arcade,4)
   assert.equal(readPlayer({...row,arcade:0})?.room,1006)
-  for(const patch of [{room:1008},{room:1004},{arcade:1},{arcade:5},{x:5.51},{z:4.01},{seat:1}])
+  for(const patch of [{room:1009},{room:1004},{arcade:1},{arcade:5},{x:5.51},{z:4.01},{seat:1}])
     assert.equal(readPlayer({...row,...patch}),undefined)
 })

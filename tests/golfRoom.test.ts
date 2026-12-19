@@ -13,7 +13,7 @@ test('a visitor can cross the entire garden, enter all six tees and walk back to
   assert.equal(connectingRoom(room,1),bowlingId)
   assert.equal(studioLabel(room.index+1),'Mini Golf Garden')
   assert.equal(doorSide({x:14.15,z:doorZ},room),1)
-  assert.equal(doorSide({x:-14.15,z:doorZ},room),0)
+  assert.equal(doorSide({x:-14.15,z:doorZ},room),-1)
   assert.equal(room.halfWidth,15)
   assert.equal(room.halfDepth,11)
   const go=(x:number,z:number,dx:number,dz:number)=>movePlayer({x,z},dx,-dz,0,Math.hypot(dx,dz)/3.7,room.obstacles,room.halfWidth,undefined,room.halfDepth)
@@ -35,6 +35,6 @@ test('live golf bounds are limited to standing visitors in the garden',()=>{
   const row={id:'00000000-0000-4000-8000-000000000001',name:'Guest',owner:false,look:defaultLook,
     room:golfId,x:14.5,z:-10.5,yaw:0,seat:0,arcade:5,updated_at:new Date().toISOString()}
   assert.equal(readPlayer(row)?.arcade,5)
-  for(const patch of [{room:1008},{room:1006},{arcade:4},{arcade:6},{x:14.51},{z:10.51},{seat:1}])
+  for(const patch of [{room:1009},{room:1006},{arcade:4},{arcade:6},{x:14.51},{z:10.51},{seat:1}])
     assert.equal(readPlayer({...row,...patch}),undefined)
 })

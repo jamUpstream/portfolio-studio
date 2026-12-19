@@ -56,7 +56,7 @@ test('floor plan tracks station numbers, heading and available exits across room
   assert.deepEqual(exits(),['west','east'])
   assert.ok(nodes().some(n=>n.dataset.station==='bowling'))
   update(createGolfLayout(rooms.length),{x:0,z:9.1},0,'golf')
-  assert.deepEqual(exits(),['east'])
+  assert.deepEqual(exits(),['west','east'])
   assert.equal(nodes().filter(n=>n.dataset.station==='golf').length,6)
   assert.ok(!labels().includes('06'))
 })

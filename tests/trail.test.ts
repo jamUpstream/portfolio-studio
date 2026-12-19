@@ -5,7 +5,7 @@ import { defaultLook } from '../src/player/look.ts'
 import { createTrail, roam } from '../src/player/trail.ts'
 import { golfTees } from '../src/player/arcade.ts'
 import { destinations, entry } from '../src/player/travel.ts'
-import { createGolfLayout,createBowlingLayout,createCinemaLayout,createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
+import { createTrophyLayout,createGolfLayout,createBowlingLayout,createCinemaLayout,createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
 import type { Player } from '../src/player/presence.ts'
 import type { Position } from '../src/player/collision.ts'
 
@@ -84,8 +84,8 @@ test('the roaming guide visits every studio through the doors and clears furnitu
   for(const numbered of [rooms,createRooms([]),createRooms([...projects,...projects])]){
     const visited=new Set<number>()
     let last:Position|undefined
-    const list=[createGolfLayout(numbered.length),createBowlingLayout(numbered.length),createCinemaLayout(numbered.length),createArcadeLayout(numbered.length),createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
-    for(let ms=0;ms<=30000*(numbered.length+7);ms+=50){
+    const list=[createTrophyLayout(numbered.length),createGolfLayout(numbered.length),createBowlingLayout(numbered.length),createCinemaLayout(numbered.length),createArcadeLayout(numbered.length),createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
+    for(let ms=0;ms<=30000*(numbered.length+8);ms+=50){
       let current:Position|undefined
       for(const room of list){
         const pose=roam(room,ms)

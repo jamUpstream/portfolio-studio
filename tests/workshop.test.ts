@@ -22,7 +22,7 @@ test('workshop accepts standing guests only, inside its own walls',()=>{
   const guest={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'Mango',owner:false,look:defaultLook,
     room:workshopId,x:5.5,z:4,yaw:0,seat:0,updated_at:new Date().toISOString()}
   assert.ok(readPlayer(guest))
-  for(const update of [{room:1008},{seat:1},{x:5.51},{z:-4.01}])assert.equal(readPlayer({...guest,...update}),undefined)
+  for(const update of [{room:1009},{seat:1},{x:5.51},{z:-4.01}])assert.equal(readPlayer({...guest,...update}),undefined)
 })
 test('draw continuous strokes including corners and erase without wrapping',()=>{
   assert.equal(blank.length,160)

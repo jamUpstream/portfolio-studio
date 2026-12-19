@@ -49,13 +49,14 @@ export function floorMap() {
     const w=10*halfWidth
     if(layout.golf){
       map.setAttribute('viewBox','-162 -122 324 244')
-      walls.setAttribute('d','M150 0V-110H-150V110H150V17')
+      walls.setAttribute('d','M150 0V-110H-150V0M-150 17V110H150V17')
       furnishings.replaceChildren(svg('rect',{x:-150,y:-110,width:300,height:220,fill:'var(--plan-floor)'}))
       for(const [i,p] of golfTees.entries()){
         const label=svg('text',{y:6,'font-size':18,fill:'currentColor'})
         label.textContent=String(i+1)
         station('golf',{x:p.x,z:p.z-4.45},55,68).append(label)
       }
+      exit(-1,w)
       exit(1,w)
       return
     }
@@ -71,6 +72,7 @@ export function floorMap() {
       north,svg('path',{d:'M0 -42L3 -35 0 -36.6 -3 -35Z',transform:'translate('+(w-9)+' 0)'}))
     if(previous || partyDoor) exit(-1,w)
     if(next) exit(1,w)
+    for(const c of layout.cases)station('trophy',c,c.width*10,12)
     for(const desk of layout.desks) {
       const label=svg('text',{y:3,'font-size':8.5,fill:'currentColor'})
       label.textContent=String(desk.number).padStart(2,'0')

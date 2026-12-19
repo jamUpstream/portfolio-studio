@@ -1,4 +1,4 @@
-import { golfCopy, bowlingCopy, cinemaCopy, arcadeCopy, workshopCopy, cafeCopy, courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
+import { galleryCopy, golfCopy, bowlingCopy, cinemaCopy, arcadeCopy, workshopCopy, cafeCopy, courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
 import { connectingRoom, type Layout } from '../world/layout.ts'
 
 export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index: number) => void) {
@@ -35,11 +35,11 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
   }
   function show(room: Layout) {
     current = room
-    nav.classList.toggle('workshop-room',room.workshop || room.arcade || room.cinema || room.bowling || room.golf)
-    setArrow(back,room.previous || room.partyDoor,room.bowling ? golfCopy.enter : room.cinema ? bowlingCopy.enter : room.arcade ? cinemaCopy.enter : room.workshop ? arcadeCopy.enter : room.cafe ? workshopCopy.enter : room.court ? cafeCopy.enter : room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
-    setArrow(onward,room.next,room.golf ? golfCopy.back : room.bowling ? bowlingCopy.back : room.cinema ? cinemaCopy.back : room.arcade ? arcadeCopy.back : room.workshop ? workshopCopy.back : room.cafe ? cafeCopy.back : room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
-    if (room.party || room.court || room.cafe || room.workshop || room.arcade || room.cinema || room.bowling || room.golf) {
-      const copy=room.golf?golfCopy:room.bowling?bowlingCopy:room.cinema?cinemaCopy:room.arcade?arcadeCopy:room.workshop?workshopCopy:room.cafe?cafeCopy:room.court?courtCopy:partyCopy
+    nav.classList.toggle('workshop-room',room.workshop || room.arcade || room.cinema || room.bowling || room.golf || room.trophy)
+    setArrow(back,room.previous || room.partyDoor,room.golf ? galleryCopy.enter : room.bowling ? golfCopy.enter : room.cinema ? bowlingCopy.enter : room.arcade ? cinemaCopy.enter : room.workshop ? arcadeCopy.enter : room.cafe ? workshopCopy.enter : room.court ? cafeCopy.enter : room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
+    setArrow(onward,room.next,room.trophy ? galleryCopy.back : room.golf ? golfCopy.back : room.bowling ? bowlingCopy.back : room.cinema ? cinemaCopy.back : room.arcade ? arcadeCopy.back : room.workshop ? workshopCopy.back : room.cafe ? cafeCopy.back : room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
+    if (room.party || room.court || room.cafe || room.workshop || room.arcade || room.cinema || room.bowling || room.golf || room.trophy) {
+      const copy=room.trophy?galleryCopy:room.golf?golfCopy:room.bowling?bowlingCopy:room.cinema?cinemaCopy:room.arcade?arcadeCopy:room.workshop?workshopCopy:room.cafe?cafeCopy:room.court?courtCopy:partyCopy
       label.textContent = copy.name
       label.dataset.short = room.golf ? golfCopy.title : copy.name.split(' ')[room.workshop?1:0]!
       range.textContent = copy.activity

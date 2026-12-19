@@ -1,3 +1,4 @@
+import { best, saveBest, resultText } from '../core/trophies.ts'
 import type { WebGLRenderer } from 'three'
 import { golfCopy, bowlingCopy, arcadeCopy as copy } from '../data/content.ts'
 import { golfStart,nearCabinet,readScores } from '../player/arcade.ts'
@@ -9,16 +10,6 @@ import './arcade.css'
 import './bowling.css'
 
 const actions=['rush','stack','memory','bowl','golf'] as const
-const localBests=new Map<number,number>()
-const key=(id:number)=>'studio.arcade.best.'+id
-function best(id:number){
-  const current=localBests.get(id)??0
-  try{
-    const n=Number(localStorage.getItem(key(id)))
-    if(Number.isSafeInteger(n) && n>current)return n
-  }catch{/* Storage can be disabled. */}
-  return current
-}
 
 export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
   shared:ReturnType<typeof sharedStudio>,renderer:WebGLRenderer,reset:()=>void,sound:(ok:boolean)=>void){
@@ -31,8 +22,7 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
     const live=shared?.arcade
     const golf=game===5
     const tee=golf ? golfStart(walk.root.position) : -1
-    // Convert stored descending scores back to strokes everywhere visitors see them.
-    const display=(n:number)=>golf ? n ? String(61-n) : '—' : String(n)
+    const display=(n:number)=>resultText(game,n)
     const personal=()=>(golf?golfCopy.best:copy.best)+' · '+display(best(game))
     const dialog=element('dialog')
     dialog.id='arcade'
@@ -89,10 +79,7 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
       const expected=version
       stop=undefined
       const record=score>best(game)
-      if(record){
-        localBests.set(game,score)
-        try{localStorage.setItem(key(game),String(score))}catch{/* In-memory fallback. */}
-      }
+      if(record)saveBest(game,score)
       summary.textContent=record?copy.record:golf?golfCopy.finished:copy.over
       if(golf)instructions.textContent=golfCopy.activity+' · '+golfCopy.strokes+' '+display(score)
       bestLabel.textContent=personal()

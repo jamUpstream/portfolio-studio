@@ -1,12 +1,12 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
-import { golfId, bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
+import { trophyId, golfId, bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
 import { nearBench, seatHeight, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
-import { connectingRoom, createGolfLayout, createBowlingLayout, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
+import { connectingRoom, createTrophyLayout, createGolfLayout, createBowlingLayout, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
@@ -152,7 +152,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   }
 
   function arrive(index: number, side: number, target = index===golfId ? golfEntry : entry) {
-    const next = index===golfId ? createGolfLayout(rooms.length) : index===bowlingId ? createBowlingLayout(rooms.length) : index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
+    const next = index===trophyId ? createTrophyLayout(rooms.length) : index===golfId ? createGolfLayout(rooms.length) : index===bowlingId ? createBowlingLayout(rooms.length) : index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
     if (!next) return
     move=0
     if (seat) {

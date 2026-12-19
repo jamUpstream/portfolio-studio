@@ -1,4 +1,4 @@
-import { golfId,partyId } from '../data/content.ts'
+import { trophyId,partyId } from '../data/content.ts'
 import { activityRoute } from './guideRoute.ts'
 import { occupiedStop,soloBreaks,type GuideActivity } from './guideActivities.ts'
 import type { Position } from './collision.ts'
@@ -95,8 +95,8 @@ const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5
 type Pose=Position & {speed:number,yaw:number,activity?:GuideActivity}
 
 export function roam(room:Layout,ms:number,exiting=false):Pose|undefined {
-  // The west wing runs from Party (-1) to Mini Golf (-8).
-  const west=golfId-partyId+1
+  // The west wing runs from Party (-1) to Trophy Room (-9).
+  const west=trophyId-partyId+1
   const span=room.count+west-1
   const beat=ms/3000+5*west
   const section=Math.floor((beat+2.5)/5)%(span*2)

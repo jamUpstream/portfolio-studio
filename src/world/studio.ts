@@ -64,7 +64,19 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let cinema:ReturnType<typeof import('./cinema.ts').createCinema>|undefined
   let arcade:ReturnType<typeof import('./arcade.ts').createArcade>|undefined
   let workshop:ReturnType<typeof import('./workshop.ts').createWorkshop>|undefined
+  let gallery:Awaited<ReturnType<typeof import('./gallery.ts').createGallery>>
+  const totals:{visits?:number,hearts?:number}={}
   function stage(next:Layout) {
+    gallery=undefined
+    if(next.trophy)void import('./gallery.ts').then(async({createGallery})=>{
+      const valid=()=>layout===next && !!room.parent
+      if(!valid())return
+      const loaded=await createGallery(room,next,valid)
+      if(valid()){
+        gallery=loaded
+        gallery?.totals(totals.visits,totals.hearts)
+      }
+    })
     golf=undefined
     floor.visible=base.visible=!next.golf
     // The nearest coast starts 8.6 units out. Keep it beyond the garden corners.
@@ -115,12 +127,16 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let visits:number|undefined
   function setVisits(total:number|undefined) {
     visits=total
+    totals.visits=total
+    gallery?.totals(total,totals.hearts)
     contents?.counter?.update(total)
   }
   type Choices=(id:string)=>{total:number|undefined,liked:boolean}
   let choices:Choices|undefined
   function setHearts(read:Choices) {
     choices=read
+    totals.hearts=read('portfolio').total
+    gallery?.totals(totals.visits,totals.hearts)
     contents?.hearts.forEach((prop,id)=>{
       const {total,liked}=read(id)
       prop.update(total,liked)
@@ -161,6 +177,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     if(!layout?.cafe && !layout?.cinema && !layout?.bowling && !layout?.golf) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
     golf?.cutaway(eye,visitor)
+    gallery?.cutaway(eye,visitor)
     bowling?.cutaway(eye)
     cinema?.cutaway(eye,visitor)
     arcade?.cutaway(eye)
@@ -239,7 +256,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, get golf(){return golf}, get bowling(){return bowling}, get cinema(){return cinema}, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, totals, get gallery(){return gallery}, get golf(){return golf}, get bowling(){return bowling}, get cinema(){return cinema}, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

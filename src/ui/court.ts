@@ -1,3 +1,4 @@
+import { best as readBest, saveBest } from '../core/trophies.ts'
 import { courtCopy as copy } from '../data/content.ts'
 import { holdBasketball } from '../player/courtPose.ts'
 import { nearSpot, path, practice, spots } from '../player/shots.ts'
@@ -5,15 +6,6 @@ import type { createWalk } from '../player/walk.ts'
 import type { createStudio } from '../world/studio.ts'
 import { element } from './projectPanel.ts'
 import './court.css'
-
-const key='studio.basketball.best'
-function personalBest(){
-  try{
-    const n=Number(localStorage.getItem(key))
-    if(Number.isSafeInteger(n)&&n>0)return n
-  }catch{/* Private browsing can block storage. */}
-  return 0
-}
 
 export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
   sound:(made:boolean)=>void) {
@@ -30,7 +22,7 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
   score.append(element('span',copy.streak),streak,element('span',copy.best),best)
   controls.append(score,feedback,status)
   feedback.hidden=score.hidden=true
-  let current:typeof studio.court, game=practice(personalBest()), hold=0
+  let current:typeof studio.court, game=practice(readBest('basketball')), hold=0
   const player=walk.root
   function action(){
     if(!studio.court||studio.court!==current||game.shot||walk.move||!nearSpot(player.position))return
@@ -47,7 +39,7 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
     if(current!==art){
       current=art
       score.hidden=feedback.hidden=!art
-      game=practice(Math.max(game.best,personalBest()),reduced)
+      game=practice(Math.max(game.best,readBest('basketball')),reduced)
       hold=0
       status.textContent=''
       streak.textContent='0'
@@ -63,7 +55,7 @@ export function bindCourt(controls:HTMLElement,studio:ReturnType<typeof createSt
       sound(result==='made')
       streak.textContent=String(game.streak)
       best.textContent=String(game.best)
-      if(game.best>prev)try{localStorage.setItem(key,String(Math.max(game.best,personalBest())))}catch{/* Session only. */}
+      if(game.best>prev)saveBest('basketball',game.best)
       status.textContent=copy[result]+' · '+copy.streak+' '+game.streak+' · '+copy.best+' '+game.best
     }
     const aiming=game.aiming, shot=game.shot
