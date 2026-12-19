@@ -25,6 +25,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
   controls.append(floor,visits)
   let menu: HTMLDialogElement | undefined
   let current: string | undefined
+  let landing:{id:string,x:number,z:number}|undefined
   const labels = new Map(stops.map(stop=>[stop.id,stop.label]))
 
   function jump(stop:Destination) {
@@ -113,7 +114,10 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     update(layout:Layout, root:Group, nearby?:string) {
       const {position,rotation} = root
       const landmark=layout.index===0?stops[0]:layout.index===lounge?.room?lounge:undefined
-      const here = nearby ?? (landmark && Math.hypot(position.x-landmark.x,position.z-landmark.z)<.65 ? landmark.id : undefined)
+      // Fast travel can put us beside a guest occupying the nominal destination.
+      if (nearby && nearby===landmark?.id) landing={id:nearby,x:position.x,z:position.z}
+      if (landing && (landing.id!==landmark?.id || Math.hypot(position.x-landing.x,position.z-landing.z)>.65)) landing=undefined
+      const here = nearby ?? landing?.id ?? (landmark && Math.hypot(position.x-landmark.x,position.z-landmark.z)<.65 ? landmark.id : undefined)
       if (current!==here) {
         current = here
         const name = current && labels.get(current)
