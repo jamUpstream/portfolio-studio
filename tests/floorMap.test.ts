@@ -9,7 +9,9 @@ class SymbolNode {
   children:SymbolNode[]=[]
   dataset:Record<string,string>={}
   textContent=''
-  setAttribute(id:string,value:string){this.attrs[id]=value}
+  writes=0
+  setAttribute(id:string,value:string){this.attrs[id]=value;this.writes++}
+  removeAttribute(id:string){delete this.attrs[id];this.writes++}
   append(...items:SymbolNode[]){this.children.push(...items)}
   replaceChildren(...items:SymbolNode[]){this.children=items}
   all():SymbolNode[]{return [this,...this.children.flatMap(n=>n.all())]}
@@ -59,4 +61,28 @@ test('floor plan tracks station numbers, heading and available exits across room
   assert.deepEqual(exits(),['west','east'])
   assert.equal(nodes().filter(n=>n.dataset.station==='golf').length,6)
   assert.ok(!labels().includes('06'))
+})
+
+test('moving between stations reuses map symbols and rotating leaves the halo still',t=>{
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElementNS:()=>new SymbolNode()}})
+  t.after(()=>{Reflect.deleteProperty(globalThis,'document')})
+  const {map,update}=floorMap()
+  const nodes=()=> (map as unknown as SymbolNode).all()
+  const room=createRooms(projects)[0]!
+  const position={x:0,z:2}
+  update(room,position,0,'about')
+  const first=nodes()
+  const about=first.find(n=>n.dataset.station==='about')!
+  const contact=first.find(n=>n.dataset.station==='contact')!
+  const halo=first.at(-2)!
+  const before=halo.writes
+  update(room,position,Math.PI/2,'contact')
+  assert.ok(nodes().every((n,i)=>n===first[i]),'station change rebuilt the map')
+  assert.equal(about.attrs.fill,undefined)
+  assert.equal(contact.attrs.fill,'#3c744d')
+  assert.equal(halo.writes,before)
+  const golf=createGolfLayout(2)
+  update(golf,position,Math.PI/2,'golf')
+  assert.equal(nodes().filter(n=>n.dataset.station==='golf' && n.attrs.fill).length,6)
+  assert.equal(nodes().at(-1)?.attrs.transform,'translate(0.0 20.0) rotate(-90) scale(1.7)')
 })

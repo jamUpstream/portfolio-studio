@@ -101,5 +101,8 @@ export function graphics(renderer:WebGLRenderer, sun:DirectionalLight, resize:()
     label.append(choice,copy[mode])
     options.append(label)
   }
-  return { ratio:quality.ratio, apply, sample(dt:number) { if (quality.sample(dt)) apply() } }
+  return { ratio:quality.ratio, apply, sample(dt:number) {
+    if (quality.sample(dt)) apply()
+    if (quality.shadowDue(dt)) sun.shadow.needsUpdate=true
+  } }
 }

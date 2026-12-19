@@ -16,6 +16,11 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
   floor.id = 'floor'
   floor.setAttribute('aria-haspopup','dialog')
   const {map,update:draw} = floorMap()
+  // Match navigation.css. Keep tracking the current menu item while the map is hidden.
+  const hiddenMap = matchMedia('(any-pointer:coarse), (max-width:760px), (max-height:620px)')
+  let showMap = !hiddenMap.matches
+  function visibility() { showMap = !hiddenMap.matches }
+  hiddenMap.addEventListener('change',visibility)
   floor.append(map)
   const guide = element('p',copy.guide)
   controls.querySelector('#guide')!.append(guide)
@@ -124,7 +129,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
         floor.title = name ? copy.current+' · '+name : copy.map
         floor.setAttribute('aria-label',name ? copy.map+' · '+name : copy.map)
       }
-      draw(layout,position,rotation.y,here)
+      if (showMap) draw(layout,position,rotation.y,here)
     },
     setVisits(total:number|undefined) {
       visits.textContent=visitCopy.label+' · '+(total===undefined ? visitCopy.unavailable : total.toLocaleString('en-US'))
@@ -132,6 +137,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     get open() {return !!menu?.open},
     close() {menu?.close()},
     dispose() {
+      hiddenMap.removeEventListener('change',visibility)
       window.removeEventListener('keydown',shortcut)
       home.onclick = trigger.onclick = null
       menu?.close()

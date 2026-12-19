@@ -58,15 +58,28 @@ function green(h:Hole,i:number){
   }
   const pole=flag(i+1)
   pole.position.set(h.cup.x,.12,h.cup.z)
-  root.add(pole,disc(cupRadius+.045,0xffefc7,h.cup.x,.127,h.cup.z),
-    disc(cupRadius,0x10332e,h.cup.x,.131,h.cup.z),
-    disc(.227,0xe5efb5,h.tee.x,.126,h.tee.z),disc(.19,0x408863,h.tee.x,.128,h.tee.z))
-  // Round bumpers have concentric ceramic caps. Gates have amber stripes.
+  // Keep each green independently cullable. Batch its static discs and
+  // bumper layers by material, leaving the ball, shade and flag movable.
+  const marks=[[h.cup,cupRadius+.045,.127,0xffefc7],[h.cup,cupRadius,.131,0x10332e],
+    [h.tee,.227,.126,0xe5efb5],[h.tee,.19,.128,0x408863]] as const
+  const discs=new InstancedMesh(new CircleGeometry(1,28).rotateX(-Math.PI/2),new MeshBasicMaterial(),marks.length)
+  const transform=new Matrix4(),color=new Color()
+  marks.forEach(([p,r,y,tint],k)=>{
+    discs.setMatrixAt(k,transform.makeScale(r,1,r).setPosition(p.x,y,p.z))
+    discs.setColorAt(k,color.setHex(tint))
+  })
+  root.add(pole,discs)
   const movers: {mesh:Mesh,update:(time:number)=>number}[]=[]
   const bumps=h.obstacles.filter(o=>'radius' in o)
-  for(const [radius,height,y,tint] of [[1,.23,.235,pine],[.95,.06,.366,cream],[.75,.035,.413,0x37867b],[.23,.024,.44,honey]] as const){
-    const batch=new InstancedMesh(new CylinderGeometry(radius,radius,height,24),new MeshLambertMaterial({color:tint}),bumps.length)
-    bumps.forEach((o,k)=>batch.setMatrixAt(k,new Matrix4().makeScale(o.radius,1,o.radius).setPosition(o.x,y,o.z)))
+  if(bumps.length){
+    const layers=[[1,.23,.235,pine],[.95,.06,.366,cream],[.75,.035,.413,0x37867b],[.23,.024,.44,honey]] as const
+    const batch=new InstancedMesh(new CylinderGeometry(1,1,1,24),new MeshLambertMaterial(),bumps.length*layers.length)
+    let k=0
+    for(const o of bumps)for(const [scale,height,y,tint] of layers){
+      const r=o.radius*scale
+      batch.setMatrixAt(k,transform.makeScale(r,height,r).setPosition(o.x,y,o.z))
+      batch.setColorAt(k++,color.setHex(tint))
+    }
     batch.castShadow=batch.receiveShadow=true
     root.add(batch)
   }
@@ -217,10 +230,11 @@ export async function createGarden(room:Group,valid:()=>boolean){
     kit.Sails.rotation.z=.58-clock*.38
     for(const g of greens)g.sync(reduced?0:clock)
   }
+  const blockers=[...trees,mill]
   function cutaway(eye:Vector3,visitor?:Vector3){
     if(!visitor)return
     const dx=eye.x-visitor.x,dz=eye.z-visitor.z
-    for(const obj of [...trees,mill]){
+    for(const obj of blockers){
       const x=obj.position.x-visitor.x,z=obj.position.z-visitor.z
       const t=(x*dx+z*dz)/(dx*dx+dz*dz)
       obj.visible=t<=0 || t>1.2 || Math.hypot(x-dx*t,z-dz*t)>2.15

@@ -49,6 +49,8 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let scenery:Landscape='hills'
   let night=0
   const { blendSky, twilight, stars, motes, animate: drift } = createSky()
+  let shellWidth=halfWidth, floorWidth=halfWidth
+  const usesShell=(next:Layout)=>!next.cafe && !next.cinema && !next.bowling && !next.golf
   let floor=createFloor(halfWidth*2,threshold)
   scene.add(floor, shell, outlook, ground, base, twilight, stars, motes)
   const terrace=layout ? createTerrace() : undefined
@@ -107,7 +109,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     if(next.workshop) void import('./workshop.ts').then(({createWorkshop})=>{
       if(layout===next && room.parent) workshop=createWorkshop(room)
     })
-    shell.visible=!next.cafe && !next.cinema && !next.bowling && !next.golf
+    shell.visible=usesShell(next)
     ground.position.y=next.cafe?-2.8:0
     cafe=undefined
     if(next.cafe) void import('./cafe.ts').then(({createCafe})=>{
@@ -145,11 +147,12 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function setRoom(next: Layout) {
     disposeModels(room)
     room.clear()
-    if(next.halfWidth!==layout?.halfWidth) {
-      scene.remove(shell,floor)
+    sun.shadow.needsUpdate=true
+    const width=next.halfWidth
+    // Keep just the last indoor surfaces. Outdoor rooms have their own scenery.
+    if(usesShell(next) && width!==shellWidth){
+      scene.remove(shell)
       disposeModels(shell)
-      disposeModels(floor)
-      const width=next.halfWidth
       const frame=createShell(width,next)
       shell=frame.shell
       cutShell=frame.updateCutaway
@@ -157,13 +160,22 @@ export function createStudio(layout?: Layout, profile?: Profile) {
       bulbs=frame.bulbs
       bulbs.visible=night>0
       for(const light of bulbs.children) if(light instanceof PointLight) light.intensity=6*night
+      shellWidth=width
+      scene.add(shell)
+    }else if(usesShell(next)) updateWalls(next)
+    if(!next.golf && width!==floorWidth){
+      scene.remove(floor)
+      disposeModels(floor)
       floor=createFloor(width*2,threshold)
-      scene.add(floor,shell)
+      floorWidth=width
+      scene.add(floor)
+    }
+    if(width!==layout?.halfWidth){
       base.scale.x=ground.scale.x=width/halfWidth
       const size=width+2
       Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size})
       sun.shadow.camera.updateProjectionMatrix()
-    } else updateWalls(next)
+    }
     stage(next)
     layout = next
     contents = furnish(room,next,profile)
@@ -174,7 +186,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     contents?.place(progress)
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
-    if(!layout?.cafe && !layout?.cinema && !layout?.bowling && !layout?.golf) cutShell(eye,visitor)
+    if(shell.visible) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
     golf?.cutaway(eye,visitor)
     gallery?.cutaway(eye,visitor)

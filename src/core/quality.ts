@@ -14,10 +14,11 @@ export function createQuality(device:Device, mode:Quality='auto') {
   const initial = startingTier(device)
   const minimumFps = device.touch ? 28 : 50
   let tier = mode==='auto' ? initial : mode
+  let shadowTime = 0
   let frames = 0, seconds = 0, slowWindows = 0
 
   function reset() {
-    frames = seconds = slowWindows = 0
+    shadowTime = frames = seconds = slowWindows = 0
   }
 
   return {
@@ -28,6 +29,19 @@ export function createQuality(device:Device, mode:Quality='auto') {
       reset()
       mode = next
       tier = next==='auto' ? initial : next
+    },
+    // Only the sun depth pass is rate limited. Keep fractional time on fast displays.
+    shadowDue(dt:number) {
+      if (tier==='low') return false
+      const interval=tier==='high' ? 1/60 : 1/30
+      if (dt<=0 || dt>=2*interval) {
+        shadowTime=0
+        return true
+      }
+      shadowTime+=dt
+      if(shadowTime+1e-8<interval)return false
+      shadowTime=Math.min(interval,Math.max(0,shadowTime-interval))
+      return true
     },
     sample(dt:number) {
       if (mode!=='auto' || tier==='low') return false
@@ -60,5 +74,7 @@ export function applyShadows(renderer:{shadowMap:{enabled:boolean,needsUpdate:bo
   }
   if (enabled) shadow.mapSize.set(size,size)
   sun.castShadow = renderer.shadowMap.enabled = enabled
+  shadow.autoUpdate = false
+  shadow.needsUpdate = enabled
   renderer.shadowMap.needsUpdate = enabled
 }

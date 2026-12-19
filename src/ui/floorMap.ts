@@ -19,17 +19,17 @@ export function floorMap() {
   map.append(furnishings,walls,halo,visitor)
   let room: Layout | undefined
   let selected: string | undefined
-  let pose = ''
+  const symbols:{id:string,symbol:SVGRectElement,group:SVGGElement}[]=[]
+  let x=NaN,z=NaN,heading=NaN,location=''
 
   function station(id:string, position:Position, width:number, depth:number, yaw=0) {
     const group=svg('g',{transform:'translate('+10*position.x+' '+10*position.z+')'})
     const symbol=svg('rect',{x:-width/2,y:-depth/2,width,height:depth,rx:3})
     // Align the desk to the room while keeping the glyph upright.
     if(yaw) symbol.setAttribute('transform','rotate('+(-yaw*180/Math.PI)+')')
-    if(id) symbol.dataset.station=id
-    if(id && id===selected) {
-      symbol.setAttribute('fill','#3c744d')
-      group.setAttribute('color','#fff')
+    if(id){
+      symbol.dataset.station=id
+      symbols.push({id,symbol,group})
     }
     group.append(symbol)
     furnishings.append(group)
@@ -137,18 +137,36 @@ export function floorMap() {
     }
   }
   function update(layout:Layout, position:Position, yaw:number, current?:string) {
-    if (room!==layout || selected!==current) {
+    const changed = room!==layout
+    if (changed) {
       room = layout
-      selected = current
+      symbols.length = 0
+      selected = undefined
       draw(room)
     }
-    const location = 'translate('+(position.x*10).toFixed(1)+' '+(position.z*10).toFixed(1)+')'
-    const transform = location+' rotate('+Math.round(-yaw*180/Math.PI)+')'+(layout.golf?' scale(1.7)':'')
-    if (transform!==pose) {
-      visitor.setAttribute('transform',transform)
-      halo.setAttribute('transform',location)
-      pose = transform
+    if (selected!==current) {
+      for (const {id,symbol,group} of symbols) {
+        if (id===current) {
+          symbol.setAttribute('fill','#3c744d')
+          group.setAttribute('color','#fff')
+        } else if (id===selected) {
+          symbol.removeAttribute('fill')
+          group.removeAttribute('color')
+        }
+      }
+      selected = current
     }
+    const angle = Math.round(-yaw*180/Math.PI)
+    if (!changed && x===position.x && z===position.z && angle===heading) return
+    x=position.x
+    z=position.z
+    const next = 'translate('+(x*10).toFixed(1)+' '+(z*10).toFixed(1)+')'
+    if (location!==next) {
+      halo.setAttribute('transform',next)
+      location=next
+    } else if (!changed && angle===heading) return
+    heading=angle
+    visitor.setAttribute('transform',location+' rotate('+angle+')'+(layout.golf?' scale(1.7)':''))
   }
   return {map,update}
 }

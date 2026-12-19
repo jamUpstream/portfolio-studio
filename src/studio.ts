@@ -173,10 +173,12 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   help.addEventListener('click', openGuide)
   guide.addEventListener('close', input.reset)
 
+  let sensitivity=0
   function resize() {
     if (canvas.hidden) return
     const width = Math.max(1, canvas.clientWidth)
     const height = Math.max(1, canvas.clientHeight)
+    sensitivity=4/Math.min(1000,width)
     const ratio = quality.ratio(window.devicePixelRatio)
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     renderer.setSize(width, height, false)
@@ -240,7 +242,6 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
     if (!hint.hidden && (right || forward)) hint.hidden = true
-    const sensitivity = 4 / Math.min(1000, canvas.clientWidth)
     const {x,z}=walk.root.position
     walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
     if (audibleRoom!==studio.layout) {

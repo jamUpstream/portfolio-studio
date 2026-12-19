@@ -94,3 +94,31 @@ test('garden scenery keeps its proportions through landscape and room changes',t
   walk.visit(partyId)
   assert.deepEqual(studio.outlook.scale.toArray(),[1.5,1,1])
 })
+
+test('outdoor travel skips hidden shells and restores matching indoor surfaces',t=>{
+  const {studio,walk}=setup(t)
+  const shell=()=>studio.scene.getObjectByName('Studio shell')!
+  const floor=()=>studio.scene.getObjectByName('Floor')!
+  const first=[shell().uuid,floor().uuid]
+  walk.visit(golfId)
+  assert.deepEqual([shell().uuid,floor().uuid],first)
+  assert.ok(!floor().visible && !shell().visible)
+  walk.visit(bowlingId)
+  assert.deepEqual([shell().uuid,floor().uuid],first)
+  assert.ok(floor().visible && !shell().visible)
+  walk.visit(0)
+  assert.ok(shell().visible && floor().visible)
+  walk.visit(partyId)
+  const wide=[shell().uuid,floor().uuid]
+  assert.notEqual(wide[0],first[0])
+  assert.notEqual(wide[1],first[1])
+  walk.visit(golfId)
+  assert.deepEqual([shell().uuid,floor().uuid],wide)
+  walk.visit(bowlingId)
+  assert.equal(shell().uuid,wide[0])
+  assert.notEqual(floor().uuid,wide[1])
+  walk.visit(0)
+  assert.ok(shell().visible && floor().visible)
+  assert.notEqual(shell().uuid,wide[0])
+  assert.equal(studio.sun.shadow.camera.right,8)
+})

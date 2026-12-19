@@ -60,12 +60,19 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
     const pin = button(desk.project.name,desk.project.name,()=>select(desk,pin),'desk-label')
     pins.append(pin)
     const screen = scene.getObjectByName(desk.project.id)?.getObjectByName('Project cover')
-    return {desk,pin,screen}
+    return {desk,pin,screen,x:NaN,y:NaN}
   }
   let labels: ReturnType<typeof makePin>[] = []
   const world = new Matrix4()
   const projection = new Matrix4()
-  let width = 0, height = 0
+  let width = 0, height = 0, dirty = true
+  function resize() {
+    width = innerWidth
+    height = innerHeight
+    dirty = true
+  }
+  resize()
+  window.addEventListener('resize',resize)
   function update(layout: Layout, player: Position, moving: boolean, arrived = false) {
     if (pins.hidden!==(player.z>4.36)) pins.hidden=player.z>4.36
     if (room !== layout) {
@@ -76,7 +83,7 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
       pins.replaceChildren()
       labels = layout.desks.map(makePin)
       room = layout
-      width = 0
+      dirty = true
     }
     const desk = nearestDesk(layout,player,nearby?.project.id)
     if (arrived || nearby !== desk) {
@@ -89,24 +96,32 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
       select(desk)
     } else if (moving && origin) select(desk)
 
+    // Profile pins and player labels also use this camera, even in rooms without desks.
     camera.updateMatrixWorld()
-    if (width===innerWidth && height===innerHeight && world.equals(camera.matrixWorld) &&
-        projection.equals(camera.projectionMatrix)) return
-    width = innerWidth
-    height = innerHeight
+    if (!labels.length || pins.hidden) {
+      dirty = true
+      return
+    }
+    if (!dirty && world.equals(camera.matrixWorld) && projection.equals(camera.projectionMatrix)) return
+    dirty = false
     world.copy(camera.matrixWorld)
     projection.copy(camera.projectionMatrix)
     const boxes: {x:number,y:number}[] = []
-    for (const {desk,pin,screen} of labels) {
+    for (const label of labels) {
+      const {desk,pin,screen} = label
       point.set(desk.x,2.67,desk.z).project(camera)
       const x = Math.round((1+point.x)*width/2)
       const y = Math.round((1-point.y)*height/2)
       const blocked = boxes.some(b => Math.abs(b.x-x)<106 && Math.abs(b.y-y)<48)
-      pin.hidden = blocked || point.z>1 || point.z<0 || x<48 || x>width-48 ||
+      const hidden = blocked || point.z>1 || point.z<0 || x<48 || x>width-48 ||
         y<55 || y>height-65 || camera.position.z<desk.z ||
         (screen instanceof Mesh && screen.material.opacity<.5)
-      if (!pin.hidden) {
+      if (pin.hidden!==hidden) pin.hidden=hidden
+      if (!hidden) {
         boxes.push({x,y})
+        if (label.x===x && label.y===y) continue
+        label.x=x
+        label.y=y
         pin.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-100%)'
       }
     }
@@ -120,6 +135,7 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
     close() { details?.close() },
     dispose() {
       details?.close()
+      window.removeEventListener('resize',resize)
       window.removeEventListener('keydown',key)
       release?.()
       instructions.remove()

@@ -74,3 +74,24 @@ test('changing shadow resolution or disabling shadows releases old targets only 
   applyShadows(renderer,sun,'medium')
   assert.ok(renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate && sun.castShadow)
 })
+
+test('shadow updates follow quality without slowing the player or bursting after a pause',()=>{
+  const q=createQuality(desktop)
+  for(const [tier,hz] of [['high',60],['medium',30],['low',0]] as const){
+    q.set(tier)
+    assert.equal(q.shadowDue(0),hz>0)
+    for(const fps of [24,60,90,120,200]){
+      q.shadowDue(0)
+      let count=0
+      for(let i=0;i<fps;i++)if(q.shadowDue(1/fps))count++
+      assert.equal(count,Math.min(fps,hz))
+    }
+    if(tier==='high'){
+      // A 60 Hz display can report 16.6 ms and 16.7 ms on alternating frames.
+      const samples=Array.from({length:60},(_,i)=>q.shadowDue(i%3===0?.0166:.0167))
+      assert.ok(samples.filter(Boolean).length>=59)
+    }
+    assert.equal(q.shadowDue(2),hz>0)
+    assert.equal(q.shadowDue(.001),false)
+  }
+})
