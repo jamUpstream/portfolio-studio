@@ -55,6 +55,12 @@ test('the About desk and date frames reflect CMS order and stay in Studio 01', t
   assert.deepEqual(words.filter(s=>profile.groups.some(g=>g.title===s)),['First','Second','Third'])
   assert.deepEqual(words.filter(s=>profile.experience.some(e=>e.period===s)),['Recent','Earlier'])
   assert.equal(scene.getObjectsByProperty('name','Aisle date').length,2)
+  const desk=scene.getObjectByName('About')!
+  assert.equal(desk.rotation.y,layout.about.yaw)
+  assert.equal(scene.getObjectByName('Experience and contact')!.rotation.y,layout.timeline.yaw)
+  // Check the shelf footprint in the writing desk's own axes.
+  desk.rotation.y=0
+  scene.updateMatrixWorld()
   const shelf = new Box3().setFromObject(scene.getObjectByName('Skill shelves')!)
   assert.ok(shelf.min.x >= layout.about.x-.98 && shelf.max.x <= layout.about.x+.98)
   assert.ok(shelf.min.z >= layout.about.z-.5 && shelf.max.z <= layout.about.z+.5)

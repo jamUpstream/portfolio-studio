@@ -54,6 +54,27 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     hooks.roster(self,others)
     chat.identity(self)
   }
+  async function loadPlayers(timeout:number) {
+    const response=await fetch(base+'/rest/v1/studio_players?select=*',
+      {headers,cache:'no-store',signal:AbortSignal.timeout(timeout)})
+    if (!response.ok) return
+    const rows:unknown=await response.json()
+    if (Array.isArray(rows)) return rows
+  }
+  // Pick a free landing before announcing the visitor. Walking and rendering
+  // continue during this read. A slow connection falls back to post-join repair.
+  async function firstJoin() {
+    busy=true
+    try {
+      const rows=await loadPlayers(1200)
+      if (rows && !closed) {
+        for (const row of rows) roster.receive(row)
+        hooks.join(roster.list(''))
+      }
+    } catch { /* The normal snapshot below will retry. */ }
+    finally { busy=false }
+    void send()
+  }
   async function snapshot() {
     if (closed || fetching || !self) return
     const identity=self.id
@@ -62,10 +83,8 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     fetching=true
     lastFetch=start
     try {
-      const response=await fetch(base+'/rest/v1/studio_players?select=*',{headers,cache:'no-store',signal:AbortSignal.timeout(5000)})
-      if (!response.ok) return
-      const rows:unknown[]=await response.json()
-      if (!Array.isArray(rows) || closed || self?.id!==identity) return
+      const rows=await loadPlayers(5000)
+      if (!rows || closed || self?.id!==identity) return
       confirmed=connected
       // Keep events received while this read was in flight. The next read repairs missed deletes.
       if (before===revision) {
@@ -202,7 +221,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   window.addEventListener('online',resume)
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',show)
-  void send()
+  void firstJoin()
   return {dispose,chat,guide,
     request(side:number,room:number) {
       if (!self) return false

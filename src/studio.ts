@@ -78,7 +78,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')

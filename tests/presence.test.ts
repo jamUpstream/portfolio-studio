@@ -52,8 +52,16 @@ test('a burst of arrivals reserves distinct spots before earlier guests report t
   assert.equal(spots.size,25)
 })
 
-test('the heart stand keeps the second guest alongside the first at the entrance',()=>{
+test('the second guest lands alongside the first at the entrance',()=>{
   const {x,z}=entranceSpot([guest],createLayout(projects))
   assert.ok(Math.abs(x-entry.x)>.8)
   assert.equal(z,entry.z)
+})
+
+test('simultaneous arrivals at a preselected alternate slot also reserve unique landings',()=>{
+  const room=createLayout(projects)
+  const reserved={...guest,...entranceSpot([guest],room)}
+  const a=entranceSpot([guest,reserved],room)
+  const b=entranceSpot([guest,reserved,{...reserved,id:'another'}],room)
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.8)
 })

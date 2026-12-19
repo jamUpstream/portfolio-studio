@@ -85,7 +85,7 @@ function mainStations(contents: Group, layout: Layout, profile?: Profile) {
   for (const [i,date] of (dates.length ? dates : [profileCopy.experience]).entries()) {
     letters.add(at(frame(date).model,-.57+i*.68,1,-.18))
   }
-  contents.add(at(writing,about.x,0,about.z),at(letters,timeline.x,0,timeline.z),
+  contents.add(at(writing,about.x,0,about.z,about.yaw),at(letters,timeline.x,0,timeline.z,timeline.yaw),
     at(easel(profile?.headline),layout.easel.x,0,layout.easel.z))
   return portrait.paper
 }
@@ -108,10 +108,10 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
     table.add(at(stand(desk.project.id,true),desk.project.device==='phone'?.57:.78,1,.38))
     contents.add(at(table,desk.x,0,desk.z))
   }
-  if(layout.heart) contents.add(at(stand('portfolio',false),layout.heart.x,0,layout.heart.z))
+  if(layout.heart) contents.add(at(stand('portfolio',false),layout.heart.x,0,layout.heart.z,layout.heart.yaw))
 
   const counter=layout.counter && createVisitStand()
-  if (counter && layout.counter) contents.add(at(counter.root,layout.counter.x,0,layout.counter.z))
+  if (counter && layout.counter) contents.add(at(counter.root,layout.counter.x,0,layout.counter.z,layout.counter.yaw))
   let portrait: Mesh | undefined
   if (layout.index === 0) {
     portrait = mainStations(contents,layout,profile)

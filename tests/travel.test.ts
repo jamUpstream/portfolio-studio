@@ -16,7 +16,7 @@ test('travel points clear obstacles and activate exactly their intended station'
   for (const count of [0,1,5,6,12]) {
     const rooms = createRooms(work.slice(0,count))
     const list = destinations(rooms)
-    assert.equal(list.length,count+4)
+    assert.equal(list.length,count+5)
     assert.equal(new Set(list.map(item=>item.id)).size,list.length)
     for (const stop of list) {
       const room = rooms[stop.room]!
@@ -32,6 +32,11 @@ test('travel points clear obstacles and activate exactly their intended station'
       if (stop.kind==='project') {
         assert.equal(project?.project.id,stop.id)
         assert.equal(station,undefined)
+      } else if(stop.kind==='lounge') {
+        assert.equal(stop.room,1)
+        assert.equal(project,undefined)
+        assert.equal(station,undefined)
+        assert.equal(stop.yaw,room.counter!.yaw)
       } else {
         assert.equal(stop.room,0)
         assert.equal(project,undefined)

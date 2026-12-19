@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-With no Supabase variables, the studio uses five sample projects and the profile in [content.ts](src/data/content.ts). The development URL `/?preview=12` shows three rooms. A new room is created for every five projects.
+With no Supabase variables, the studio uses five sample projects and the profile in [content.ts](src/data/content.ts). The development URL `/?preview=12` shows three rooms. The first two rooms are permanent. Each additional group of five projects opens another room.
 
 Walk with WASD or the arrow keys, drag to turn, and use **E** to interact. **M** opens Stations. On a phone, drag the joystick to walk and tap a station to visit it. The question mark opens controls and graphics quality. Switch to `/?read` to browse without the 3D renderer.
 
@@ -46,6 +46,8 @@ Shared visits default to off outside James’s production Studio. Enable only af
 
 In live mode, the interactive view sends a random session token and your outfit, room, position, facing and seat to Supabase. Other visitors see a generated name and the current avatar state. Leaving releases the session. Inactive players disappear after 30 seconds and the server allows a short reconnect window. Up to 24 guests can share the Studio with James. When full or disconnected, visitors can explore solo while the client retries.
 
+Live visitors pick a free arrival point before joining when the roster is available. Same-room avatars slide around one another and choose nearby spots at occupied destinations. Simultaneous joins and delayed network updates can cause brief overlap while positions settle.
+
 ### Studio chat
 
 Open the speech icon on the right to read the conversation. Its badge counts new messages from other unmuted visitors while chat is closed. It shows up to 99+ and clears when you open chat. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
@@ -60,17 +62,19 @@ With live mode enabled and James away, his saved avatar greets each visitor at t
 
 The guide uses the existing live session and the `studio_guide` RPC. For a separate Supabase project, install the Studio presence schema first and then the guide turn and reset migrations from the companion CMS. Without the RPC, the guide stays hidden and the rest of the Studio remains usable.
 
-### Total visits
+### Studio lounge and visits
 
-The entrance stand in Studio 01 and the Stations menu show the same cumulative total. The published interactive site records one visit per page load, including a deliberate reload. Classic view, the editor, previews, room changes and in-app retries add no visits. A returning visitor can contribute again. A missing count displays **Unavailable**. Once a value has loaded, it stays visible during a brief outage.
+Studio 02 always opens, even without projects. It keeps the benches and hosts projects 6–10. The two counters flank the window when the second room has at most one desk. With more desks the counters move between the benches. Choose **Visits & hearts** in Stations to face them. The portfolio and individual desk hearts remain independent.
 
-The companion migration `20261219030000_studio_visits.sql` adds the read-only aggregate, Realtime updates and the `studio_visit` function. Its private duplicate protection retains a random page-key fingerprint for 12 minutes, then a scheduled job clears it. The counter stores no visitor profile. This is a page-load count and can include automated traffic.
+A visit counts on the first eligible interactive load in a browser, then on a new load at least 30 minutes later. Refreshes, other tabs, room changes and retries during that window do not add visits. Staying on the page does not start another visit. Classic view, the editor and previews never count.
 
-For your own deployment, configure your own Supabase project and change the allowed origin in both `src/core/visits.ts` and the migration. Keep the local preview read-only. Without Supabase the Studio works offline and the total remains unavailable.
+The migration `20261219030000_studio_visits.sql` defines the total, RPC and cleanup job. Apply `20261219050000_studio_visit_cooldown.sql` after it for the fixed server window. A private receipt stores a hash of a random browser key and an expiry. The browser skips repeat writes after acknowledgement. Browsers blocking site storage only read the total. Clearing site data or changing browsers can create a new visit. This is not a unique-person count.
+
+For a separate deployment, set the allowed origin in `src/core/visits.ts` and the SQL functions to your own domain. Without Supabase the Studio still runs and displays an unavailable total.
 
 ### Portfolio and project hearts
 
-Select the heart beside Total visits in Studio 01, or open Stations. Each desk has a miniature heart and the same action in its project panel. Only confirming the action changes the count. Select it again to undo. A failed save can be retried safely.
+Select the portfolio heart in Studio 02, or open Stations. Each desk has a miniature heart and the same action in its project panel. Only confirming the action changes the count. Select it again to undo. A failed save can be retried safely.
 
 The owner deployment uses the companion migration `20261219040000_studio_hearts.sql`. The portfolio and each published project UUID have independent live totals. A random key in browser storage lets the same browser undo its choices. Clearing site data loses access to those choices. This is a lightweight appreciation counter, not a count of unique people.
 

@@ -81,8 +81,11 @@ export function bindStations(controls: HTMLElement, profile: Profile, camera: Pe
     for (const {id,control} of labels) {
       const desk = id==='about' ? room.about : room.timeline
       const y = id==='about' ? 2.85 : id==='contact' ? .54 : 2.1
-      point.set(desk.x+(id==='about'?-.24:-.27),y,desk.z).project(camera)
-      const rear = camera.position.z<desk.z
+      const c=Math.cos(desk.yaw), s=Math.sin(desk.yaw)
+      const localX=id==='about'?-.24:-.27
+      const localZ=id==='contact'?.3:-.18
+      point.set(desk.x+localX*c+localZ*s,y,desk.z-localX*s+localZ*c).project(camera)
+      const rear = (camera.position.x-desk.x)*s+(camera.position.z-desk.z)*c<0
       const offset = typeof id==='number' && dates.length>1 ? (id===0?-68:68)*(rear?-1:1) : 0
       const x = Math.round((1+point.x)*innerWidth/2)+offset
       const top = Math.round((1-point.y)*innerHeight/2)

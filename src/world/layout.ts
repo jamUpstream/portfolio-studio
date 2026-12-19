@@ -5,7 +5,7 @@ const capacity = 5
 export const doorZ = .86
 
 export function createRooms(projects: readonly Project[]): Layout[] {
-  const count = Math.max(1, Math.ceil(projects.length/capacity))
+  const count = Math.max(2, Math.ceil(projects.length/capacity))
   return Array.from({length:count}, (_,index) => {
     const start = index*capacity
     return createLayout(projects.slice(start,start+capacity),index,count)
@@ -35,20 +35,37 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     const desk = place(x, side ? -.75 : -3.58, project.device === 'phone' ? 2.28 : 2.74)
     return { ...desk, number:index*capacity+i+1, project }
   })
-  const about = place(2.08-halfWidth,2.51,1.96,1,index===0)
-  const timeline = place(halfWidth-2.08,2.51,1.96,1,index===0)
+  // Mirror the desks. The conservative bounds include all four rotated corners.
+  function writingDesk(side:number) {
+    const yaw=-side*Math.PI/6
+    const x=side*4.12, width=1.96
+    const c=Math.cos(yaw), s=Math.abs(Math.sin(yaw))
+    const desk=place(x,2.77,width*c+s,c+width*s,index===0)
+    return {...desk,width,yaw,approach:{x:side*2.59,z:3.84}}
+  }
+  const about=writingDesk(-1)
+  const timeline=writingDesk(1)
   const easel = place(-1.73,3.12,1.83,.55,index===0)
-  const counter = index===0 ? place(2.18,3.14,1.34,.52) : undefined
-  const heart = index===0 ? place(1.08,3.24,.69,.45) : undefined
+
+  // Keep projects 06–10 on their usual desks. When the window fills up,
+  // the two stands share the open wall between the benches instead.
+  const south=desks.length>=2
+  const gap=desks.length===1?2.54:1.02
+  function stand(side:number,width:number,depth:number) {
+    const slot=place(side*gap,south?3.74:-3.44,width,depth)
+    return {...slot,yaw:south?Math.PI:0}
+  }
+  const counter=index===1?stand(1,1.34,.52):undefined
+  const heart=index===1?stand(-1,.69,.45):undefined
   const benches = index === 0 ? [] : [-3.75,3.75].map(x => ({
     ...place(x,3.64,2.36,.94), approach:{x,z:2.29},
   }))
   const pots = [-1,1].flatMap(side => {
     const corner = { ...place(side*(halfWidth-.84),-3.19,.88,.9), height:2.74 }
     if (index !== 0) return [corner]
-    const front = { ...place(side*(halfWidth-2.11),3.06,.46,.46), height:.84 }
+    const front = { ...place(side*(halfWidth-.53),3.79,.46,.46), height:.84 }
     if (side === 1 && next) return [corner,front]
-    const window = { ...place(side*(halfWidth-1.07),1.41,.6,.64), height:1.66 }
+    const window = { ...place(side*(halfWidth-.78),1.25,.6,.64), height:1.66 }
     return [corner,window,front]
   })
   return { index, count, previous, next, desks, halfWidth, about, timeline, easel, counter, heart, benches, pots, obstacles }

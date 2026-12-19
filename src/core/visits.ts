@@ -1,16 +1,30 @@
 type Page = {p_nonce:string,p_started_at:string}
-type Entry = {studioRetry?:boolean,studioVisit?:Page}
+type VisitStorage=Pick<Storage,'getItem'|'setItem'>
+const keyName='studio.visitKey'
+const cooldownName='studio.visitUntil'
+const cooldown=30*60_000
 
-// Only the in-app Retry reuses a load. Normal browser reloads count again.
-export function visitRequest(url:URL, previous:Entry|null):Page|undefined {
-  if (url.origin!=='https://jam-ownstudio.vercel.app' ||
+// The server enforces the window. A local acknowledgement saves repeat POSTs.
+export function visitRequest(url:URL,retry:boolean,storage:VisitStorage,now=Date.now()):Page|undefined {
+  if (retry || url.origin!=='https://jam-ownstudio.vercel.app' ||
       ['read','owner-editor','preview'].some(key=>url.searchParams.has(key))) return
-  if (previous?.studioRetry) return previous.studioVisit
-  if (crypto.randomUUID) return {p_nonce:crypto.randomUUID(),p_started_at:new Date().toISOString()}
+  try {
+    const remaining=Number(storage.getItem(cooldownName))-now
+    if (remaining>0 && remaining<=cooldown) return
+    let nonce=storage.getItem(keyName)
+    if (!nonce || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(nonce)) {
+      nonce=crypto.randomUUID()
+      storage.setItem(keyName,nonce)
+    }
+    return {p_nonce:nonce,p_started_at:new Date(now).toISOString()}
+  } catch {
+    // No durable key means we can safely read totals only.
+    return
+  }
 }
 
-export function visitFeed(page:Page|undefined,request:(page?:Page)=>Promise<unknown>,
-  show:(total:number|undefined)=>void) {
+export function visitFeed(page:Page|undefined|Promise<Page|undefined>,request:(page?:Page)=>Promise<unknown>,
+  show:(total:number|undefined)=>void,storage?:VisitStorage) {
   let total:number|undefined, timer:ReturnType<typeof setTimeout>|undefined
   let busy=false,queued=false,closed=false,failures=0
   function receive(value:unknown) {
@@ -24,8 +38,14 @@ export function visitFeed(page:Page|undefined,request:(page?:Page)=>Promise<unkn
     busy=true
     clearTimeout(timer)
     try {
+      if (page instanceof Promise) page=await page
+      if (closed) return
       if (page && Date.now()-Date.parse(page.p_started_at)>9*60_000) page=undefined
       if (!receive(await request(page))) throw Error('Invalid visit total')
+      if (page && storage) {
+        try { storage.setItem(cooldownName,String(Date.now()+cooldown)) }
+        catch { /* Retrying with the same browser key remains safe. */ }
+      }
       page=undefined
       failures=0
     } catch {
@@ -56,8 +76,15 @@ export function startVisits(show:(total:number|undefined)=>void) {
     show(undefined)
     return
   }
-  const page=visitRequest(new URL(location.href),history.state)
-  if (page) history.replaceState({...history.state,studioVisit:page},'')
+  const retry=!!history.state?.studioRetry
+  let storage:VisitStorage|undefined
+  try { storage=window.localStorage } catch { /* Browser privacy settings. */ }
+  const prepare=()=>storage && visitRequest(new URL(location.href),retry,storage)
+  // Serialize first-time key creation across tabs. The RPC also handles
+  // concurrent requests for the same nonce before either response arrives.
+  const page=storage && navigator.locks
+    ? navigator.locks.request(keyName,prepare).catch(()=>undefined)
+    : prepare()
   const base=new URL(url).origin+'/rest/v1/'
   const feed=visitFeed(page,async visit=>{
     const path=visit?'rpc/studio_visit':'studio_totals?select=total'
@@ -68,7 +95,7 @@ export function startVisits(show:(total:number|undefined)=>void) {
     if (!res.ok) throw Error('Visits unavailable')
     const data=await res.json()
     return visit ? data : data?.[0]?.total
-  },show)
+  },show,storage)
   void feed.refresh()
   const restore=(e:PageTransitionEvent)=>{if(e.persisted)void feed.refresh()}
   window.addEventListener('online',feed.refresh)

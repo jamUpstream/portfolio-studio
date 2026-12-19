@@ -45,7 +45,7 @@ function checkRoutes(room: Layout) {
 }
 
 for (const [length,sizes] of [
-  [0,[0]], [1,[1]], [5,[5]], [6,[5,1]], [10,[5,5]], [11,[5,5,1]], [12,[5,5,2]],
+  [0,[0,0]], [1,[1,0]], [5,[5,0]], [6,[5,1]], [10,[5,5]], [11,[5,5,1]], [12,[5,5,2]],
 ] as const) {
   test(length + ' projects have reachable desks and doors in fixed-size rooms', () => {
     const records = fixtures(length)
@@ -61,7 +61,10 @@ for (const [length,sizes] of [
       assert.equal(room.next,i<sizes.length-1)
       assert.equal(room.pots.length,i===0 ? (room.next ? 5 : 6) : 2)
       assert.equal(room.benches.length,i===0 ? 0 : 2)
-      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 5 : 2)+Number(room.next)+Number(room.previous))
+      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 3 : i===1 ? 4 : 2)+Number(room.next)+Number(room.previous))
+      assert.equal(!!room.counter,i===1)
+      assert.equal(!!room.heart,i===1)
+      if (i===0) assert.ok(room.about.yaw>0 && room.about.yaw===-room.timeline.yaw)
       checkRoutes(room)
     }
   })

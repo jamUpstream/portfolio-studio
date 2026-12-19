@@ -33,11 +33,12 @@ export function movement({room,x,z,yaw,seat,look}:Pose) {
     p_yaw:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),p_seat:seat,p_look:look}
 }
 
-// Try the entrance first, then work out across the rug. Other visitors never block walking.
+// Try the entrance first, then work out across the rug.
 export function entranceSpot(others:readonly Player[], layout:Layout) {
   const here = others.filter(p=>p.room===0)
-  // Each earlier arrival still reporting the default point also needs a landing.
-  let reserved=here.filter(p=>p.x===entry.x && p.z===entry.z).length-1
+  // Concurrent joiners can select the same alternate, too. Reserve another
+  // position for each earlier guest who still shares a reported location.
+  let reserved=here.length-new Set(here.map(p=>p.x+','+p.z)).size
   for (const z of [entry.z,3.55,1.66,.76,-.15,-1.06,-1.97]) {
     for (const x of [0,.96,-.96,1.92,-1.92,2.88,-2.88,3.84,-3.84]) {
       if (layout.obstacles.some(b=>Math.hypot(Math.max(b.minX-x,0,x-b.maxX),

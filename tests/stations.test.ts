@@ -16,7 +16,7 @@ test('the welcome print, spawn, project approaches and later studios do not trig
 
 test('a full studio gives each side of the aisle one clear interaction',()=>{
   const layout = createLayout(projects)
-  for(const [x,station] of [[-3.92,'about'],[3.35,0],[4.03,1]] as const){
+  for(const [x,station] of [[-4.24,'about'],[3.65,0],[4.36,1]] as const){
     const stop = {x,z:1.62}
     assert.equal(nearestStation(layout,stop,2),station)
     assert.equal(nearestDesk(layout,stop),undefined)

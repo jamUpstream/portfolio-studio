@@ -5,7 +5,7 @@ export type Destination = {
   id:string
   label:string
   room:number
-  kind:'entry'|'project'|'about'|'experience'|'contact'
+  kind:'entry'|'project'|'about'|'experience'|'contact'|'lounge'
   x:number
   z:number
   yaw:number
@@ -27,11 +27,14 @@ export function destinations(rooms:readonly Layout[]): Destination[] {
   }
   const {about,timeline} = main
   stops.push(
-    {id:'about',kind:'about',label:profileCopy.about,room:0,...about.approach,yaw:0},
+    {id:'about',kind:'about',label:profileCopy.about,room:0,...about.approach,yaw:.94},
     // Approach the first frame from the aisle. The entrance side activates the letter tray.
     {id:'experience',kind:'experience',label:profileCopy.experience,room:0,
-      x:timeline.x-.57,z:timeline.z-1.05,yaw:Math.PI},
-    {id:'contact',kind:'contact',label:profileCopy.contact,room:0,...timeline.approach,yaw:0},
+      x:timeline.x-.57,z:timeline.z-1.39,yaw:-Math.PI+.39},
+    {id:'contact',kind:'contact',label:profileCopy.contact,room:0,...timeline.approach,yaw:-.94},
   )
+  const stand=rooms[1]?.counter
+  if(stand) stops.push({id:'lounge',kind:'lounge',label:travelCopy.lounge,room:1,
+    x:0,z:stand.z>0?1.08:.36,yaw:stand.yaw})
   return stops
 }

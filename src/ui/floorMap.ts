@@ -22,8 +22,9 @@ export function floorMap() {
   let room: Layout | undefined
   let selected: string | undefined
   let pose = ''
-  function mark(id:string, position:Position, width:number, depth=10) {
+  function mark(id:string, position:Position, width:number, depth=10,yaw=0) {
     const symbol = svg('rect',{x:10*position.x-width/2,y:10*position.z-depth/2,width,height:depth,rx:2})
+    if(yaw) symbol.setAttribute('transform','rotate('+(-yaw*180/Math.PI)+' '+10*position.x+' '+10*position.z+')')
     if (id) symbol.dataset.station = id
     if (id && id===selected) {
       symbol.setAttribute('fill','#3c744d')
@@ -41,9 +42,13 @@ export function floorMap() {
       for (const desk of room.desks) mark(desk.project.id,desk,desk.width*9)
       if (!room.index) {
         mark('entry',room.easel,14,5)
-        mark('about',room.about,19)
-        mark('experience',room.timeline,19,7)
-        mark('contact',{x:room.timeline.x-.27,z:room.timeline.z+.82},11,6)
+        mark('about',room.about,19,10,room.about.yaw)
+        mark('experience',room.timeline,19,7,room.timeline.yaw)
+        mark('contact',{x:room.timeline.x-.63,z:room.timeline.z+.58},11,6,room.timeline.yaw)
+      }
+      if (room.counter && room.heart) {
+        mark('lounge',room.counter,13,6)
+        mark('',room.heart,7,5)
       }
       for (const seat of room.benches) mark('',seat,22,8)
     }

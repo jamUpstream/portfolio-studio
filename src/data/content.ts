@@ -40,7 +40,7 @@ export type Records = {
 }
 
 export const travelCopy = {
-  work:'Projects', entry:'Entrance', title:'Stations', subtitle:'Fast travel',
+  work:'Projects', entry:'Entrance', lounge:'Visits & hearts', title:'Stations', subtitle:'Fast travel',
   home:'Return to entrance', map:'Open station map', north:'N', current:'You are here',
   buyAssets:'Buy Blender assets', newTab:'Opens in a new tab',
   read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
@@ -80,7 +80,7 @@ export const chatCopy = {
 export const seatCopy = {sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
 
 export const roomCopy = {
-  section: 'Studio navigation',
+  section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
   guide: 'Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up.',

@@ -9,6 +9,7 @@ import './navigation.css'
 
 export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>void, travel:(stop:Destination)=>void, heart:HeartControl) {
   const stops = destinations(rooms)
+  const lounge = stops.find(stop=>stop.kind==='lounge')
   const home = controls.querySelector<HTMLButtonElement>('#home')!
   const trigger = controls.querySelector<HTMLButtonElement>('#travel')!
   const floor = button('',copy.map,()=>open(floor))
@@ -111,7 +112,8 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
   return {
     update(layout:Layout, root:Group, nearby?:string) {
       const {position,rotation} = root
-      const here = nearby ?? (layout.index===0 && Math.hypot(position.x,position.z-stops[0]!.z)<.65 ? 'entry' : undefined)
+      const landmark=layout.index===0?stops[0]:layout.index===lounge?.room?lounge:undefined
+      const here = nearby ?? (landmark && Math.hypot(position.x-landmark.x,position.z-landmark.z)<.65 ? landmark.id : undefined)
       if (current!==here) {
         current = here
         const name = current && labels.get(current)

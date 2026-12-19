@@ -54,6 +54,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   const bench=()=>Math.sign(nearBench(studio.layout!,walk.root.position)?.x ?? 0)
   let shownRoom=room(), disposed=false
   let local:Player|undefined, peers:Player[]=[]
+  let landing={x:entry.x,z:entry.z}
   let look=guest
   let session:ReturnType<typeof import('../core/live.ts').connect>|undefined
   function occupied(side:number) {
@@ -69,9 +70,10 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
         yaw:walk.root.rotation.y,seat:walk.seatSide,look}),
       join(others) {
         const pos=walk.root.position
-        if (room()===0 && pos.x===entry.x && pos.z===entry.z) {
-          const spot=entranceSpot(others,studio.layout!)
-          pos.set(spot.x,0,spot.z)
+        // Reconcile the preliminary landing only if the visitor hasn't moved.
+        if (room()===0 && pos.x===landing.x && pos.z===landing.z) {
+          landing=entranceSpot(others,studio.layout!)
+          pos.set(landing.x,0,landing.z)
         }
       },
       roster(self,others) {
@@ -92,6 +94,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
         }
         local=self
         peers=others
+        walk.setGuests(self,others)
         people.update(self,others,shownRoom=room())
       },
       seat(side,index,accepted) {
@@ -156,6 +159,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     },
     dispose() {
       disposed=true
+      walk.setGuests(undefined,[])
       session?.dispose()
       chat.dispose()
       people.dispose()

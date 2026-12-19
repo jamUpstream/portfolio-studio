@@ -36,7 +36,8 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
     onward.setAttribute('aria-disabled',String(!room.next))
     label.textContent = studioLabel(room.index+1) + ' / ' + String(room.count).padStart(2,'0')
     label.dataset.short = (room.index+1)+' / '+room.count
-    range.textContent = roomCopy.range(room.desks[0]!.number,room.desks.at(-1)!.number)
+    range.textContent = room.desks.length ? roomCopy.range(room.desks[0]!.number,room.desks.at(-1)!.number)
+      : room.index===1 ? roomCopy.lounge : roomCopy.welcome
   }
   show(initial)
   return {
