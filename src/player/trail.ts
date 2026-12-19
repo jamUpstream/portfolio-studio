@@ -1,3 +1,5 @@
+import { activityRoute } from './guideRoute.ts'
+import { occupiedStop,soloBreaks,type GuideActivity } from './guideActivities.ts'
 import type { Position } from './collision.ts'
 import type { Player } from './presence.ts'
 import { doorZ, type Layout } from '../world/layout.ts'
@@ -6,9 +8,9 @@ const distance=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)
 const center={x:0,z:0}
 
 // Stay on the rug side of the doors, including their landing spots.
-function clear(room:Layout,x:number,z:number) {
+function clear(room:Layout,x:number,z:number,crossing=false) {
   if (Math.abs(x)>room.halfWidth-.64 || z< -3.7 || z>3.95) return false
-  if (Math.abs(z-doorZ)<.88 && (((room.previous || room.partyDoor) && x< -4) || (room.next && x>4))) return false
+  if (!crossing && Math.abs(z-doorZ)<.88 && (((room.previous || room.partyDoor) && x< -4) || (room.next && x>4))) return false
   return !room.obstacles.some(b=>Math.hypot(
     Math.max(0,b.minX-x,x-b.maxX), Math.max(0,b.minZ-z,z-b.maxZ)
   )<.42)
@@ -34,7 +36,7 @@ function shoulder(room:Layout,target:Player,guests:readonly Player[]) {
 
 // A tenth-metre sample interval plus the clearance above keeps the .39 m
 // footprint off furniture, even on a diagonal across a rounded corner.
-function path(room:Layout,a:Position,b:Position,guests:readonly Player[]) {
+function path(room:Layout,a:Position,b:Position,guests:readonly Player[],crossing=false) {
   const dx=b.x-a.x, dz=b.z-a.z
   for (const p of guests) {
     const dot=(p.x-a.x)*dx+(p.z-a.z)*dz
@@ -43,7 +45,7 @@ function path(room:Layout,a:Position,b:Position,guests:readonly Player[]) {
     if (Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)<.84) return false
   }
   const steps=Math.ceil(Math.hypot(dx,dz)*10)
-  for(let i=1;i<=steps;i++) if(!clear(room,a.x+dx*i/steps,a.z+dz*i/steps)) return false
+  for(let i=1;i<=steps;i++) if(!clear(room,a.x+dx*i/steps,a.z+dz*i/steps,crossing)) return false
   return true
 }
 
@@ -65,7 +67,9 @@ function waypoint(room:Layout,from:Position,goal:Position,guests:readonly Player
 // One shared clock takes the guide through each connecting door, then back.
 // The two end rooms turn around on the rug, away from the side desks.
 const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5.08,doorZ]] as const
-export function roam(room:Layout,ms:number,exiting=false) {
+type Pose=Position & {speed:number,yaw:number,activity?:GuideActivity}
+
+export function roam(room:Layout,ms:number,exiting=false):Pose|undefined {
   // The Party Room is west of Studio 01 and outside the project numbering.
   const span=room.count+4
   const beat=ms/3000+25
@@ -79,6 +83,8 @@ export function roam(room:Layout,ms:number,exiting=false) {
   }
   const time=(beat+2.5)%5
   const reverse=section>span || (section===span && time>2.5) || (section===0 && time<2.5)
+  const stop=activityRoute(room,time*3,reverse,Math.floor((beat+2.5)/(10*span)))
+  if(stop)return stop
   const t=reverse ? 5-time : time
   const i=Math.min(4,Math.floor(t))
   const [x,z]=stops[i]!, [ex,ez]=stops[i+1]!
@@ -92,14 +98,20 @@ export function roam(room:Layout,ms:number,exiting=false) {
 export function createTrail() {
   let room:Layout|undefined, turn:Position|undefined, goal:Position|undefined
   let position:Position={x:0,z:0}, yaw=Math.PI, previous:Player|undefined, refresh=0
-  function step(layout:Layout,target:Player,others:readonly Player[],dt:number) {
+  const breaks=soloBreaks()
+  let stop:ReturnType<typeof breaks.plan>
+  function step(layout:Layout,target:Player,others:readonly Player[],dt:number,solo=false):Pose {
+    if(layout!==room || !solo)breaks.reset()
+    const plan=solo?breaks.plan(layout,target,dt):undefined
+    if(plan!==stop)refresh=0
+    stop=plan
     refresh-=dt
     // The local visitor updates every render frame, peers at network cadence.
     // Replan only after a meaningful step or turn, or to yield to new arrivals.
     if (layout!==room || !previous || target.id!==previous.id || target.seat!==previous.seat ||
         distance(previous,target)>.15 || Math.abs(previous.yaw-target.yaw)>.4 || refresh<=0) {
       const guests=others.filter(p=>p.room===layout.index && p.id!==target.id)
-      goal=shoulder(layout,target,guests)
+      goal=stop ?? shoulder(layout,target,guests)
       guests.push(target)
       if (layout!==room) {
         const welcome=!room && layout.index===0 && guests.every(p=>distance(center,p)>.9)
@@ -118,14 +130,17 @@ export function createTrail() {
     if (moved>0) position={x:position.x+dx*moved/remaining,z:position.z+dz*moved/remaining}
     if (turn && remaining-moved<.015 && turn!==goal) turn=goal
     const speed=dt>0 ? moved/dt : 0
-    const facing=speed>.45 ? Math.atan2(-dx,-dz) : Math.atan2(position.x-target.x,position.z-target.z)
+    const facing=speed>.45 ? Math.atan2(-dx,-dz) : stop?.yaw ?? Math.atan2(position.x-target.x,position.z-target.z)
     const delta=facing-yaw
     yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-12*dt))
-    return {...position,yaw,speed}
+    const settled=stop && distance(position,stop)<.012 && speed<.1 && Math.cos(yaw-stop.yaw)>.995
+    return {...position,yaw,speed:settled?0:speed,activity:settled?breaks.perform(dt):undefined}
   }
   // Join the shared stroll from the current shoulder or greeting. If the
   // shared route is already in another room, walk out through the right door.
-  function wander(layout:Layout,ms:number,dt:number,greeting:boolean) {
+  function wander(layout:Layout,ms:number,dt:number,greeting:boolean,guests:readonly Player[]=[]):Pose|undefined {
+    breaks.reset()
+    stop=undefined
     if (greeting) {
       room=layout
       position=center
@@ -133,8 +148,14 @@ export function createTrail() {
     }
     previous=undefined
     const route=roam(layout,ms)
-    const end=route ?? (room===layout ? roam(layout,ms,true) : undefined)
+    let end=route ?? (room===layout ? roam(layout,ms,true) : undefined)
     if (!end) {room=undefined;return}
+    // Paused guests always have priority over a demonstration. Wait a step
+    // back from a busy chair, cabinet or shooting circle without reserving it.
+    const activity=end.activity
+    if(activity && guests.some(p=>occupiedStop(layout,end!,activity,p))){
+      end={x:end.x,z:end.z+(layout.cafe?-1.18:1.18),yaw:end.yaw,speed:0}
+    }
     if (room!==layout) {
       room=layout
       position={x:end.x,z:end.z}
@@ -145,7 +166,7 @@ export function createTrail() {
     let aim:Position=end
     const lane=layout.halfWidth-2.2
     if (Math.abs(end.x)>lane && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*lane,z:doorZ}
-    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[])) aim=waypoint(layout,position,aim,[]) ?? center
+    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[],true)) aim=waypoint(layout,position,aim,[]) ?? center
     const gap=distance(position,aim)
     const moved=Math.min(2.6*dt,gap)
     const dx=aim.x-position.x,dz=aim.z-position.z
@@ -156,7 +177,8 @@ export function createTrail() {
     }
     const delta=(gap>.1 ? Math.atan2(-dx,-dz) : end.yaw)-yaw
     yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-11*dt))
-    return {...position,yaw,speed:dt ? moved/dt : 0}
+    const performing=gap<.015 && distance(position,end)<.015 && Math.cos(end.yaw-yaw)>.995
+    return {...position,yaw,speed:dt ? moved/dt : 0,activity:performing?end.activity:undefined}
   }
   return {step,wander,reset(){room=undefined}}
 }

@@ -1,16 +1,20 @@
 import { MathUtils, Vector3, type PerspectiveCamera, type Scene } from 'three'
-import { chatCopy, guideCopy } from '../data/content.ts'
+import { createGuideActivities } from './guideActivities.ts'
+import type { GuideActivity } from '../player/guideActivities.ts'
+import { seatHeight } from '../player/seating.ts'
+import { cafeId, chatCopy, guideCopy } from '../data/content.ts'
 import type { Look } from '../player/look.ts'
 import type { createVisitor } from '../player/visitor.ts'
 import { contactShadow } from '../player/walk.ts'
 import { element } from '../ui/projectPanel.ts'
 import { disposeModels } from './studio.ts'
 
-type Pose={x:number,z:number,yaw:number,speed:number}
+type Pose={x:number,z:number,yaw:number,speed:number,activity?:GuideActivity}
 
 // The guide illustrates a shared turn without occupying a player or seat slot.
 export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLElement,
-  make:(look:Look)=>ReturnType<typeof createVisitor>,toggle?:()=>void) {
+  make:(look:Look)=>ReturnType<typeof createVisitor>,toggle?:()=>void,
+  studio:Parameters<typeof createGuideActivities>[1]={scene}) {
   const label=element('button',guideCopy.name)
   label.id='studio-guide'
   const bubble=element('button')
@@ -27,17 +31,20 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
   function dress(look:Look) {
     const {root,animate}=make(look)
     root.name='Studio guide'
-    root.add(contactShadow())
+    const shadow=contactShadow()
+    root.add(shadow)
     scene.add(root)
-    return {root,animate,look,arm:root.getObjectByName('Right arm')}
+    return {root,animate,shadow,activities:createGuideActivities(root,studio),look,arm:root.getObjectByName('Right arm')}
   }
   let rig:ReturnType<typeof dress>|undefined
   const point=new Vector3()
+  let seated=0,chairX=0
   let elapsed=0,checkIn=0,offset=0
   let lastX=NaN,lastY=NaN
   function project(welcome:boolean,dt:number) {
     const {clientWidth:w,clientHeight:h}=document.documentElement
-    point.setY(1.81).project(camera)
+    point.y+=1.81-.34*seated
+    point.project(camera)
     const x=Math.round((1+point.x)*w/2)
     const y=Math.round((1-point.y)*h/2)
     if (point.z<0 || point.z>1 || x<0 || x>w || y<62 || y>h-55) {
@@ -73,6 +80,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
   function step(look:Look,pose:Pose,welcome:boolean,dt:number,reduced:boolean,move=0) {
     if (!rig || (rig.look!==look && JSON.stringify(look)!==JSON.stringify(rig.look))) {
       if (rig) {
+        rig.activities.dispose()
         rig.root.removeFromParent()
         disposeModels(rig.root)
       }
@@ -80,10 +88,17 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     }
     rig.look=look
     const {root,animate,arm}=rig
-    const {x,z,yaw,speed}=pose
-    root.position.set(x,0,z)
-    root.rotation.y=yaw
-    animate(dt,speed*dt,reduced,0,0,0,move)
+    const {x,z,yaw,speed,activity}=pose
+    const sitting=activity?.kind==='cafe'
+    if(sitting)chairX=x
+    seated=reduced?Number(sitting):MathUtils.clamp(seated+(sitting?1:-1)*dt/.38,0,1)
+    const blend=MathUtils.smoothstep(seated,0,1)
+    root.position.set(MathUtils.lerp(x,chairX,blend),0,MathUtils.lerp(z,3.4,blend*blend))
+    root.rotation.y=blend ? Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-blend) : yaw
+    rig.shadow.visible=blend<.5
+    const dance=activity ? activity.kind==='dance' && !reduced ? activity.slot : 0 : move
+    animate(dt,speed*dt,reduced,0,0,blend,dance,seatHeight(cafeId))
+    rig.activities.step(activity,reduced)
     if (welcome && !elapsed) announcement.textContent=guideCopy.name+'. '+guideCopy.automatic+'. '+guideCopy.greeting
     if (!welcome && elapsed) announcement.textContent=''
     elapsed=welcome ? elapsed+dt : 0
@@ -95,7 +110,9 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
       arm.rotation.x-=lift*.38
     }
     const data=label.dataset
-    const sx=x.toFixed(2),sz=z.toFixed(2),sy=yaw.toFixed(2)
+    if(activity && data.activity!==activity.kind)data.activity=activity.kind
+    if(!activity && data.activity)delete data.activity
+    const sx=root.position.x.toFixed(2),sz=root.position.z.toFixed(2),sy=root.rotation.y.toFixed(2)
     if (data.worldX!==sx) data.worldX=sx
     if (data.worldZ!==sz) data.worldZ=sz
     if (data.yaw!==sy) data.yaw=sy
@@ -129,6 +146,9 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
   }
   function hide() {
     if (!rig) return
+    rig.activities.dispose()
+    seated=0
+    delete label.dataset.activity
     rig.root.removeFromParent()
     disposeModels(rig.root)
     rig=undefined

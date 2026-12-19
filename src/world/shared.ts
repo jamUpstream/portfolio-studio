@@ -10,10 +10,10 @@ import { nearBench } from '../player/seating.ts'
 import { entry } from '../player/travel.ts'
 import { createPeople } from './people.ts'
 import '../ui/people.css'
-import { createGuide } from './guide.ts'
+import type { createGuide } from './guide.ts'
 import type { MusicListener } from '../core/music.ts'
 import { guideMove } from '../player/music.ts'
-import { createTrail } from '../player/trail.ts'
+import type { createTrail } from '../player/trail.ts'
 import '../ui/guide.css'
 
 export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
@@ -33,8 +33,8 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   const people=createPeople(studio.scene,studio.camera,controls,make,player=>{
     chat.greet(player,session?.chat.back(player) ?? false)
   })
-  const guide=createGuide(studio.scene,studio.camera,controls,make,pressGuide)
-  const trail=createTrail()
+  let guide:ReturnType<typeof createGuide>|undefined
+  let trail:ReturnType<typeof createTrail>|undefined
   let greeted=false, welcomeLeft=0, near=false, saving=false
   let feedbackUntil=0
   async function pressGuide() {
@@ -88,13 +88,16 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     return peers.some(p=>p.room===room() && p.seat===side)
   }
 
-  void import('../core/live.ts').then(({connect})=>{
+  void Promise.all([import('../core/live.ts'),import('./guide.ts'),import('../player/trail.ts')])
+  .then(([{connect},{createGuide},{createTrail}])=>{
     if (disposed) return
+    guide=createGuide(studio.scene,studio.camera,controls,make,pressGuide,studio)
+    trail=createTrail()
     session=connect(url,key,ticket,{
       visits,hearts,music,
       chat:{render:chat.render,
-        bubble:(id,body)=>id===guideCopy.sender ? guide.say(body) : people.bubble(id,body),
-        clearBubble:id=>id===guideCopy.sender ? guide.say('') : people.clearBubble(id)},
+        bubble:(id,body)=>id===guideCopy.sender ? guide?.say(body) : people.bubble(id,body),
+        clearBubble:id=>id===guideCopy.sender ? guide?.say('') : people.clearBubble(id)},
       pose:()=>({room:room(),x:walk.root.position.x,z:walk.root.position.z,
         yaw:walk.root.rotation.y,seat:walk.seatSide,dance:walk.move,look}),
       join(others) {
@@ -119,7 +122,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
         if (self?.owner || others.some(p=>p.owner)) {
           greeted=true
           welcomeLeft=0
-          guide.hide()
+          guide?.hide()
         }
         local=self
         peers=others
@@ -137,24 +140,32 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
 
   function follow(dt:number,reduced:boolean) {
     near=false
+    if(!guide || !trail)return
     const turn=session?.guide.turn
     const pos=walk.root.position
     const proximity=(x:number,z:number)=>{
       if (!turn) return
       near=Math.hypot(pos.x-x,pos.z-z)<2.9
-      guide.state(turn.paused,near,turn.target===null)
+      guide?.state(turn.paused,near,turn.target===null)
     }
-    if (turn?.target===null && session && local) {
-      const pose=trail.wander(studio.layout!,session.guide.clock(),dt,welcomeLeft>0)
+    if(!local || !turn){
+      guide.hide()
+      trail.reset()
+      if(greeted)welcomeLeft=0
+      return
+    }
+    const here={...local,x:pos.x,z:pos.z,yaw:walk.root.rotation.y,seat:walk.seatSide,room:room()}
+    if (turn.target===null && session) {
+      const pose=trail.wander(studio.layout!,session.guide.clock(),dt,welcomeLeft>0,[here,...peers])
       welcomeLeft=0
       if (!pose) return guide.hide()
       proximity(pose.x,pose.z)
       guide.step(turn.look,pose,false,dt,reduced)
       return
     }
-    const mine=local && turn?.target===local.id
-    const target=mine ? local : peers.find(p=>p.id===turn?.target)
-    if (!turn || !target || !local) {
+    const mine=turn.target===local.id
+    const target=mine ? here : peers.find(p=>p.id===turn.target)
+    if (!target) {
       guide.hide()
       trail.reset()
       if (greeted) welcomeLeft=0
@@ -176,8 +187,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       trail.reset()
       return
     }
-    const here={...local,x:pos.x,z:pos.z,yaw:walk.root.rotation.y,seat:walk.seatSide,room:room()}
-    const pose=trail.step(studio.layout!,mine ? here : target,mine ? peers : [here,...peers],dt)
+    const pose=trail.step(studio.layout!,target,mine ? peers : [here,...peers],dt,mine && peers.length===0)
     proximity(pose.x,pose.z)
     const move=guideMove(Date.now(),studio.layout!.party,pose.speed,reduced)
     guide.step(turn.look,pose,false,dt,reduced,move)
@@ -203,7 +213,10 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     },
     step(dt:number,reduced:boolean,moving:boolean) {
       if (moving || room()!==shownRoom) session?.cancel()
-      if (room()!==shownRoom) people.update(local,peers,shownRoom=room())
+      if (room()!==shownRoom) {
+        guide?.hide()
+        people.update(local,peers,shownRoom=room())
+      }
       follow(dt,reduced)
       people.step(dt,reduced,welcomeLeft>0)
     },
@@ -214,7 +227,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       session?.dispose()
       chat.dispose()
       people.dispose()
-      guide.dispose()
+      guide?.dispose()
       notice.remove()
     },
   }

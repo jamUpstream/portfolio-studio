@@ -102,3 +102,17 @@ test('a dance moves the guide rig in place then returns it to walking', t=>{
   assert.equal(scene.children[0]!.position.x,1)
   guide.dispose()
 })
+
+test('the guide settles on the café cushion, stands again and leaves room for the player',t=>{
+  const {guide,scene,label}=setup(t)
+  const chair={x:1.6,z:2.58,yaw:0,speed:0,activity:{kind:'cafe' as const,slot:1,seconds:1}}
+  for(let i=0;i<25;i++)guide.step(defaultLook,chair,false,.02,false)
+  const root=scene.getObjectByName('Studio guide')!
+  assert.equal(root.position.z,3.4)
+  assert.ok(Math.abs(root.getObjectByName('Left leg')!.position.y-.511)<.008)
+  assert.equal(label.dataset.activity,'cafe')
+  for(let i=0;i<25;i++)guide.step(defaultLook,entry,false,.02,false)
+  assert.equal(root.position.z,entry.z)
+  assert.equal(label.dataset.activity,undefined)
+  guide.dispose()
+})
