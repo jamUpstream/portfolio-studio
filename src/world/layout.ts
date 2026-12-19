@@ -1,4 +1,4 @@
-import type { Project } from '../data/content.ts'
+import { partyId, type Project } from '../data/content.ts'
 import type { Box, Position } from '../player/collision.ts'
 
 const capacity = 5
@@ -14,10 +14,12 @@ export function createRooms(projects: readonly Project[]): Layout[] {
 
 export function createLayout(projects: readonly Project[], index = 0, count = 1) {
   if (projects.length > capacity) throw new RangeError('Use createRooms for more than five projects')
-  const previous = index > 0
-  const next = index+1 < count
+  const party=index===partyId
+  const partyDoor=index===0 && count>1
+  const previous = index > 0 && !party
+  const next = party || index+1 < count
   const spacing = 2.96
-  const halfWidth = 6
+  const halfWidth = party?9:6
   const obstacles: Box[] = []
   function place(x: number, z: number, width: number, depth = 1, solid = true) {
     if (solid) obstacles.push({minX:x-width/2, maxX:x+width/2, minZ:z-depth/2, maxZ:z+depth/2})
@@ -25,8 +27,8 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
   }
 
   // The door trim projects into the room. Stop the player at the frame.
-  if (previous) place(-5.67,doorZ,.24,1.9)
-  if (next) place(5.67,doorZ,.24,1.9)
+  if (previous || partyDoor) place(-5.67,doorZ,.24,1.9)
+  if (next) place(halfWidth-.33,doorZ,.24,1.9)
   const desks = projects.map((project, i) => {
     const edge = i === 0 || i === projects.length-1
     const side = projects.length >= 4 && edge
@@ -57,25 +59,36 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
   }
   const counter=index===1?stand(1,1.34,.52):undefined
   const heart=index===1?stand(-1,.69,.45):undefined
-  const benches = index === 0 ? [] : [-3.75,3.75].map(x => ({
-    ...place(x,3.64,2.36,.94), approach:{x,z:2.29},
-  }))
+  if (party) place(0,-3.5,8.5,1.7)
+  const seats=party ? [-4,-3,-2,-1,1,2,3,4] : index===0 ? [] : [-1,1]
+  const benches=seats.map(seat=>{
+    const x=party ? Math.sign(seat)*(1.7+1.8*(Math.abs(seat)-1)) : 3.75*seat
+    return {...place(x,3.64,party?1.72:2.36,.94),seat,approach:{x,z:2.29}}
+  })
   const pots = [-1,1].flatMap(side => {
     const corner = { ...place(side*(halfWidth-.84),-3.19,.88,.9), height:2.74 }
     if (index !== 0) return [corner]
     const front = { ...place(side*(halfWidth-.53),3.79,.46,.46), height:.84 }
-    if (side === 1 && next) return [corner,front]
+    if (side === 1 ? next : partyDoor) return [corner,front]
     const window = { ...place(side*(halfWidth-.78),1.25,.6,.64), height:1.66 }
     return [corner,window,front]
   })
-  return { index, count, previous, next, desks, halfWidth, about, timeline, easel, counter, heart, benches, pots, obstacles }
+  return { index, count, party, partyDoor, previous, next, desks, halfWidth, about, timeline, easel, counter, heart, benches, pots, obstacles }
 }
 
 export type Layout = ReturnType<typeof createLayout>
 
+export function createPartyLayout(count:number) {
+  return createLayout([],partyId,count)
+}
+export function connectingRoom(layout:Layout,side:number) {
+  if(layout.party) return 0
+  return layout.partyDoor && side<0 ? partyId : layout.index+side
+}
+
 export function doorSide({x,z}: Position, layout: Layout): -1 | 0 | 1 {
   if (Math.abs(z-doorZ) > .52) return 0
-  if (layout.previous && x <= -5.1) return -1
-  if (layout.next && x >= 5.1) return 1
+  if ((layout.previous || layout.partyDoor) && x <= -layout.halfWidth+.9) return -1
+  if (layout.next && x >= layout.halfWidth-.9) return 1
   return 0
 }

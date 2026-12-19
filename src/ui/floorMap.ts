@@ -10,15 +10,17 @@ function svg<K extends keyof SVGElementTagNameMap>(name:K, attrs:Record<string,s
 
 // North is −Z. Draw the room in metres at ten SVG units per metre.
 export function floorMap() {
-  const map = svg('svg',{viewBox:'-68 -52 150 104','aria-hidden':'true'})
+  const map = svg('svg',{'aria-hidden':'true'})
   const walls = svg('path',{fill:'none',stroke:'#858e80','stroke-width':1.6})
-  const rug = svg('rect',{x:-34,y:-21,width:68,height:52,rx:4,fill:'#d9e4d7'})
+  const rug = svg('rect',{rx:4,fill:'#d9e4d7'})
+  const compass = svg('g',{})
   const north = svg('text',{x:72,y:-24,'text-anchor':'middle','font-size':10,'font-weight':650})
   north.textContent = travelCopy.north
   const pointer = svg('path',{d:'M72 -47l4 10-4-2-4 2zM72 -47v12',fill:'#415343',stroke:'#415343'})
   const furnishings = svg('g',{fill:'#777c72'})
   const visitor = svg('path',{d:'M0 -8L6 6 0 3 -6 6Z',stroke:'#fff','stroke-width':1.6,fill:'#202820','stroke-linejoin':'round'})
-  map.append(rug,walls,north,pointer,furnishings,visitor)
+  compass.append(north,pointer)
+  map.append(rug,walls,compass,furnishings,visitor)
   let room: Layout | undefined
   let selected: string | undefined
   let pose = ''
@@ -36,9 +38,17 @@ export function floorMap() {
     if (room!==layout || selected!==current) {
       room = layout
       selected = current
-      walls.setAttribute('d','M-10 45H-60V17'+(room.previous?'M-60 0':'V0')+
-        'V-45H60V0'+(room.next?'M60 17':'V17')+'V45H'+(room.previous?'-10':'10'))
+      const w = 10*room.halfWidth
+      map.setAttribute('viewBox',(-w-8)+' -52 '+(2*w+30)+' 104')
+      compass.setAttribute('transform','translate('+(w-60)+' 0)')
+      rug.setAttribute('x',room.party?'-54':'-34')
+      rug.setAttribute('y',room.party?'-24':'-21')
+      rug.setAttribute('width',room.party?'108':'68')
+      rug.setAttribute('height',room.party?'48':'52')
+      walls.setAttribute('d','M-10 45H-'+w+'V17'+(room.previous || room.partyDoor?'M-'+w+' 0':'V0')+
+        'V-45H'+w+'V0'+(room.next?'M'+w+' 17':'V17')+'V45H'+(room.index?'-10':'10'))
       furnishings.replaceChildren()
+      if (room.party) mark('party',{x:0,z:-3.5},84,16)
       for (const desk of room.desks) mark(desk.project.id,desk,desk.width*9)
       if (!room.index) {
         mark('entry',room.easel,14,5)
@@ -50,7 +60,7 @@ export function floorMap() {
         mark('lounge',room.counter,13,6)
         mark('',room.heart,7,5)
       }
-      for (const seat of room.benches) mark('',seat,22,8)
+      for (const seat of room.benches) mark('',seat,seat.width*9,8)
     }
     const transform = 'translate('+(position.x*10).toFixed(1)+' '+(position.z*10).toFixed(1)+') rotate('+Math.round(-yaw*180/Math.PI)+')'
     if (transform!==pose) {

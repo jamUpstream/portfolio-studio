@@ -60,7 +60,7 @@ test('the minimap closes the south wall in later rooms and retains side doors', 
     update(room,{x:0,z:0},0)
     const path = paths[0]!.d!
     assert.equal(path.endsWith('H-10'),room.index>0)
-    assert.equal(path.includes('M-60 0'),room.previous)
+    assert.equal(path.includes('M-60 0'),room.previous || room.partyDoor)
     assert.equal(path.includes('M60 17'),room.next)
   }
 })

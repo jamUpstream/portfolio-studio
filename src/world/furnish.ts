@@ -10,7 +10,7 @@ import { createVisitStand } from './visitStand.ts'
 import { createBench } from './bench.ts'
 import { createDoor } from './door.ts'
 import { nearBench } from '../player/seating.ts'
-import { doorZ, type Layout } from './layout.ts'
+import { connectingRoom, doorZ, type Layout } from './layout.ts'
 import { easel, frame, mail, skillShelves } from './prints.ts'
 import { showScreen } from './media.ts'
 import { books, lamp, pencilCup, plant } from './props.ts'
@@ -55,7 +55,7 @@ function floorShadows(layout: Layout) {
     return plane.translate(x,.003,z)
   }
   const shadows = layout.pots.map(p => patch(p.x,p.z,p.width*1.85))
-  if (!layout.previous) {
+  if (!layout.index) {
     for (const side of [-1,1]) shadows.push(patch(layout.easel.x+side*.605,layout.easel.z,.52))
   }
   if (layout.heart) shadows.push(patch(layout.heart.x,layout.heart.z,.74))
@@ -63,7 +63,7 @@ function floorShadows(layout: Layout) {
     for (const side of [-1,1]) shadows.push(patch(layout.counter.x+side*.5,layout.counter.z,.66))
   }
   for (const {x,z} of layout.benches) {
-    for (const offset of [-1,1]) shadows.push(patch(x+offset,z,.98))
+    for (const offset of [-1,1]) shadows.push(patch(x+offset*(layout.party?.7:1),z,.98))
   }
   return new Mesh(mergeGeometries(shadows),new MeshBasicMaterial({
     vertexColors:true, transparent:true, depthWrite:false, color:0x64442e,
@@ -94,7 +94,8 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const { halfWidth } = layout
   const contents = new Group()
   contents.name = 'Furniture'
-  scene.add(contents, floorShadows(layout), at(createRug(halfWidth*2-5.1),0,0,.55))
+  scene.add(contents, floorShadows(layout))
+  if (!layout.party) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
   const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
   function stand(target:string,mini:boolean) {
     const prop=createHeartStand(mini)
@@ -117,26 +118,28 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
     portrait = mainStations(contents,layout,profile)
   } else {
     for (const {x,z} of layout.benches) {
-      contents.add(at(createBench(layout.index + Number(x>0)),x,0,z,Math.PI))
+      const bench=at(createBench(layout.index + Number(x>0)),x,0,z,Math.PI)
+      if (layout.party) bench.scale.x=1.72/2.36
+      contents.add(bench)
     }
   }
   const doors: {side:number, door:Group}[] = []
   for (const side of [-1,1]) {
-    if (!(side === 1 ? layout.next : layout.previous)) continue
-    const door = createDoor(layout.index+1+side)
+    if (!(side === 1 ? layout.next : layout.previous || layout.partyDoor)) continue
+    const door = createDoor(connectingRoom(layout,side)+1)
     // Return the frame to the plaster without a window casing or transom.
     const trim = joinery()
     trim.box(0,1.50,-.11,1.8,3,.22,0xb48660)
     trim.box(0,3.045,-.11,1.85,.09,.22,0xb48660)
     door.add(trim.finish())
-    scene.add(at(door,side*5.78,0,doorZ,-side*Math.PI/2))
+    scene.add(at(door,side*(halfWidth-.22),0,doorZ,-side*Math.PI/2))
     doors.push({side,door})
   }
   for (const {x,z,height} of layout.pots) contents.add(at(plant(height,height<1),x,0,z))
   const shelves = new Group()
   for (const side of [-1,1]) {
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
-    shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
+    if (!layout.party) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }
   scene.add(shelves)
 

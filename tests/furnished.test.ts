@@ -2,7 +2,7 @@ import test, {type TestContext} from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Mesh, Raycaster, Vector3 } from 'three'
 import { projects, studioLabel } from '../src/data/content.ts'
-import { createRooms, doorZ } from '../src/world/layout.ts'
+import { connectingRoom, createRooms, doorZ } from '../src/world/layout.ts'
 import { createStudio, frameStudio } from '../src/world/studio.ts'
 import { createWalk } from '../src/player/walk.ts'
 
@@ -66,7 +66,7 @@ test('only exterior sides have windows, including the return trip and single stu
     studio.setRoom(layout)
     studio.scene.updateMatrixWorld()
     for (const side of [-1,1]) {
-      const connected = side===1 ? layout.next : layout.previous
+      const connected = side===1 ? layout.next : layout.previous || layout.partyDoor
       const direction = side===1 ? 'East' : 'West'
       const ray = (y:number,z:number) => new Raycaster(
         new Vector3(0,y,z),new Vector3(side,0,0),0,7)
@@ -78,7 +78,7 @@ test('only exterior sides have windows, including the return trip and single stu
       }
       if (connected) {
         const hit = ray(2.08,doorZ).intersectObject(studio.scene)[0]!
-        assert.equal(hit.object.name, studioLabel(layout.index+1+side))
+        assert.equal(hit.object.name, studioLabel(connectingRoom(layout,side)+1))
       }
     }
   }

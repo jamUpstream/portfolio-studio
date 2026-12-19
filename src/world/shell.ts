@@ -121,7 +121,7 @@ export function createShell(halfWidth = 6, layout?: Layout) {
       beam(side*(halfWidth-.03), .11, 0, .095, .22, 9)
       beam(side*(halfWidth-.03), .228, 0, .11, .036, 9, timber)
     }
-    const connects = (room?: Layout) => !!(side < 0 ? room?.previous : room?.next)
+    const connects = (room?: Layout) => !!(side < 0 ? room?.previous || room?.partyDoor : room?.next)
     const name = (solid:boolean) => direction + (solid ? ' wall' : ' window')
     let solid = connects(layout)
     build(solid)
@@ -134,7 +134,7 @@ export function createShell(halfWidth = 6, layout?: Layout) {
     }
   })
   // Only the first room has a framed entrance facing the lawn.
-  let entrance = !layout?.previous
+  let entrance = !layout?.index
   function buildSouth() {
     if (entrance) {
       for (const side of [-1,1]) {
@@ -157,8 +157,8 @@ export function createShell(halfWidth = 6, layout?: Layout) {
   const south = batch(buildSouth(), eye => 4.5 - eye.z)
   function setRoom(room: Layout) {
     for (const update of sides) update(room)
-    if (entrance === !room.previous) return
-    entrance = !room.previous
+    if (entrance === !room.index) return
+    entrance = !room.index
     replaceWall(south,buildSouth())
   }
   for (const side of [-1,1]) {
@@ -175,6 +175,7 @@ export function createShell(halfWidth = 6, layout?: Layout) {
   shell.add(bulbs)
   const lamps = Math.floor((halfWidth-1)/3.1)
   for (let i=-lamps; i<=lamps; i++) {
+    if (!i && layout?.party) continue
     const x = i*3.1
     const y = x === 0 ? 3.94 : 3.55
     const z = -2.2

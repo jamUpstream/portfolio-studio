@@ -31,7 +31,7 @@ function checkRoutes(room: Layout) {
     assert.ok(Math.abs(bench.z - stopped.z - .86)<1e-6)
   }
   for (const side of [-1,1]) {
-    const connected = side === -1 ? room.previous : room.next
+    const connected = side === -1 ? room.previous || room.partyDoor : room.next
     const arrival = {x:side*4.45,z:doorZ}
     assert.equal(doorSide(arrival,room),0)
     const wall = slide({x:0,z:doorZ},side*100,0,obstacles,halfWidth)
@@ -59,9 +59,9 @@ for (const [length,sizes] of [
       assert.equal(room.count,sizes.length)
       assert.equal(room.previous,i>0)
       assert.equal(room.next,i<sizes.length-1)
-      assert.equal(room.pots.length,i===0 ? (room.next ? 5 : 6) : 2)
+      assert.equal(room.pots.length,i===0 ? (room.next ? 4 : 6) : 2)
       assert.equal(room.benches.length,i===0 ? 0 : 2)
-      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 3 : i===1 ? 4 : 2)+Number(room.next)+Number(room.previous))
+      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 3 : i===1 ? 4 : 2)+Number(room.next)+Number(room.previous || room.partyDoor))
       assert.equal(!!room.counter,i===1)
       assert.equal(!!room.heart,i===1)
       if (i===0) assert.ok(room.about.yaw>0 && room.about.yaw===-room.timeline.yaw)

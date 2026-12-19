@@ -8,7 +8,7 @@ const center={x:0,z:0}
 // Stay on the rug side of the doors, including their landing spots.
 function clear(room:Layout,x:number,z:number) {
   if (Math.abs(x)>room.halfWidth-.64 || z< -3.7 || z>3.95) return false
-  if (Math.abs(z-doorZ)<.88 && ((room.previous && x< -4) || (room.next && x>4))) return false
+  if (Math.abs(z-doorZ)<.88 && (((room.previous || room.partyDoor) && x< -4) || (room.next && x>4))) return false
   return !room.obstacles.some(b=>Math.hypot(
     Math.max(0,b.minX-x,x-b.maxX), Math.max(0,b.minZ-z,z-b.maxZ)
   )<.42)
@@ -18,7 +18,7 @@ function clear(room:Layout,x:number,z:number) {
 // A seated guest needs room to stand and a clear view from the rug.
 function shoulder(room:Layout,target:Player,guests:readonly Player[]) {
   const sin=Math.sin(target.yaw), cos=Math.cos(target.yaw)
-  const side=target.seat || (Math.abs(sin)>.7 ? -Math.sign(sin) : 1)
+  const side=Math.sign(target.seat) || (Math.abs(sin)>.7 ? -Math.sign(sin) : 1)
   for(const radius of [1.46,1.87,2.1,2.65]) {
     for(const offset of [1,-1,1.4,-1.4,1.9,-1.9,2.4,-2.4,.6,-.6,2.8,-2.8]) {
       const angle=offset*side
@@ -66,14 +66,16 @@ function waypoint(room:Layout,from:Position,goal:Position,guests:readonly Player
 // The two end rooms turn around on the rug, away from the side desks.
 const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5.08,doorZ]] as const
 export function roam(room:Layout,ms:number,exiting=false) {
-  const span=room.count-1
-  const beat=ms/3000
+  // The Party Room is west of Studio 01 and outside the project numbering.
+  const span=room.count
+  const beat=ms/3000+5
   const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
-  const index=section>span ? span*2-section : section
-  if (index!==room.index) {
+  const index=(section>span ? span*2-section : section)-1
+  const local=room.party?-1:room.index
+  if (index!==local) {
     if (!exiting) return
-    const side=Math.sign(index-room.index)
-    return {x:side*5.08,z:doorZ,speed:0,yaw:-side*Math.PI/2}
+    const side=Math.sign(index-local)
+    return {x:side*(room.halfWidth-.92),z:doorZ,speed:0,yaw:-side*Math.PI/2}
   }
   const time=(beat+2.5)%5
   const reverse=section>span || (section===span && time>2.5) || (section===0 && time<2.5)
@@ -81,8 +83,9 @@ export function roam(room:Layout,ms:number,exiting=false) {
   const i=Math.min(4,Math.floor(t))
   const [x,z]=stops[i]!, [ex,ez]=stops[i+1]!
   const u=t-i, smooth=u*u*(3-2*u)
-  const dx=ex-x,dz=ez-z
-  return {x:x+smooth*dx,z:z+smooth*dz,speed:2*u*(1-u)*Math.hypot(dx,dz),
+  const scale=room.party ? 8.08/5.08 : 1
+  const dx=(ex-x)*scale,dz=ez-z
+  return {x:x*scale+smooth*dx,z:z+smooth*dz,speed:2*u*(1-u)*Math.hypot(dx,dz),
     yaw:reverse ? Math.atan2(dx,dz) : Math.atan2(-dx,-dz)}
 }
 
@@ -140,8 +143,9 @@ export function createTrail() {
     // Approach the door along its clear lane, and detour around furniture
     // only during the transition from following to wandering.
     let aim:Position=end
-    if (Math.abs(end.x)>3.8 && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*3.8,z:doorZ}
-    if (Math.abs(aim.x)<=3.8 && !path(layout,position,aim,[])) aim=waypoint(layout,position,aim,[]) ?? center
+    const lane=layout.halfWidth-2.2
+    if (Math.abs(end.x)>lane && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*lane,z:doorZ}
+    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[])) aim=waypoint(layout,position,aim,[]) ?? center
     const gap=distance(position,aim)
     const moved=Math.min(2.6*dt,gap)
     const dx=aim.x-position.x,dz=aim.z-position.z

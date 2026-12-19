@@ -74,7 +74,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     if (button) button.hidden=!visible
   }
   const room=()=>studio.layout!.index
-  const bench=()=>Math.sign(nearBench(studio.layout!,walk.root.position)?.x ?? 0)
+  const bench=()=>nearBench(studio.layout!,walk.root.position)?.seat ?? 0
   let shownRoom=room(), disposed=false
   let local:Player|undefined, peers:Player[]=[]
   let landing={x:entry.x,z:entry.z}

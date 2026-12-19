@@ -1,5 +1,5 @@
-import { roomCopy, studioLabel } from '../data/content.ts'
-import type { Layout } from '../world/layout.ts'
+import { partyCopy, roomCopy, studioLabel } from '../data/content.ts'
+import { connectingRoom, type Layout } from '../world/layout.ts'
 
 export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index: number) => void) {
   const nav = document.createElement('nav')
@@ -13,27 +13,36 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
   status.append(label,range)
 
   let current = initial
-  function arrow(side: number, title: string) {
+  function arrow(side: number) {
     const button = document.createElement('button')
-    button.setAttribute('aria-label',title)
-    button.title = title
     button.onclick = () => {
-      if (button.getAttribute('aria-disabled') !== 'true') visit(current.index+side)
+      if (button.getAttribute('aria-disabled') !== 'true') visit(connectingRoom(current,side))
     }
     return button
   }
-  const back = arrow(-1,roomCopy.previous)
-  const onward = arrow(1,roomCopy.next)
+  const back = arrow(-1)
+  const onward = arrow(1)
   nav.append(back,status,onward)
   controls.prepend(nav)
   const instructions = document.createElement('p')
   instructions.textContent = roomCopy.guide
   controls.querySelector('#guide')!.append(instructions)
 
+  function setArrow(button:HTMLButtonElement, enabled:boolean, title:string) {
+    button.setAttribute('aria-disabled',String(!enabled))
+    button.setAttribute('aria-label',title)
+    button.title = title
+  }
   function show(room: Layout) {
     current = room
-    back.setAttribute('aria-disabled',String(!room.previous))
-    onward.setAttribute('aria-disabled',String(!room.next))
+    setArrow(back,room.previous || room.partyDoor,room.partyDoor ? partyCopy.enter : roomCopy.previous)
+    setArrow(onward,room.next,room.party ? partyCopy.back : roomCopy.next)
+    if (room.party) {
+      label.textContent = partyCopy.name
+      label.dataset.short = partyCopy.name.split(' ')[0]!
+      range.textContent = partyCopy.activity
+      return
+    }
     label.textContent = studioLabel(room.index+1) + ' / ' + String(room.count).padStart(2,'0')
     label.dataset.short = (room.index+1)+' / '+room.count
     range.textContent = room.desks.length ? roomCopy.range(room.desks[0]!.number,room.desks.at(-1)!.number)

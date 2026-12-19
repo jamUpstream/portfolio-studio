@@ -1,4 +1,4 @@
-import { danceCopy, welcome } from '../data/content.ts'
+import { partyId, danceCopy, welcome } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 import { entry } from './travel.ts'
 import { readLook, type Look } from './look.ts'
@@ -21,8 +21,8 @@ export function readPlayer(value:unknown): Player|undefined {
   if (dance!==undefined && (!Number.isInteger(dance) || dance<0 || dance>danceCopy.moves.length)) return
   if (!look || typeof id!=='string' || !uuid.test(id) ||
       typeof name!=='string' || !name || name.length>48 || owner!==(name===welcome.name) ||
-      !Number.isInteger(room) || room<0 || ![-1,0,1].includes(seat) ||
-      ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>6 || Math.abs(z)>4.5 ||
+      !Number.isInteger(room) || room<0 || !Number.isInteger(seat) || Math.abs(seat)>(room===partyId?4:1) ||
+      ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>(room===partyId?8.5:6) || Math.abs(z)>4.5 ||
       typeof updated_at!=='string' || !Number.isFinite(Date.parse(updated_at))) return
   return {id,name,owner,room,x,z,yaw,seat,updated_at,look,...(dance===undefined?{}:{dance:seat?0:dance})}
 }

@@ -7,6 +7,7 @@ import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
 import { startVisits } from './core/visits.ts'
 import { startLoop } from './core/loop.ts'
+import { installAudio } from './ui/audio.ts'
 import { bindDance } from './ui/dance.ts'
 import { bindHearts } from './ui/hearts.ts'
 import { bindProjects } from './ui/projects.ts'
@@ -38,6 +39,14 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const guide = document.querySelector('dialog')!
   const help = document.querySelector<HTMLButtonElement>('#help')!
   const input = bindInput(canvas, document.querySelector<HTMLButtonElement>('#stick')!)
+  const audio = installAudio()
+  let audibleRoom=studio.layout!, seated=0, stride=0, kicking=false
+  function feedback(event:Event) {
+    if (!(event.target instanceof Element)) return
+    if (event.target.closest('.heart-action')) audio.cue('heart')
+    else if (event.target.closest('[aria-haspopup="dialog"],#help')) audio.cue('open')
+  }
+  document.addEventListener('click',feedback,true)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   // Retry reloads this history entry. A fresh navigation still gets its own landing.
   if (!history.state?.studioRetry) walk.startLanding()
@@ -63,6 +72,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const dance=bindDance(controls,input.reset,id=>{
     hint.hidden=true
     walk.dance(id)
+    if(walk.move) audio.cue('dance')
   })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{
@@ -83,7 +93,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -123,6 +133,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
 
   function reveal() {
     theme(controls,studio.setNight)
+    audio.mix(studio.layout!.party)
     fallback.hidden = true
     skip.hidden = false
     controls.hidden = false
@@ -141,6 +152,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.close()
     guide.close()
     navigation.close()
+    audio.silence()
     controls.hidden = true
     skip.hidden = true
     canvas.hidden = true
@@ -166,7 +178,25 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     const { right, forward, lookX, lookY } = input.read()
     if (!hint.hidden && (right || forward)) hint.hidden = true
     const sensitivity = 4 / Math.min(1000, canvas.clientWidth)
+    const {x,z}=walk.root.position
     walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
+    if (audibleRoom!==studio.layout) {
+      audibleRoom=studio.layout!
+      audio.mix(audibleRoom.party)
+      audio.cue('door')
+      stride=0
+    } else if (seated!==walk.seatSide) audio.cue(walk.seatSide?'sit':'stand')
+    else if (!seated && (right || forward)) {
+      stride+=Math.hypot(walk.root.position.x-x,walk.root.position.z-z)
+      if(stride>=.83) {
+        stride%=.83
+        audio.cue('step')
+      }
+    }
+    seated=walk.seatSide
+    const contact=walk.kicking
+    if(contact && !kicking) audio.cue('ball')
+    kicking=contact
     if (placing) syncLabels()
     if (roomNav) roomNav.update(studio.layout!)
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
@@ -180,6 +210,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   import.meta.hot?.dispose(() => {
     stop()
     input.dispose()
+    document.removeEventListener('click',feedback,true)
+    audio.dispose()
     help.removeEventListener('click', openGuide)
     guide.removeEventListener('close', input.reset)
     window.removeEventListener('resize', input.reset)

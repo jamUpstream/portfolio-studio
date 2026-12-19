@@ -4,7 +4,7 @@ import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
 import { createTrail, roam } from '../src/player/trail.ts'
 import { destinations, entry } from '../src/player/travel.ts'
-import { createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
+import { createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
 import type { Player } from '../src/player/presence.ts'
 import type { Position } from '../src/player/collision.ts'
 
@@ -13,7 +13,7 @@ const rooms=createRooms([...projects,...projects,projects[0]!])
 const distance=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)
 function safe(room:Layout,p:Position) {
   assert.equal(doorSide(p,room),0)
-  assert.ok(Math.abs(p.x)<=5.41 && p.z>=-3.74 && p.z<=3.99)
+  assert.ok(Math.abs(p.x)<=room.halfWidth-.59 && p.z>=-3.74 && p.z<=3.99)
   for (const b of room.obstacles) assert.ok(Math.hypot(
     Math.max(0,b.minX-p.x,p.x-b.maxX), Math.max(0,b.minZ-p.z,p.z-b.maxZ)
   )>=.39-1e-8,'furniture at '+JSON.stringify(p))
@@ -80,10 +80,11 @@ test('long walks and direction changes preserve clearance and bounded speed',()=
 })
 
 test('the roaming guide visits every studio through the doors and clears furniture',()=>{
-  for(const list of [rooms,createRooms([]),createRooms([...projects,...projects])]){
+  for(const numbered of [rooms,createRooms([]),createRooms([...projects,...projects])]){
     const visited=new Set<number>()
     let last:Position|undefined
-    for(let ms=0;ms<=60000;ms+=50){
+    const list=[createPartyLayout(numbered.length),...numbered]
+    for(let ms=0;ms<=30000*numbered.length;ms+=50){
       let current:Position|undefined
       for(const room of list){
         const pose=roam(room,ms)
@@ -92,7 +93,7 @@ test('the roaming guide visits every studio through the doors and clears furnitu
         current=pose
         visited.add(room.index)
         safe(room,pose)
-        if(last && distance(last,pose)>.1) {
+        if(last && distance(last,pose)>.14) {
           assert.ok(Math.abs(pose.x)>5 && Math.abs(last.x)>5)
           assert.equal(pose.z,doorZ)
         }

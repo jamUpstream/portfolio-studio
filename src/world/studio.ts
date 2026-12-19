@@ -29,7 +29,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   const fog = new Fog(sky, 17, 52)
   scene.background = sky
   scene.fog = fog
-  const { shell, bulbs, updateCutaway: cutShell, setRoom: updateWalls } = createShell(halfWidth, layout)
+  let { shell, bulbs, updateCutaway: cutShell, setRoom: updateWalls } = createShell(halfWidth, layout)
   // A low base and sloping garden keep the floor edge grounded in cutaway views.
   const threshold = layout ? 1.25 : 0
   const base = new Mesh(new BoxGeometry(halfWidth*2,.21,9+threshold), new MeshLambertMaterial({color:0x926846}))
@@ -46,10 +46,19 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   const hills = createOutlook()
   const { twilight, stars, motes, animate: drift } = createSky()
   hills.scale.x = halfWidth/6
-  scene.add(createFloor(halfWidth*2,threshold), shell, hills, ground, base, twilight, stars, motes)
+  let floor=createFloor(halfWidth*2,threshold)
+  scene.add(floor, shell, hills, ground, base, twilight, stars, motes)
   const room = new Group()
   scene.add(room)
   let contents = layout && furnish(room,layout,profile)
+  let danceLights:((dt:number,reduced:boolean)=>void)|undefined
+  function stage(next:Layout) {
+    danceLights=undefined
+    if (next.party) void import('./party.ts').then(({createParty})=>{
+      if(layout===next && room.parent) danceLights=createParty(room,next)
+    })
+  }
+  if(layout) stage(layout)
   let visits:number|undefined
   function setVisits(total:number|undefined) {
     visits=total
@@ -67,7 +76,27 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function setRoom(next: Layout) {
     disposeModels(room)
     room.clear()
-    updateWalls(next)
+    if(next.halfWidth!==layout?.halfWidth) {
+      scene.remove(shell,floor)
+      disposeModels(shell)
+      disposeModels(floor)
+      const width=next.halfWidth
+      const frame=createShell(width,next)
+      shell=frame.shell
+      cutShell=frame.updateCutaway
+      updateWalls=frame.setRoom
+      bulbs=frame.bulbs
+      bulbs.visible=twilight.visible
+      for(const light of bulbs.children) if(light instanceof PointLight) light.intensity=6*twilight.material.opacity
+      floor=createFloor(width*2,threshold)
+      scene.add(floor,shell)
+      base.scale.x=ground.scale.x=width/halfWidth
+      hills.scale.x=width/6
+      const size=width+2
+      Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size})
+      sun.shadow.camera.updateProjectionMatrix()
+    } else updateWalls(next)
+    stage(next)
     layout = next
     contents = furnish(room,next,profile)
     setVisits(visits)
@@ -78,6 +107,8 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     cutShell(eye,visitor)
+    const booth=layout?.party && room.getObjectByName("Party stage")
+    if(booth) booth.visible=eye.z> -2.6
     contents?.updateCutaway(eye,visitor,dt)
   }
 
@@ -119,6 +150,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   })
   scene.add(orbit.sun,orbit.moon)
   function animate(dt:number,reduced:boolean) {
+    danceLights?.(dt,reduced)
     drift(dt,reduced)
     orbit.step(dt,reduced)
   }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { projects } from '../src/data/content.ts'
-import { createRooms, doorSide } from '../src/world/layout.ts'
+import { partyCopy, partyId, projects } from '../src/data/content.ts'
+import { createPartyLayout, createRooms, doorSide } from '../src/world/layout.ts'
 import { createStudio, disposeModels } from '../src/world/studio.ts'
 import { destinations } from '../src/player/travel.ts'
 import { nearestStation } from '../src/player/stations.ts'
@@ -16,10 +16,11 @@ test('travel points clear obstacles and activate exactly their intended station'
   for (const count of [0,1,5,6,12]) {
     const rooms = createRooms(work.slice(0,count))
     const list = destinations(rooms)
-    assert.equal(list.length,count+5)
+    assert.equal(list.length,count+6)
+    assert.deepEqual(list.at(-1),{id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
     assert.equal(new Set(list.map(item=>item.id)).size,list.length)
     for (const stop of list) {
-      const room = rooms[stop.room]!
+      const room = stop.room===partyId ? createPartyLayout(rooms.length) : rooms[stop.room]!
       assert.equal(doorSide(stop,room),0)
       assert.ok(Math.abs(stop.x)<=5.41 && stop.z>=-3.74 && stop.z<=3.99)
       for (const box of room.obstacles) {
@@ -31,6 +32,10 @@ test('travel points clear obstacles and activate exactly their intended station'
       const project = nearestDesk(room,stop)
       if (stop.kind==='project') {
         assert.equal(project?.project.id,stop.id)
+        assert.equal(station,undefined)
+      } else if(stop.kind==='party') {
+        assert.equal(room.party,true)
+        assert.equal(project,undefined)
         assert.equal(station,undefined)
       } else if(stop.kind==='lounge') {
         assert.equal(stop.room,1)
@@ -74,7 +79,8 @@ test('same-room and cross-room jumps reset camera, update collision and return h
   for (const stop of [...stops,home]) {
     walk.step(.05,0,0,.6,.1,false)
     walk.travel(stop)
-    assert.equal(studio.layout,rooms[stop.room])
+    if (stop.room===partyId) assert.equal(studio.layout?.party,true)
+    else assert.equal(studio.layout,rooms[stop.room])
     assert.equal(walk.root.rotation.y,stop.yaw)
     assert.equal(studio.camera.rotation.y,stop.yaw)
     const eye = studio.camera.position.clone()
