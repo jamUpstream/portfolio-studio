@@ -3,10 +3,11 @@ import test from 'node:test'
 import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
 import { createTrail,roam } from '../src/player/trail.ts'
-import { createRooms,createCafeLayout,createCourtLayout,createPartyLayout,createWorkshopLayout,createArcadeLayout } from '../src/world/layout.ts'
+import { createCinemaLayout,createRooms,createCafeLayout,createCourtLayout,createPartyLayout,createWorkshopLayout,createArcadeLayout } from '../src/world/layout.ts'
 
 const visitor={id:'1',name:'Visitor',room:0,x:0,z:1.7,yaw:0,seat:0,look:defaultLook,updated_at:'',owner:false}
 const stops=[
+  [createCinemaLayout(2),'cinema'],
   [createRooms(projects)[0]!,'browse'],[createCafeLayout(2),'cafe'],[createCourtLayout(2),'basketball'],
   [createArcadeLayout(2),'arcade'],[createWorkshopLayout(2),'browse'],[createPartyLayout(2),'dance']
 ] as const
@@ -74,7 +75,7 @@ test('the roaming guide actually reaches every activity from a moving route',()=
     if(kind==='browse')continue
     const trail=createTrail()
     let active=0
-    for(let frame=0;frame<120*30;frame++){
+    for(let frame=0;frame<210*30;frame++){
       const pose=trail.wander(layout,frame*1000/30,1/30,false)
       const scheduled=roam(layout,frame*1000/30)
       if(scheduled && pose)assert.ok(Math.hypot(scheduled.x-pose.x,scheduled.z-pose.z)<.02,kind+' off route')

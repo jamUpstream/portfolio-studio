@@ -89,7 +89,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     rig.look=look
     const {root,animate,arm}=rig
     const {x,z,yaw,speed,activity}=pose
-    const sitting=activity?.kind==='cafe'
+    const sitting=activity?.kind==='cafe'||activity?.kind==='cinema'
     if(sitting)chairX=x
     seated=reduced?Number(sitting):MathUtils.clamp(seated+(sitting?1:-1)*dt/.38,0,1)
     const blend=MathUtils.smoothstep(seated,0,1)

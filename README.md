@@ -20,7 +20,15 @@ These scenes come from the procedural edition in this repository. Open any scree
 | **Customize your avatar** | **Dance in the Party Room** |
 | [![Avatar appearance options and preview](docs/screenshots/02-avatar.jpg)](docs/screenshots/02-avatar.jpg) | [![A visitor dancing by the turntables](docs/screenshots/06-party.jpg)](docs/screenshots/06-party.jpg) |
 
-[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all nine screenshots](docs/screenshots)
+[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all screenshots](docs/screenshots)
+
+## Watch Night Flight
+
+Walk through the left door of the Arcade Room or choose **Cinema Room** in Stations. A golden paper plane flies over the coast in *Night Flight*, an original 48-second silent loop drawn in the browser.
+
+Approach one of four chairs and press **E** or tap **Sit**. Choose **Watch film** for a clear view, even if every seat is taken. Pause just your view and use **Back to room** or **Escape** to rejoin the screening. With reduced motion enabled, choose **Play** to start from the lighthouse scene.
+
+![A paper plane flies past the lighthouse on the cinema screen](docs/screenshots/11-cinema.jpg)
 
 ## Play in the Arcade Room
 
@@ -167,10 +175,10 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 
 - **Presence and dance.** Up to 24 guests can join the owner. Each browser sends a random session token, outfit, room, position, facing, seat and dance state. Guests see generated names. Inactive players disappear after 30 seconds. When full or disconnected, the client retries while you explore solo. The owner joins through a single-use CMS ticket.
 - **Chat.** The right-hand chat shows unread messages and a shortcut to the latest post. Messages are public across rooms for 24 hours. Mute hides a sender’s posts and bubbles for this visit. The server limits each player to 200 characters per message and one send every two seconds. Row policies hide expired messages and a minute job deletes them and their retry receipts.
-- **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out. On a solo visit, he takes short breaks in your room and comes back to you. Watch him shoot hoops, play an arcade game, sip coffee or dance. His animations leave seats, cabinets and scores available to visitors.
+- **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out. On a solo visit, he takes short breaks in your room and comes back to you. Watch him shoot hoops, play an arcade game, sip coffee, watch the film or dance. His animations leave seats, cabinets and scores available to visitors.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes and arcade rankings through `20261219160000_studio_arcade.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes and arcade rankings through `20261219170000_studio_cinema.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

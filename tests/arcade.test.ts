@@ -11,7 +11,7 @@ test('arcade connects to workshop and each cabinet has a clear approach',()=>{
   const layout=createArcadeLayout(2)
   assert.equal(connectingRoom(createWorkshopLayout(2),-1),arcadeId)
   assert.equal(connectingRoom(layout,1),workshopId)
-  assert.equal(doorSide({x:-5.15,z:doorZ},layout),0)
+  assert.equal(doorSide({x:-5.15,z:doorZ},layout),-1)
   assert.equal(doorSide({x:5.15,z:doorZ},layout),1)
   assert.equal(layout.benches.length,0)
   for(const [i,x] of [-3.4,0,3.4].entries()){

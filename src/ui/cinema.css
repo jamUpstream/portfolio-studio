@@ -1,0 +1,49 @@
+#controls #screening {
+  width:min(1120px, calc(100vw - 20px), calc((100dvh - 94px) * 16 / 9));
+  max-width:none;
+  max-height:calc(100dvh - 16px);
+  padding:0;
+  background:#19141c;
+  color:#fff3dd;
+  border-radius:16px;
+  overflow:hidden;
+}
+#screening::backdrop { background:#09060bf5 }
+#screening canvas { display:block; width:100%; height:auto; aspect-ratio:16 / 9; cursor:auto }
+#screening > div { display:flex; gap:8px; align-items:center; padding:10px 14px }
+#screening strong { margin-right:auto; white-space:nowrap; font-size:clamp(14px,2vw,20px); letter-spacing:-.035em }
+#controls #screening button { margin:0; width:auto; white-space:nowrap; padding:0 16px; font-weight:600; background:#393039; color:inherit; height:44px; border-radius:30px }
+#controls #screening button:first-of-type { background:#f7d590; color:#271822; min-width:80px }
+#controls #watch-film:not([hidden]) {
+  position:fixed;
+  bottom:max(var(--edge),env(safe-area-inset-bottom));
+  z-index:2;
+  left:calc(50% - 7px);
+  transform:translateX(-100%);
+  padding:0 15px;
+  font-size:14px;
+  font-weight:620;
+}
+#controls:has(#watch-film:not([hidden])) #seat-action:not([hidden]) {
+  left:calc(50% + 2px);
+  transform:none;
+}
+@media(max-width:615px) {
+  #controls #watch-film:not([hidden]) { bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px) }
+  #controls #screening button { font-size:13px; padding:0 10px }
+  #controls #screening button:first-of-type { min-width:64px }
+  #screening > div { padding:8px; gap:6px }
+}
+@media(max-width:900px) {
+  #controls:has(#watch-film:not([hidden])) #dance:disabled { visibility:hidden }
+}
+@media(max-width:420px) {
+  #controls #watch-film:not([hidden]),
+  #controls:has(#watch-film:not([hidden])) #seat-action:not([hidden]) {
+    bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 94px);
+    font-size:13px;
+    min-width:74px;
+    padding:0 10px;
+  }
+}
+@media(max-width:349px), (max-height:275px) { #screening strong { display:none } #screening > div { justify-content:center } }

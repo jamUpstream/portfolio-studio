@@ -80,6 +80,13 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if(walk.move) audio.cue('dance')
   })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
+  let cinema:ReturnType<typeof import('./ui/cinema.ts').bindCinema>|undefined
+  function prepareCinema(){
+    if(cinema)return
+    void import('./ui/cinema.ts').then(({bindCinema})=>{
+      if(studio.layout?.cinema)cinema??=bindCinema(controls,input.reset)
+    })
+  }
   let arcade:ReturnType<typeof import('./ui/arcade.ts').bindArcade>|undefined
   function prepareArcade(){
     if(arcade)return
@@ -97,11 +104,12 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     })
   }
   const action=()=>info.selected ? undefined :
-    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court?.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
+    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court?.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction ?? (studio.cinema && cinema ? 'watch' : undefined)
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    if(arcade?.action()){arcade.press(); audio.cue('open')}
+    if(action()==='watch')cinema?.open()
+    else if(arcade?.action()){arcade.press(); audio.cue('open')}
     else if(workshop.action()){workshop.press(); audio.cue('open')}
     else if(cafe.action()){cafe.press(); audio.cue('open')}
     else if(court?.action())court.press(reducedMotion.matches)
@@ -122,7 +130,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -201,6 +209,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextlost', unavailable)
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
+    if(cinema?.active){cinema.draw(); return}
     dance.update(walk.move,!walk.seatSide && shared?.unavailable!=='pending')
     if (canvas.hidden || arcade?.open || workshop.open || deck.open || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
@@ -212,6 +221,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
     if (audibleRoom!==studio.layout) {
       audibleRoom=studio.layout!
+      if(audibleRoom.cinema)prepareCinema()
       if(audibleRoom.arcade)prepareArcade()
       if(audibleRoom.court)prepareCourt()
       audio.mix(audibleRoom.party,audibleRoom.arcade)
@@ -229,6 +239,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     const contact=walk.kicking
     if(contact && !kicking) audio.cue('ball')
     kicking=contact
+    cinema?.update(studio.cinema,!!walk.seatSide)
     workshop.step()
     cafe.step(dt,reducedMotion.matches)
     court?.step(dt,!!(right || forward),reducedMotion.matches)
@@ -264,6 +275,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     dance.dispose()
     hearts.dispose()
     shared?.dispose()
+    cinema?.dispose()
     arcade?.dispose()
     workshop.dispose()
     cafe.dispose()

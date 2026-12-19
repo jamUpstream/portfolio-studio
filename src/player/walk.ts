@@ -1,12 +1,12 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
-import { arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
+import { cinemaId, arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
 import { nearBench, seatHeight, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
-import { connectingRoom, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
+import { connectingRoom, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
@@ -144,15 +144,15 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     if (!bench || !standSpot(room,bench,balls())) return
     const {x,z} = root.position
     // Reveal the seated pose from the rug, taking the short arc. Keep a front view if already there.
-    const angle = -Math.sign(bench.x)*2.58 - follow.yaw
-    const orbit = Math.cos(follow.yaw)<-.65 ? 0 : Math.atan2(Math.sin(angle),Math.cos(angle))
+    const angle = (room.cinema ? Math.atan2(bench.x,bench.z-.24+3.86) : -Math.sign(bench.x)*2.58) - follow.yaw
+    const orbit = !room.cinema && Math.cos(follow.yaw)<-.65 ? 0 : Math.atan2(Math.sin(angle),Math.cos(angle))
     const yaw = Math.atan2(Math.sin(root.rotation.y),Math.cos(root.rotation.y))
     move=0
     seat = {bench,start:{x,z},yaw,orbit,elapsed:0,leaving:false}
   }
 
   function arrive(index: number, side: number, target = entry) {
-    const next = index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
+    const next = index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
     if (!next) return
     move=0
     if (seat) {
@@ -214,7 +214,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
         MathUtils.lerp(start.z,bench.z-.24,sitting*sitting))
       root.rotation.y = yaw*(1-MathUtils.smoothstep(sitting,0,.72))
       // Transition movement is cosmetic. Never kick a ball from the cushion.
-      if(!room.party && !room.cafe) {
+      if(!room.party && !room.cafe && !room.cinema) {
         bumps.step(root.position,root.position,dt,reduced)
         syncBalls()
       }

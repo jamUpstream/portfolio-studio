@@ -1,10 +1,10 @@
-import { cafeId } from '../data/content.ts'
+import { cinemaId, cafeId } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 import type { Position } from './collision.ts'
 
 // Top of the upholstery, in metres, for both the GLB and procedural furniture.
 export const benchHeight=.648
-export const seatHeight=(room?:number)=>room===cafeId ? .4 : benchHeight
+export const seatHeight=(room?:number)=>room===cinemaId || room===cafeId ? .4 : benchHeight
 
 export type Bench = Layout['benches'][number]
 

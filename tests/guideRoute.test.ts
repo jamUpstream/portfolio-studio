@@ -4,17 +4,17 @@ import { activityRoute } from '../src/player/guideRoute.ts'
 import { nearCabinet } from '../src/player/arcade.ts'
 import { nearSpot } from '../src/player/shots.ts'
 import { nearBench } from '../src/player/seating.ts'
-import { createArcadeLayout,createCafeLayout,createCourtLayout,createPartyLayout,createRooms,createWorkshopLayout,doorSide,doorZ } from '../src/world/layout.ts'
+import { createCinemaLayout,createArcadeLayout,createCafeLayout,createCourtLayout,createPartyLayout,createRooms,createWorkshopLayout,doorSide,doorZ } from '../src/world/layout.ts'
 
-const games=[createCourtLayout(2),createCafeLayout(2),createArcadeLayout(2),createPartyLayout(2)]
+const games=[createCinemaLayout(2),createCourtLayout(2),createCafeLayout(2),createArcadeLayout(2),createPartyLayout(2)]
 
 test('activity routes enter and leave through the correct doors and never intersect furniture',()=>{
   for(const room of games)for(const reverse of [true,false])for(let lap=0;lap<4;lap++){
     const door=room.halfWidth-.92
     const start=activityRoute(room,0,reverse,lap)!
     const end=activityRoute(room,15,reverse,lap)!
-    assert.equal(start.x,reverse||room.arcade ? door : -door)
-    assert.equal(end.x,reverse&&!room.arcade ? -door : door)
+    assert.equal(start.x,reverse||room.cinema ? door : -door)
+    assert.equal(end.x,reverse&&!room.cinema ? -door : door)
     assert.equal(start.z,doorZ)
     assert.equal(end.z,doorZ)
     let previous=start, stationary=0
@@ -54,7 +54,10 @@ test('shared tour varies activities by lap and leaves the project and workshop r
         assert.equal(kind,'arcade')
         assert.equal(nearCabinet(room.index,pose),slot)
         assert.equal(pose.yaw,0)
+      }else if(room.cinema){
+        assert.equal(kind,'cinema')
         assert.deepEqual(pose,activityRoute(room,7.5,!reverse,lap))
+        assert.equal(nearBench(room,pose)?.seat,slot)
       }else if(room.cafe){
         assert.equal(kind,'cafe')
         assert.equal(nearBench(room,pose)?.seat,slot)

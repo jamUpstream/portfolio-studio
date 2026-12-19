@@ -71,11 +71,11 @@ type Pose=Position & {speed:number,yaw:number,activity?:GuideActivity}
 
 export function roam(room:Layout,ms:number,exiting=false):Pose|undefined {
   // The Party Room is west of Studio 01 and outside the project numbering.
-  const span=room.count+4
-  const beat=ms/3000+25
+  const span=room.count+5
+  const beat=ms/3000+30
   const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
-  const index=(section>span ? span*2-section : section)-5
-  const local=room.arcade?-5:room.workshop?-4:room.cafe?-3:room.court?-2:room.party?-1:room.index
+  const index=(section>span ? span*2-section : section)-6
+  const local=room.cinema?-6:room.arcade?-5:room.workshop?-4:room.cafe?-3:room.court?-2:room.party?-1:room.index
   if (index!==local) {
     if (!exiting) return
     const side=Math.sign(index-local)
@@ -154,7 +154,7 @@ export function createTrail() {
     // back from a busy chair, cabinet or shooting circle without reserving it.
     const activity=end.activity
     if(activity && guests.some(p=>occupiedStop(layout,end!,activity,p))){
-      end={x:end.x,z:end.z+(layout.cafe?-1.18:1.18),yaw:end.yaw,speed:0}
+      end={x:end.x,z:end.z+(layout.cafe||layout.cinema?-1.18:1.18),yaw:end.yaw,speed:0}
     }
     if (room!==layout) {
       room=layout

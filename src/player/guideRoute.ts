@@ -13,14 +13,14 @@ function walk(x:number,z:number,toX:number,toZ:number,seconds:number):Pose {
   return {x:x+dx*progress,z:z+dz*progress,yaw:Math.atan2(-dx,-dz),speed:6*pace*t*(1-t)}
 }
 
-// Keep the same 15-second room clock in both directions. The arcade is the
+// Keep the same 15-second room clock in both directions. The cinema is the
 // western endpoint, so both halves of that visit use its east door.
 export function activityRoute(room:Layout,time:number,reverse:boolean,lap:number):Pose|undefined {
   const stop=activityStop(room,lap,reverse)
   if(!stop)return
   const {x,z,yaw,kind,slot}=stop
-  const from=room.arcade||reverse ? 1 : -1
-  const to=room.arcade ? 1 : -from
+  const from=room.cinema||reverse ? 1 : -1
+  const to=room.cinema ? 1 : -from
   const door=room.halfWidth-.92,lane=room.halfWidth-2.2
   const crossing=(door-lane)/pace
   if(time<crossing)return walk(from*door,doorZ,from*lane,doorZ,time)

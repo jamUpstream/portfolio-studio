@@ -59,9 +59,14 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   let court:ReturnType<typeof import('./court.ts').createCourt>|undefined
   let cafe:ReturnType<typeof import('./cafe.ts').createCafe>|undefined
+  let cinema:ReturnType<typeof import('./cinema.ts').createCinema>|undefined
   let arcade:ReturnType<typeof import('./arcade.ts').createArcade>|undefined
   let workshop:ReturnType<typeof import('./workshop.ts').createWorkshop>|undefined
   function stage(next:Layout) {
+    cinema=undefined
+    if(next.cinema) void import('./cinema.ts').then(({createCinema})=>{
+      if(layout===next && room.parent) cinema=createCinema(room)
+    })
     arcade=undefined
     if(next.arcade) void import('./arcade.ts').then(({createArcade})=>{
       if(layout===next && room.parent) arcade=createArcade(room)
@@ -70,7 +75,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     if(next.workshop) void import('./workshop.ts').then(({createWorkshop})=>{
       if(layout===next && room.parent) workshop=createWorkshop(room)
     })
-    shell.visible=!next.cafe
+    shell.visible=!next.cafe && !next.cinema
     ground.position.y=next.cafe?-2.8:0
     cafe=undefined
     if(next.cafe) void import('./cafe.ts').then(({createCafe})=>{
@@ -134,8 +139,9 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     contents?.place(progress)
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
-    if(!layout?.cafe) cutShell(eye,visitor)
+    if(!layout?.cafe && !layout?.cinema) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
+    cinema?.cutaway(eye,visitor)
     arcade?.cutaway(eye)
     workshop?.cutaway(eye,visitor)
     if(court) court.hoop.visible=eye.z> -2.8
@@ -199,6 +205,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   })
   scene.add(orbit.sun,orbit.moon)
   function animate(dt:number,reduced:boolean) {
+    cinema?.animate(reduced)
     arcade?.animate(dt,reduced)
     danceLights?.(dt,reduced)
     drift(dt,reduced)
@@ -210,7 +217,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, get cinema(){return cinema}, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

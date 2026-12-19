@@ -1,11 +1,11 @@
-import { arcadeCopy, arcadeId, workshopCopy, workshopId, cafeCopy, cafeId, courtCopy, courtId, partyCopy, partyId, profileCopy, travelCopy } from '../data/content.ts'
+import { cinemaCopy, cinemaId, arcadeCopy, arcadeId, workshopCopy, workshopId, cafeCopy, cafeId, courtCopy, courtId, partyCopy, partyId, profileCopy, travelCopy } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 
 export type Destination = {
   id:string
   label:string
   room:number
-  kind:'entry'|'project'|'about'|'experience'|'contact'|'lounge'|'party'|'court'|'cafe'|'workshop'|'arcade'
+  kind:'entry'|'project'|'about'|'experience'|'contact'|'lounge'|'party'|'court'|'cafe'|'workshop'|'arcade'|'cinema'
   x:number
   z:number
   yaw:number
@@ -41,5 +41,6 @@ export function destinations(rooms:readonly Layout[]): Destination[] {
   stops.push({id:'cafe',kind:'cafe',label:cafeCopy.name,room:cafeId,x:0,z:2.28,yaw:0})
   stops.push({id:'workshop',kind:'workshop',label:workshopCopy.name,room:workshopId,x:0,z:2.28,yaw:0})
   stops.push({id:'arcade',kind:'arcade',label:arcadeCopy.name,room:arcadeId,x:0,z:2.28,yaw:0})
+  stops.push({id:'cinema',kind:'cinema',label:cinemaCopy.name,room:cinemaId,x:0,z:2.28,yaw:0})
   return stops
 }

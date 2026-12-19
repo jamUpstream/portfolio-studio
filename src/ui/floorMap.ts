@@ -54,7 +54,7 @@ export function floorMap() {
       rx:5,fill:'var(--plan-rug)',stroke:'var(--plan-wall)','stroke-opacity':.36})
     const north=svg('text',{x:w-9,y:-29,'font-size':8})
     north.textContent=travelCopy.north
-    furnishings.replaceChildren(svg('rect',{x:-w,y:-45,width:2*w,height:90,fill:'var(--plan-floor)'}),...(layout.court || layout.cafe?[]:[rug]),
+    furnishings.replaceChildren(svg('rect',{x:-w,y:-45,width:2*w,height:90,fill:'var(--plan-floor)'}),...(layout.court || layout.cinema || layout.cafe?[]:[rug]),
       north,svg('path',{d:'M0 -42L3 -35 0 -36.6 -3 -35Z',transform:'translate('+(w-9)+' 0)'}))
     if(previous || partyDoor) exit(-1,w)
     if(next) exit(1,w)
@@ -81,6 +81,7 @@ export function floorMap() {
       station('',layout.heart,13,11)
         .append(svg('path',{d:'M0 4C-9 -2 -3 -6 0 -3C3 -6 9 -2 0 4Z',fill:'currentColor'}))
     }
+    if(layout.cinema)station('cinema',{x:0,z:-3.75},82,12).append(icon('M-3 -4L4 0L-3 4Z'))
     if(layout.arcade){
       for(const x of [-3.4,0,3.4])
         station('arcade',{x,z:-2.95},19,15).append(icon('M-5 -4H5V2H-5ZM-3 5H3M0 2V5'))

@@ -1,4 +1,4 @@
-import { arcadeCopy, workshopCopy, cafeCopy, courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
+import { cinemaCopy, arcadeCopy, workshopCopy, cafeCopy, courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
 import { connectingRoom, type Layout } from '../world/layout.ts'
 
 export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index: number) => void) {
@@ -35,11 +35,11 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
   }
   function show(room: Layout) {
     current = room
-    nav.classList.toggle('workshop-room',room.workshop || room.arcade)
-    setArrow(back,room.previous || room.partyDoor,room.workshop ? arcadeCopy.enter : room.cafe ? workshopCopy.enter : room.court ? cafeCopy.enter : room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
-    setArrow(onward,room.next,room.arcade ? arcadeCopy.back : room.workshop ? workshopCopy.back : room.cafe ? cafeCopy.back : room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
-    if (room.party || room.court || room.cafe || room.workshop || room.arcade) {
-      const copy=room.arcade?arcadeCopy:room.workshop?workshopCopy:room.cafe?cafeCopy:room.court?courtCopy:partyCopy
+    nav.classList.toggle('workshop-room',room.workshop || room.arcade || room.cinema)
+    setArrow(back,room.previous || room.partyDoor,room.arcade ? cinemaCopy.enter : room.workshop ? arcadeCopy.enter : room.cafe ? workshopCopy.enter : room.court ? cafeCopy.enter : room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
+    setArrow(onward,room.next,room.cinema ? cinemaCopy.back : room.arcade ? arcadeCopy.back : room.workshop ? workshopCopy.back : room.cafe ? cafeCopy.back : room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
+    if (room.party || room.court || room.cafe || room.workshop || room.arcade || room.cinema) {
+      const copy=room.cinema?cinemaCopy:room.arcade?arcadeCopy:room.workshop?workshopCopy:room.cafe?cafeCopy:room.court?courtCopy:partyCopy
       label.textContent = copy.name
       label.dataset.short = copy.name.split(' ')[room.workshop?1:0]!
       range.textContent = copy.activity
