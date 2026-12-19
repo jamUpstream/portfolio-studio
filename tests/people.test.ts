@@ -113,3 +113,57 @@ test('only newly connected visitors in other rooms cue the owner', t=>{
   assert.ok(arrival.hidden)
   people.dispose()
 })
+
+test('steady walking remains even between irregular deliveries and stops at the last report', t=>{
+  const {people,self,peer,guests} = setup(t)
+  const sample=(i:number)=>({...peer,x:i*.43,updated_at:new Date(i*200).toISOString()})
+  people.update(self,[sample(0)],0)
+  const root=guests()[0]!
+  const arrival=[20,43,57,82,100,124,138,160]
+  const speeds:number[]=[]
+  for(let i=1;i<=250;i++) {
+    const index=arrival.indexOf(i)
+    if (index!==-1) people.update(self,[sample(index+1)],0)
+    const before=root.position.x
+    people.step(.01,false)
+    if (i>=55 && i<=180) speeds.push((root.position.x-before)*100)
+    assert.ok(root.position.x>=before && root.position.x<=8*.43)
+  }
+  assert.ok(speeds.every(s=>Math.abs(s-2.15)<.01),`speed range ${Math.min(...speeds)} to ${Math.max(...speeds)}`)
+  assert.equal(root.position.x,8*.43)
+  people.dispose()
+})
+
+test('remote turns take the short arc and fast travel clears unfinished steps', t=>{
+  const {people,self,peer,guests} = setup(t)
+  people.update(self,[{...peer,yaw:3.1}],0)
+  const root=guests()[0]!
+  people.update(self,[{...peer,x:1.4,yaw:-3.1}],0)
+  people.step(.08,false)
+  assert.ok(root.rotation.y>3.1 && root.rotation.y<3.2)
+  people.update(self,[{...peer,x:-4}],0)
+  people.step(.01,false)
+  assert.equal(root.position.x,-4)
+  people.step(.4,false)
+  assert.equal(root.position.x,-4)
+  people.dispose()
+})
+
+test('batched position reports keep moving through a late packet without overshooting', t=>{
+  const {people,self,peer,guests} = setup(t)
+  const sample=(i:number)=>({...peer,x:i*.43,updated_at:new Date(i*200).toISOString()})
+  people.update(self,[sample(0)],0)
+  const root=guests()[0]!
+  for(let i=0;i<3;i++) {
+    people.update(self,[sample(2*i+1)],0)
+    people.update(self,[sample(2*i+2)],0)
+    for(let frame=0;frame<[62,23,42][i]!;frame++) {
+      const before=root.position.x
+      people.step(.01,false)
+      assert.ok(root.position.x>before && root.position.x<=(2*i+2)*.43,`stalled on batch ${i}, frame ${frame}`)
+    }
+  }
+  for(let i=0;i<70;i++)people.step(.01,false)
+  assert.equal(root.position.x,6*.43)
+  people.dispose()
+})

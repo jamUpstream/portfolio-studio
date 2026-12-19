@@ -137,7 +137,7 @@
 }
 @media (any-pointer:coarse),(max-width:760px) {
   #controls #floor,#travel kbd { display:none }
-  #controls #travel { width:110px; font-size:13px; gap:7px }
+  #controls #travel { width:110px; padding-inline:8px; font-size:13px; gap:7px }
   #controls #help { right:calc(var(--edge) + 120px) }
   #controls:has(#stations) .hint { bottom:calc(var(--edge) + 96px); left:50% }
 }
@@ -162,6 +162,9 @@
   #travel-menu { padding-inline:18px }
   .travel-list button { padding-inline:4px; gap:7px }
   #travel-menu svg { width:80px; top:23px; right:46px }
+}
+@media (max-width:380px) {
+  #controls #rooms { gap:3px }
 }
 @media (max-width:365px) {
   #controls { --edge:8px }

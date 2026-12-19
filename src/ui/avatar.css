@@ -10,7 +10,10 @@
 #customize svg { width:23px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round }
 #controls #customize:hover { background:var(--hair,#e9f0e6) }
 @media (any-pointer:coarse),(max-width:900px) {
-  #controls #customize { right:var(--edge); bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px) }
+  #controls #customize:not([hidden]) {
+    right:max(var(--edge),env(safe-area-inset-right));
+    bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px);
+  }
   #controls:has(#project-card:not([hidden])) #customize { display:none }
 }
 .owner-look {

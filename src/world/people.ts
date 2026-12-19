@@ -3,6 +3,7 @@ import { liveCopy, studioLabel } from '../data/content.ts'
 import type { Player } from '../player/presence.ts'
 import type { Look } from '../player/look.ts'
 import type { createVisitor } from '../player/visitor.ts'
+import { remoteWalk } from '../player/remoteWalk.ts'
 import { contactShadow } from '../player/walk.ts'
 import { element } from '../ui/projectPanel.ts'
 import { disposeModels } from './studio.ts'
@@ -33,7 +34,7 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
     const label = element('span',player.name,player.owner ? 'person-label is-owner' : 'person-label')
     label.hidden = true
     names.append(label)
-    return {root,animate,shadow,label,player,sitting:0,lastX:-1,lastY:-1}
+    return {root,animate,shadow,label,player,walk:remoteWalk(player),sitting:0,lastX:-1,lastY:-1}
   }
   const peers = new Map<string,ReturnType<typeof spawn>>()
   function remove(id:string) {
@@ -73,8 +74,10 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       visible.add(player.id)
       const peer = peers.get(player.id)
       if (peer && JSON.stringify(peer.player.look)===JSON.stringify(player.look) &&
-          peer.player.name===player.name && peer.player.owner===player.owner) peer.player = player
-      else {
+          peer.player.name===player.name && peer.player.owner===player.owner) {
+        if (peer.player!==player) peer.walk.receive(player)
+        peer.player = player
+      } else {
         if (peer) remove(player.id)
         peers.set(player.id,spawn(player))
       }
@@ -91,18 +94,13 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
     for (const peer of peers.values()) {
       const {player,root,label} = peer
       const seat = player.seat
-      const x = seat ? seat*3.75 : player.x, z = seat ? 3.4 : player.z
-      const dx = x-root.position.x, dz = z-root.position.z
-      const distance = Math.hypot(dx,dz)
-      // Fast travel and seat changes must not walk through furniture.
-      const snap = reduced || distance>2.4 || !!seat || !!peer.sitting
-      const blend = snap ? 1 : MathUtils.damp(0,1,14,dt)
-      root.position.set(root.position.x+dx*blend,0,root.position.z+dz*blend)
-      const angle = (seat ? 0 : player.yaw)-root.rotation.y
-      root.rotation.y += Math.atan2(Math.sin(angle),Math.cos(angle))*blend
+      const moved=peer.walk.advance(dt,reduced)
+      const {x,z,yaw}=peer.walk.pose
+      root.position.set(x,0,z)
+      root.rotation.y=yaw
       peer.shadow.visible = !seat
       peer.sitting = Number(!!seat)
-      peer.animate(dt,snap || distance<.01 ? 0 : distance*blend,reduced,0,0,peer.sitting)
+      peer.animate(dt,moved,reduced,0,0,peer.sitting)
 
       point.copy(root.position).setY(1.81+.315*peer.sitting).project(camera)
       const center = Math.round((1+point.x)*w/2)
