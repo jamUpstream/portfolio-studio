@@ -1,5 +1,5 @@
 import { MathUtils, Vector3, type PerspectiveCamera, type Scene } from 'three'
-import { guideCopy } from '../data/content.ts'
+import { chatCopy, guideCopy } from '../data/content.ts'
 import type { Look } from '../player/look.ts'
 import type { createVisitor } from '../player/visitor.ts'
 import { contactShadow } from '../player/walk.ts'
@@ -8,16 +8,21 @@ import { disposeModels } from './studio.ts'
 
 type Pose={x:number,z:number,yaw:number,speed:number}
 
-// The guide is a local illustration of the shared turn. It has no player ID,
-// name button, chat entry, seat or physics body.
+// The guide illustrates a shared turn without occupying a player or seat slot.
 export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLElement,
-  make:(look:Look)=>ReturnType<typeof createVisitor>) {
-  const label=element('span',guideCopy.name)
+  make:(look:Look)=>ReturnType<typeof createVisitor>,dismiss?:()=>void) {
+  const label=element('button',guideCopy.name)
   label.id='studio-guide'
-  const bubble=element('div',guideCopy.greeting)
+  const bubble=element('button')
+  const line=element('span',guideCopy.greeting), by=element('small',guideCopy.automatic)
   bubble.id='guide-welcome'
-  bubble.append(element('small',guideCopy.automatic))
-  bubble.setAttribute('aria-hidden','true')
+  bubble.append(line,by)
+  let speech='', until=0
+  for(const button of [label,bubble]) {
+    button.onclick=dismiss??null
+    button.title=guideCopy.pause
+  }
+  label.setAttribute('aria-keyshortcuts','E')
   label.hidden=bubble.hidden=true
   const announcement=element('div','','visually-hidden')
   announcement.setAttribute('role','status')
@@ -44,8 +49,8 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
       checkIn=0
       return
     }
-    const half=welcome ? 94 : 63
-    const height=welcome ? 94 : 30
+    const half=welcome ? (speech ? 121 : 98) : 78
+    const height=welcome ? (speech ? 142 : 100) : 34
     const bottom=Math.max(62+height,y)
     const center=(shift:number)=>MathUtils.clamp(x+shift,half+6,w-half-6)
     // Anchor to the avatar every frame, but sample nearby HUD boxes sparingly.
@@ -99,9 +104,26 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     if (data.worldZ!==sz) data.worldZ=sz
     if (data.yaw!==sy) data.yaw=sy
     point.copy(root.position)
-    project(welcome,dt)
+    if (speech && performance.now()>=until) say('')
+    project(welcome || !!speech,dt)
   }
 
+  function say(text:string) {
+    speech=text
+    until=performance.now()+6500
+    line.textContent=text || guideCopy.greeting
+    by.textContent=text ? chatCopy.automatic : guideCopy.automatic
+  }
+
+  function state(paused:boolean,near:boolean,roaming:boolean) {
+    if (label.disabled!==paused) {
+      label.disabled=bubble.disabled=paused
+      label.title=bubble.title=paused?'':guideCopy.pause
+    }
+    const mode=roaming?'roam':'follow'
+    if (label.dataset.mode!==mode) label.dataset.mode=mode
+    if (label.dataset.near!==String(near)) label.dataset.near=String(near)
+  }
   function hide() {
     if (!rig) return
     rig.root.removeFromParent()
@@ -111,7 +133,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
     label.hidden=bubble.hidden=true
     announcement.textContent=''
   }
-  return {step,hide,dispose() {
+  return {step,hide,state,say,dispose() {
     hide()
     label.remove()
     bubble.remove()

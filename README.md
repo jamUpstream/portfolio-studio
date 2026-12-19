@@ -46,11 +46,11 @@ Shared visits default to off outside James’s production Studio. Enable only af
 
 In live mode, the interactive view sends a random session token and your outfit, room, position, facing and seat to Supabase. Other visitors see a generated name and the current avatar state. Leaving releases the session. Inactive players disappear after 30 seconds and the server allows a short reconnect window. Up to 24 guests can share the Studio with James. When full or disconnected, visitors can explore solo while the client retries.
 
-Live visitors pick a free arrival point before joining when the roster is available. Same-room avatars slide around one another and choose nearby spots at occupied destinations. Simultaneous joins and delayed network updates can cause brief overlap while positions settle.
+Live visitors pick a free arrival point before joining when the roster is available. Visitors can walk through other avatars. They still choose nearby spots at occupied destinations, and walls and furniture stay solid.
 
 ### Studio chat
 
-Open the speech icon on the right to read the conversation. Its badge counts new messages from other unmuted visitors while chat is closed. It shows up to 99+ and clears when you open chat. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
+Open the speech icon on the right to read the conversation. Its badge counts new messages from other unmuted visitors while chat is closed. It shows up to 99+ and clears when you open chat. While reading older messages, select **Back to latest** to return to the newest one. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
 
 Messages are public to every room for 24 hours, even after the sender leaves. Each message contains the sender’s public player ID, name and owner status along with plain text and server timestamps. The server accepts up to 200 characters and one message every two seconds per active player. It validates the session and stores a private retry receipt to prevent duplicate sends. The latest 40 messages load first.
 
@@ -58,9 +58,9 @@ The chat migration adds the message table to Supabase Realtime and enables pg_cr
 
 ### Offline guide
 
-With live mode enabled and James away, his saved avatar greets each visitor at the Studio 01 entrance. The automatic greeting stays out of chat. The guide follows one visitor across rooms and changes guests every 15 seconds when several are present. Signing in as James retires the guide. Reduced motion keeps the greeting and skips the wave.
+With live mode enabled and James away, his saved avatar greets each visitor at the Studio 01 entrance. The automatic greeting stays out of chat. The guide follows one visitor across rooms and changes guests every 15 seconds when several are present. Click or tap his body, name or speech bubble, or press **E** nearby to stop being followed for this session. He keeps following other interested visitors and wanders between rooms when everyone opts out. Signing in as James retires the guide. Reduced motion keeps the greeting and skips the wave.
 
-The guide uses the existing live session and the `studio_guide` RPC. For a separate Supabase project, install the Studio presence schema first and then the guide turn and reset migrations from the companion CMS. Without the RPC, the guide stays hidden and the rest of the Studio remains usable.
+The guide uses the existing live session and the `studio_guide` RPC. For a separate Supabase project, install the Studio presence schema first and then the guide turn and reset migrations from the companion CMS. Install the chat schema and `20261219060000_studio_guide_preferences.sql` for opt-outs. On James’s deployed Studio, the guide can post an automated tip or joke at most once every five minutes while following visitors. Guide posts use the normal mute control and 24-hour chat expiry. Without the RPC, the guide stays hidden and the rest of the Studio remains usable.
 
 ### Studio lounge and visits
 

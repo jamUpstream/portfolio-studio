@@ -3,8 +3,8 @@
   padding:14px;
   border:0;
   border-radius:24px;
-  color:var(--ink);
-  background:var(--paper);
+  color:var(--ink,#222522);
+  background:var(--paper,#faf9f4);
 }
 #heart-panel[open] {display:flex;align-items:center;gap:8px}
 #heart-panel .dismiss {

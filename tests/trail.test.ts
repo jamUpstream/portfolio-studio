@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
-import { createTrail } from '../src/player/trail.ts'
+import { createTrail, roam } from '../src/player/trail.ts'
 import { destinations, entry } from '../src/player/travel.ts'
 import { createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
 import type { Player } from '../src/player/presence.ts'
@@ -77,4 +77,42 @@ test('long walks and direction changes preserve clearance and bounded speed',()=
       assert.ok(distance(pose,target)<2.3,'too far '+JSON.stringify([t,pose,target]))
     }
   }
+})
+
+test('the roaming guide visits every studio through the doors and clears furniture',()=>{
+  for(const list of [rooms,createRooms([]),createRooms([...projects,...projects])]){
+    const visited=new Set<number>()
+    let last:Position|undefined
+    for(let ms=0;ms<=60000;ms+=50){
+      let current:Position|undefined
+      for(const room of list){
+        const pose=roam(room,ms)
+        if (!pose) continue
+        assert.equal(current,undefined)
+        current=pose
+        visited.add(room.index)
+        safe(room,pose)
+        if(last && distance(last,pose)>.1) {
+          assert.ok(Math.abs(pose.x)>5 && Math.abs(last.x)>5)
+          assert.equal(pose.z,doorZ)
+        }
+      }
+      assert.ok(current)
+      last=current
+    }
+    assert.equal(visited.size,list.length)
+  }
+})
+
+test('dismissal walks to the connecting door when the route is in another room',()=>{
+  const trail=createTrail(), room=rooms[0]!
+  let last:Position={x:0,z:0}
+  for(let i=0;i<260;i++){
+    const pose=trail.wander(room,15000+i*1000/60,1/60,i===0)
+    if(!pose) break
+    safe(room,pose)
+    assert.ok(distance(last,pose)<.05)
+    last=pose
+  }
+  assert.ok(last.x>5 && Math.abs(last.z-doorZ)<.01)
 })

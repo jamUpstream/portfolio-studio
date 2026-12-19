@@ -62,6 +62,30 @@ function waypoint(room:Layout,from:Position,goal:Position,guests:readonly Player
   return best
 }
 
+// One shared clock takes the guide through each connecting door, then back.
+// The two end rooms turn around on the rug, away from the side desks.
+const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5.08,doorZ]] as const
+export function roam(room:Layout,ms:number,exiting=false) {
+  const span=room.count-1
+  const beat=ms/3000
+  const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
+  const index=section>span ? span*2-section : section
+  if (index!==room.index) {
+    if (!exiting) return
+    const side=Math.sign(index-room.index)
+    return {x:side*5.08,z:doorZ,speed:0,yaw:-side*Math.PI/2}
+  }
+  const time=(beat+2.5)%5
+  const reverse=section>span || (section===span && time>2.5) || (section===0 && time<2.5)
+  const t=reverse ? 5-time : time
+  const i=Math.min(4,Math.floor(t))
+  const [x,z]=stops[i]!, [ex,ez]=stops[i+1]!
+  const u=t-i, smooth=u*u*(3-2*u)
+  const dx=ex-x,dz=ez-z
+  return {x:x+smooth*dx,z:z+smooth*dz,speed:2*u*(1-u)*Math.hypot(dx,dz),
+    yaw:reverse ? Math.atan2(dx,dz) : Math.atan2(-dx,-dz)}
+}
+
 export function createTrail() {
   let room:Layout|undefined, turn:Position|undefined, goal:Position|undefined
   let position:Position={x:0,z:0}, yaw=Math.PI, previous:Player|undefined, refresh=0
@@ -96,5 +120,39 @@ export function createTrail() {
     yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-12*dt))
     return {...position,yaw,speed}
   }
-  return {step,reset(){room=undefined}}
+  // Join the shared stroll from the current shoulder or greeting. If the
+  // shared route is already in another room, walk out through the right door.
+  function wander(layout:Layout,ms:number,dt:number,greeting:boolean) {
+    if (greeting) {
+      room=layout
+      position=center
+      yaw=Math.PI
+    }
+    previous=undefined
+    const route=roam(layout,ms)
+    const end=route ?? (room===layout ? roam(layout,ms,true) : undefined)
+    if (!end) {room=undefined;return}
+    if (room!==layout) {
+      room=layout
+      position={x:end.x,z:end.z}
+      yaw=end.yaw
+    }
+    // Approach the door along its clear lane, and detour around furniture
+    // only during the transition from following to wandering.
+    let aim:Position=end
+    if (Math.abs(end.x)>3.8 && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*3.8,z:doorZ}
+    if (Math.abs(aim.x)<=3.8 && !path(layout,position,aim,[])) aim=waypoint(layout,position,aim,[]) ?? center
+    const gap=distance(position,aim)
+    const moved=Math.min(2.6*dt,gap)
+    const dx=aim.x-position.x,dz=aim.z-position.z
+    if (moved) position={x:position.x+dx*moved/gap,z:position.z+dz*moved/gap}
+    if (!route && distance(position,end)<.01) {
+      room=undefined
+      return
+    }
+    const delta=(gap>.1 ? Math.atan2(-dx,-dz) : end.yaw)-yaw
+    yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-11*dt))
+    return {...position,yaw,speed:dt ? moved/dt : 0}
+  }
+  return {step,wander,reset(){room=undefined}}
 }

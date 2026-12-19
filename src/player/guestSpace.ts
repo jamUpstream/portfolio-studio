@@ -1,37 +1,10 @@
 import { doorSide, type Layout } from '../world/layout.ts'
-import { slide, type Position } from './collision.ts'
+import type { Position } from './collision.ts'
 import { nearestStation } from './stations.ts'
 import { nearestDesk } from './triggers.ts'
 
-type Guest=Position & {id:string,room:number}
-const spacing=.8 // Two .39 m bodies plus tolerance for rounded network positions.
+type Guest=Position & {room:number}
 const distance=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)
-
-// The local player can move up to .108 m in one frame. Project only the
-// penetrating part of that move, preserving travel along the contact tangent.
-export function avoidGuests(from:Position,desired:Position,guests:readonly Guest[],id:string,
-  dt:number,room:Layout,obstacles=room.obstacles):Position {
-  let next=desired
-  for(const peer of guests) {
-    if(peer.room!==room.index || peer.id===id) continue
-    const gap=distance(next,peer)
-    if(gap>=spacing) continue
-    const prior=distance(from,peer)
-    // A late packet can place two visitors inside one another. Ease out of
-    // that overlap even at rest. Opposite normals break a tie at equal centers.
-    const limit=Math.min(spacing,prior+1.4*dt)
-    if(gap>=limit) continue
-    const nx=prior>1e-6 ? (from.x-peer.x)/prior : id<peer.id ? -1 : 1
-    const nz=prior>1e-6 ? (from.z-peer.z)/prior : 0
-    const dx=next.x-from.x,dz=next.z-from.z
-    const push=limit-prior-(dx*nx+dz*nz)
-    next=slide(from,dx+nx*push,dz+nz*push,obstacles,room.halfWidth)
-  }
-  // A correction beside a second guest must never squeeze through them.
-  if(next!==desired && guests.some(p=>p.room===room.index && p.id!==id &&
-    distance(next,p)<Math.min(spacing,distance(from,p))-1e-8)) return from
-  return next
-}
 
 // A room switch can target the same door, desk or seat exit as another guest.
 // Prefer a position that still opens the requested station before widening out.

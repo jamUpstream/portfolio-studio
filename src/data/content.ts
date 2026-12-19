@@ -63,9 +63,15 @@ export const visitCopy = {
   label:'Total visits', unavailable:'Unavailable', loading:'Loading…',
 }
 export const guideCopy = {
+  sender:'00000000-0000-4000-8000-000000000001',
+  pause:'Stop following me',
+  paused:'I’ll give you some space!',
+  retry:'Couldn’t stop following. Try again.',
   name:'James’s guide',greeting:'Welcome to the studio!',automatic:'Automatic greeting',
 }
 export const chatCopy = {
+  latest:'Back to latest',
+  automatic:'Automated',
   title:'Studio chat', open:'Chat', close:'Close chat',
   unread:(n:number)=>`Chat, ${n} unread message${n===1?'':'s'}`,
   notice:'Public across all rooms for 24 hours.', empty:'No messages yet. Say hello!',

@@ -53,7 +53,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     hint.hidden = true
     walk.visit(index)
   })
-  const hearts=bindHearts(canvas,studio,records,input.reset)
+  const hearts=bindHearts(canvas,studio,records,input.reset,()=>shared?.pressGuide())
   const info = bindProjects(controls,scene,camera,records.length,input.reset,hearts.control)
   const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash),{
     receive:value=>visits?.receive(value),refresh:()=>visits?.refresh(),

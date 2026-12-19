@@ -8,7 +8,7 @@ import './hearts.css'
 export type HeartControl=(target:string)=>HTMLButtonElement
 
 export function bindHearts(canvas:HTMLCanvasElement,studio:ReturnType<typeof createStudio>,
-  projects:readonly Project[],reset:()=>void) {
+  projects:readonly Project[],reset:()=>void,onGuide:()=>void) {
   const names=new Map(projects.map(p=>[p.id,p.name]))
   names.set('portfolio',copy.portfolio)
   let closed=false
@@ -64,6 +64,9 @@ export function bindHearts(canvas:HTMLCanvasElement,studio:ReturnType<typeof cre
     ray.setFromCamera(new Vector2((e.clientX-box.left)*2/box.width-1,1-(e.clientY-box.top)*2/box.height),studio.camera)
     const hit=ray.intersectObject(studio.scene).find(({object})=>object.visible && object instanceof Mesh &&
       object.material.colorWrite && object.material.opacity>.25)
+    for(let node=hit?.object;node;node=node.parent??undefined) {
+      if(node.name==='Studio guide') return onGuide()
+    }
     const id=hit?.object.parent?.userData.target
     if(!names.has(id)) return
     reset()

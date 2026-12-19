@@ -1,4 +1,4 @@
-import { chatCopy as copy } from '../data/content.ts'
+import { chatCopy as copy, guideCopy } from '../data/content.ts'
 import { createUnread, type Message } from '../player/chat.ts'
 import type { Player } from '../player/presence.ts'
 import { button, element } from './projectPanel.ts'
@@ -52,6 +52,27 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   feed.setAttribute('role','log')
   feed.setAttribute('aria-label',copy.title)
   scroll.append(older,empty,feed)
+  const jump=button('',copy.latest,()=>{
+    scroll.focus({preventScroll:true})
+    toLatest()
+  })
+  jump.id='chat-latest'
+  jump.title=copy.latest
+  jump.setAttribute('aria-controls',feed.id)
+  jump.innerHTML=icon('M12 4v14M5 11l7 7 7-7')
+  jump.append(element('span',copy.latest))
+  jump.hidden=true
+  function atLatest() {
+    return scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<24
+  }
+  function updateJump() {
+    jump.hidden=atLatest()
+  }
+  function toLatest() {
+    jump.hidden=true
+    scroll.scrollTop=scroll.scrollHeight
+  }
+  scroll.onscroll=updateJump
 
   const prompt=element('div','','chat-prompt')
   prompt.hidden=true
@@ -79,7 +100,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   send.setAttribute('aria-label',copy.send)
   send.innerHTML=icon('M12 19V5M5 12l7-7 7 7')
   form.append(input,send)
-  panel.append(header,scroll,prompt,status,form)
+  panel.append(header,scroll,jump,prompt,status,form)
   controls.append(toggle,panel)
 
   let online=false,sending=false,error='',target='',greeting=''
@@ -120,7 +141,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     counter.clear()
     showCount(0)
     refresh()
-    scroll.scrollTop=scroll.scrollHeight
+    toLatest()
     if (prompt.hidden) input.focus({preventScroll:true})
     else greet.focus({preventScroll:true})
   }
@@ -153,7 +174,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
       if (!quick && input.value.trim()===body) input.value=''
       if (quick && greeting===body) prompt.hidden=true
       if (!panel.hidden) {
-        scroll.scrollTop=scroll.scrollHeight
+        toLatest()
         input.focus({preventScroll:true})
       }
     } catch (e) {
@@ -186,7 +207,8 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     time.dateTime=created_at
     const line=element('div','','chat-author')
     line.append(label)
-    if (owner || self) line.append(element('span',self ? copy.you : copy.owner))
+    if (player_id===guideCopy.sender) line.append(element('span',copy.automatic))
+    else if (owner || self) line.append(element('span',self ? copy.you : copy.owner))
     line.append(time)
     const content=element('p',muted ? copy.muted : body)
     content.dir='auto'
@@ -204,7 +226,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   const rows=new Map<string,{node:HTMLElement,muted:boolean,self:boolean}>()
   function render(messages:readonly Message[], muted:ReadonlySet<string>, more:boolean, connected:boolean,selfId:string|undefined,history=false) {
     online=connected
-    const pinned=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<24
+    const pinned=atLatest()
     const previousHeight=scroll.scrollHeight
     const before=scroll.scrollTop
     const latest=messages.at(-1)
@@ -240,8 +262,9 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     }
     refresh()
     if (!panel.hidden) {
-      if (older.disabled) scroll.scrollTop=before+scroll.scrollHeight-previousHeight
-      else if (pinned) scroll.scrollTop=scroll.scrollHeight
+      if (history) scroll.scrollTop=before+scroll.scrollHeight-previousHeight
+      else if (pinned) toLatest()
+      updateJump()
     }
   }
   return {

@@ -4,7 +4,7 @@ import type { createStudio } from './studio.ts'
 import type { createVisitor } from '../player/visitor.ts'
 import type { Look } from '../player/look.ts'
 import { createChat } from '../ui/chat.ts'
-import { chatCopy, liveCopy } from '../data/content.ts'
+import { chatCopy, guideCopy, liveCopy } from '../data/content.ts'
 import { entranceSpot, type Player } from '../player/presence.ts'
 import { nearBench } from '../player/seating.ts'
 import { entry } from '../player/travel.ts'
@@ -31,9 +31,31 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   const people=createPeople(studio.scene,studio.camera,controls,make,player=>{
     chat.greet(player,session?.chat.back(player) ?? false)
   })
-  const guide=createGuide(studio.scene,studio.camera,controls,make)
+  const guide=createGuide(studio.scene,studio.camera,controls,make,pressGuide)
   const trail=createTrail()
-  let greeted=false, welcomeLeft=0
+  let greeted=false, welcomeLeft=0, near=false, saving=false
+  let feedbackUntil=0
+  async function pressGuide() {
+    if (!session?.guide.turn || session.guide.turn.paused || saving || controls.hidden ||
+        document.querySelector('dialog[open]')) return
+    saving=true
+    const saved=await session.guide.pause()
+    saving=false
+    if (disposed) return
+    if (saved && session.guide.turn?.target) welcomeLeft=0
+    feedbackUntil=performance.now()+2900
+    notice.hidden=false
+    notice.textContent=saved ? guideCopy.paused : guideCopy.retry
+  }
+  function keydown(event:KeyboardEvent) {
+    if (!near || event.code!=='KeyE' || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || controls.hidden ||
+        document.querySelector('dialog[open],#stations .approached,#seat-action:not([hidden]),#project-card:not([hidden])') ||
+        (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches('input,textarea,select')))) return
+    event.preventDefault()
+    void pressGuide()
+  }
+  window.addEventListener('keydown',keydown)
   const notice=document.createElement('div')
   notice.id='connection-notice'
   notice.setAttribute('role','status')
@@ -41,7 +63,8 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   controls.append(notice)
   let expiredUntil=0
   function message(reason:'expired'|'full'|'offline'|undefined) {
-    if (!reason && performance.now()<expiredUntil) return
+    if (!reason && performance.now()<Math.max(expiredUntil,feedbackUntil)) return
+    feedbackUntil=0
     if (reason==='expired') expiredUntil=performance.now()+7000
     notice.hidden=!reason
     notice.textContent=reason ? liveCopy[reason] : ''
@@ -65,7 +88,9 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     if (disposed) return
     session=connect(url,key,ticket,{
       visits,hearts,
-      chat:{render:chat.render,bubble:people.bubble,clearBubble:people.clearBubble},
+      chat:{render:chat.render,
+        bubble:(id,body)=>id===guideCopy.sender ? guide.say(body) : people.bubble(id,body),
+        clearBubble:id=>id===guideCopy.sender ? guide.say('') : people.clearBubble(id)},
       pose:()=>({room:room(),x:walk.root.position.x,z:walk.root.position.z,
         yaw:walk.root.rotation.y,seat:walk.seatSide,look}),
       join(others) {
@@ -107,7 +132,16 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   }).catch(()=>message('offline'))
 
   function follow(dt:number,reduced:boolean) {
+    near=false
     const turn=session?.guide.turn
+    if (turn?.target===null && session && local) {
+      const pose=trail.wander(studio.layout!,session.guide.clock(),dt,welcomeLeft>0)
+      welcomeLeft=0
+      if (!pose) return guide.hide()
+      guide.state(turn.paused,false,true)
+      guide.step(turn.look,pose,false,dt,reduced)
+      return
+    }
     const mine=local && turn?.target===local.id
     const target=mine ? local : peers.find(p=>p.id===turn?.target)
     if (!turn || !target || !local) {
@@ -121,7 +155,13 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       if (room()===0) welcomeLeft=3.4
     }
     if (room()!==0) welcomeLeft=0
+    const pos=walk.root.position
+    const proximity=(x:number,z:number)=>{
+      near=!turn.paused && Math.hypot(pos.x-x,pos.z-z)<2.9
+      guide.state(turn.paused,near,false)
+    }
     if (welcomeLeft>0) {
+      proximity(0,0)
       welcomeLeft-=dt
       guide.step(turn.look,{x:0,z:0,yaw:Math.PI,speed:0},true,dt,reduced)
       return
@@ -131,13 +171,14 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       trail.reset()
       return
     }
-    const pos=walk.root.position
     const here={...local,x:pos.x,z:pos.z,yaw:walk.root.rotation.y,seat:walk.seatSide,room:room()}
     const pose=trail.step(studio.layout!,mine ? here : target,mine ? peers : [here,...peers],dt)
+    proximity(pose.x,pose.z)
     guide.step(turn.look,pose,false,dt,reduced)
   }
 
   return {
+    pressGuide,
     change(next:Look) {
       if (!local?.owner) { look=guest=next; walk.dress(next) }
     },
@@ -159,6 +200,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     },
     dispose() {
       disposed=true
+      window.removeEventListener('keydown',keydown)
       walk.setGuests(undefined,[])
       session?.dispose()
       chat.dispose()

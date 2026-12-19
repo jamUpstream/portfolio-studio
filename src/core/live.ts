@@ -33,13 +33,14 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
       event=>hooks.hearts.receive(event.new))
     .subscribe(status=>{if(status==='SUBSCRIBED')hooks.hearts.refresh()})
   const chat=connectChat(base,headers,token,socket,hooks.chat)
-  const guide=guideTurns(async()=>{
-    const res=await fetch(base+'/rest/v1/rpc/studio_guide',{headers,method:'POST',cache:'no-store',
-      body:JSON.stringify({p_token:token}),signal:AbortSignal.timeout(5000)})
+  const guide=guideTurns(async paused=>{
+    const path=paused===undefined?'studio_guide':'studio_guide_pause'
+    const res=await fetch(base+'/rest/v1/rpc/'+path,{headers,method:'POST',cache:'no-store',
+      body:JSON.stringify({p_token:token,p_paused:paused}),signal:AbortSignal.timeout(5000)})
     if (!res.ok) throw Error('Guide unavailable')
     return res.json()
   })
-  let confirmed=false
+  let confirmed=false, offline=false
   let self:Player|undefined
   let lastFrame='', lastSend=0, retryAt=0, lastFetch=0, skew=0
   let busy=false, closed=false, connected=false, fetching=false, initial=true
@@ -48,7 +49,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
 
   function notify() {
     roster.expire(Date.now()+skew)
-    if (!self || !connected) confirmed=false
+    if (!self || !connected || offline) confirmed=false
     const others=self ? roster.list(self.id) : []
     guide.update(confirmed ? self?.id : undefined,others.map(p=>p.id),!!self?.owner || others.some(p=>p.owner))
     hooks.roster(self,others)
@@ -184,12 +185,22 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     } finally {busy=false}
   }
   const tick=window.setInterval(send,100)
+  // Let the active guest prompt one curated line. The database enforces the
+  // shared five-minute limit even when multiple tabs have different clocks.
+  let nextLine=performance.now()+45000
   const reconcile=window.setInterval(()=>{
     if (!self) return
     notify()
+    if (guide.turn?.target===self.id && performance.now()>=nextLine && !document.hidden &&
+        location.origin==='https://jam-ownstudio.vercel.app') {
+      nextLine=performance.now()+300000
+      void fetch(base+'/rest/v1/rpc/studio_guide_say',{headers,method:'POST',
+        body:JSON.stringify({p_token:token}),signal:AbortSignal.timeout(5000)}).catch(()=>{})
+    }
     if (performance.now()-lastFetch>(confirmed?24000:3000)) void snapshot()
   },1000)
   function resume() {
+    offline=false
     confirmed=false
     notify()
     retryAt=lastSend=0
@@ -216,7 +227,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     else leave()
   }
   function show(e:PageTransitionEvent) { if(e.persisted) resume() }
-  function pause(){ confirmed=false; notify() }
+  function pause(){ offline=true; notify() }
   window.addEventListener('offline',pause)
   window.addEventListener('online',resume)
   window.addEventListener('pagehide',hide)

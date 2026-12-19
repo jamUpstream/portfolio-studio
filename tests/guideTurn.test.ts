@@ -61,3 +61,27 @@ test('turn deadline refreshes the shared choice without a roster event',async()=
     assert.equal(calls,2)
   } finally {guide.dispose()}
 })
+
+test('dismissal switches to the next visitor or to server-timed roaming',async()=>{
+  const guide=guideTurns(async paused=>paused
+    ? {...turn,target:'b',paused:true}
+    : {...turn,remaining_ms:null})
+  try {
+    guide.update('a',['b'],false)
+    await flush()
+    assert.ok(await guide.pause())
+    assert.equal(guide.turn?.target,'b')
+    assert.equal(guide.turn?.paused,true)
+  } finally {guide.dispose()}
+  const solo=guideTurns(async paused=>paused
+    ? {...turn,target:null,remaining_ms:null,paused:true,roaming:true,roam_ms:50000}
+    : turn)
+  try {
+    solo.update('a',[],false)
+    await flush()
+    assert.ok(await solo.pause())
+    assert.equal(solo.turn?.target,null)
+    assert.ok(Math.abs(solo.clock()-50000)<200)
+    assert.equal(await solo.pause(),false)
+  } finally {solo.dispose()}
+})

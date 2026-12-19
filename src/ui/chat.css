@@ -89,6 +89,18 @@
 }
 #chat-panel .chat-scroll:focus-visible { outline:2px solid var(--sage,#3c6746); outline-offset:-3px }
 #controls #chat-panel #chat-older { margin:4px auto; color:var(--sage,#3c6746); padding-inline:12px }
+#controls #chat-panel #chat-latest:not([hidden]) {
+  display:flex;
+  align-self:center;
+  flex:none;
+  justify-content:center;
+  gap:6px;
+  padding-inline:14px;
+  color:var(--sage,#315f40);
+  background:var(--active,#dfebdd);
+}
+#controls #chat-panel #chat-latest:hover { background:var(--soft,#e9eee5) }
+#chat-latest svg { width:16px; stroke-width:2 }
 #chat-panel .chat-empty {
   display:grid;
   place-items:center;
@@ -195,6 +207,10 @@
   #chat-close { top:1px; right:2px }
   #chat-panel h2 { font-size:15px }
   #chat-panel form { margin:3px 8px 6px }
+  /* Save the remaining log height in landscape. */
+  #chat-panel #chat-latest { position:absolute; left:8px; bottom:9px }
+  #chat-latest span { display:none }
+  #chat-latest:not([hidden]) ~ form { margin-left:60px }
 }
 #chat-panel.keyboard:not([hidden]) {
   bottom:var(--keyboard-bottom);

@@ -1,7 +1,7 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { createBall } from '../world/ball.ts'
 import { nearBench, standSpot, type Bench } from './seating.ts'
-import { avoidGuests, guestLanding } from './guestSpace.ts'
+import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
@@ -109,9 +109,8 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   const walls = windowReveals(halfWidth)
   let obstacles = [...walls, ...(studio.layout?.obstacles ?? [])]
   let follow = createFollowCamera(camera, root.position, halfWidth)
-  let localId='', guests:readonly Player[]=[]
+  let guests:readonly Player[]=[]
   function setGuests(self:Player|undefined,others:readonly Player[]) {
-    localId=self?.id ?? ''
     guests=self ? others : []
   }
 
@@ -213,8 +212,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       return
     }
     follow.turn(turn, tilt, dt, reduced)
-    const desired = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
-    const next = room && guests.length ? avoidGuests(root.position,desired,guests,localId,dt,room,obstacles) : desired
+    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth)
     const dx = next.x - root.position.x, dz = next.z - root.position.z
     const distance = Math.hypot(dx,dz)
     if (distance > 1e-8 && (right || forward)) {

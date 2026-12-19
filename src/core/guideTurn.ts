@@ -1,43 +1,66 @@
 import { readLook, type Look } from '../player/look.ts'
 
-type Turn={target:string,look:Look}
+type Turn={target:string|null,look:Look,paused:boolean}
 
-// The server picks once for everyone. Movement packets don't start new turns.
-export function guideTurns(request:()=>Promise<unknown>) {
+// Only roster changes and personal dismissals invalidate outstanding reads.
+export function guideTurns(request:(paused?:boolean)=>Promise<unknown>) {
   let turn:Turn|undefined, timer:ReturnType<typeof setTimeout>|undefined
-  let key='', revision=0
+  let key='', revision=0, offset=0, pending=false
+  let refresh:((pause?:boolean)=>Promise<boolean>)|undefined
+
   function update(self:string|undefined, peers:string[], owner:boolean) {
     const next=self ? [self,owner,...peers.sort()].join(':') : ''
     if (next===key) return
     key=next
-    const version=++revision
+    revision++
     clearTimeout(timer)
+    refresh=undefined
     const present=(id:string)=>id===self || peers.includes(id)
-    if (!self || owner || (turn && !present(turn.target))) turn=undefined
+    if (!self || owner || (turn?.target && !present(turn.target))) turn=undefined
     if (!self) return
 
-    async function refresh() {
+    refresh=async pause=>{
+      const version=++revision
+      clearTimeout(timer)
       const start=performance.now()
       try {
-        const result=await request() as {target:unknown,remaining_ms:unknown,look:unknown}
-        if (version!==revision || owner) return
-        const {target,remaining_ms:ms}=result
+        const result=await request(pause) as Record<string,unknown>
+        if (version!==revision || owner) return false
+        const {target,remaining_ms:ms,roam_ms:stamp}=result
+        const paused=result.paused===true
         const look=readLook(result.look)
-        if (!look || typeof target!=='string' || !present(target) ||
-            (ms!==null && (typeof ms!=='number' || !Number.isFinite(ms) || ms<0 || ms>15000))) {
+        if (target!==null && typeof target!=='string') throw Error('Invalid guide target')
+        if (!look || (target===null ? result.roaming!==true || !Number.isSafeInteger(stamp)
+          : !present(target) || (target===self && paused)) ||
+          (ms!==null && (typeof ms!=='number' || !Number.isFinite(ms) || ms<0 || ms>15000))) {
           throw Error('Invalid guide turn')
         }
-        turn={target,look}
-        // Account for time spent in transit. Recheck solo looks occasionally.
-        const delay=ms===null ? 30000 : Math.max(50,ms-(performance.now()-start)/2+20)
-        timer=setTimeout(refresh,delay)
+        const transit=(performance.now()-start)/2
+        if (typeof stamp==='number') offset=stamp-start-transit
+        turn={target,look,paused}
+        // Other guests can dismiss the guide mid-turn without leaving the room.
+        const delay=ms===null ? 30000 : Math.max(50,ms-transit+20)
+        timer=setTimeout(()=>refresh?.(),peers.length ? Math.min(delay,3000) : delay)
+        return paused
       } catch {
-        if (version!==revision) return
-        turn=undefined
-        if (!owner) timer=setTimeout(refresh,3500)
+        if (version!==revision) return false
+        if (!pause) turn=undefined
+        if (!owner) timer=setTimeout(()=>refresh?.(),3500)
+        return false
       }
     }
     void refresh()
   }
-  return {update,get turn(){return turn},dispose(){revision++;clearTimeout(timer);turn=undefined}}
+  async function pause() {
+    if (pending || !refresh || !turn || turn.paused) return false
+    pending=true
+    try {
+      const saved=await refresh(true)
+      // A visitor may have joined while the write was in flight.
+      if (!saved && refresh) return await refresh()
+      return saved
+    } finally {pending=false}
+  }
+  return {update,pause,clock:()=>performance.now()+offset,get turn(){return turn},
+    dispose(){revision++;clearTimeout(timer);turn=refresh=undefined}}
 }
