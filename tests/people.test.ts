@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, PerspectiveCamera, Scene } from 'three'
+import { Box3, Mesh, PerspectiveCamera, Scene } from 'three'
 import { defaultLook, type Look } from '../src/player/look.ts'
 import type { Player } from '../src/player/presence.ts'
 import { createVisitor } from '../src/player/visitor.ts'
+import { cafeId } from '../src/data/content.ts'
 import { createPeople } from '../src/world/people.ts'
 
 class Element {
@@ -271,5 +272,23 @@ test('batched position reports keep moving through a late packet without oversho
   }
   for(let i=0;i<70;i++)people.step(.01,false)
   assert.equal(root.position.x,6*.43)
+  people.dispose()
+})
+
+test('remote guests settle on the low rooftop chair and rise without a lingering offset',t=>{
+  const {people,self,peer,guests}=setup(t)
+  const local={...self,room:cafeId}
+  const seated={...peer,room:cafeId,seat:1,x:1.6,z:3.4}
+  people.update(local,[seated],cafeId)
+  people.step(.016,true)
+  const guest=guests()[0]!
+  guest.updateMatrixWorld()
+  const thigh=new Box3().setFromObject(guest.getObjectByName('Left leg')!,true)
+  assert.ok(Math.abs(thigh.min.y-.4)<.02,'seated thigh height '+thigh.min.y)
+  const head=guest.getObjectByName('Head')!
+  assert.ok(Math.abs(head.position.y-.987)<.001)
+  people.update(local,[{...seated,seat:0,z:2.3}],cafeId)
+  people.step(.016,true)
+  assert.equal(head.position.y,.92)
   people.dispose()
 })

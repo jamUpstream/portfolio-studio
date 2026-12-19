@@ -3,6 +3,7 @@ import { liveCopy, studioLabel } from '../data/content.ts'
 import type { Player } from '../player/presence.ts'
 import type { Look } from '../player/look.ts'
 import type { createVisitor } from '../player/visitor.ts'
+import { seatHeight } from '../player/seating.ts'
 import { remoteWalk } from '../player/remoteWalk.ts'
 import { contactShadow } from '../player/walk.ts'
 import { element } from '../ui/projectPanel.ts'
@@ -68,7 +69,7 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
     }
     label.hidden = true
     names.append(label)
-    return {root,animate,shadow,label,player,walk:remoteWalk(player),sitting:0,lastX:-1,lastY:-1}
+    return {root,animate,shadow,label,player,head:root.getObjectByName('Head')!,walk:remoteWalk(player),lastX:-1,lastY:-1}
   }
   const peers = new Map<string,ReturnType<typeof spawn>>()
   function remove(id:string) {
@@ -190,10 +191,9 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       root.position.set(x,0,z)
       root.rotation.y=yaw
       peer.shadow.visible = !seat
-      peer.sitting = Number(!!seat)
-      peer.animate(dt,moved,reduced,0,0,peer.sitting,player.dance)
+      peer.animate(dt,moved,reduced,0,0,Number(!!seat),player.dance,seatHeight(player.room))
 
-      project(player.id,root,1.81+.315*peer.sitting,peer)
+      project(player.id,root,peer.head.position.y+.89,peer)
     }
   }
   return {update,step,bubble,clearBubble,dispose() {

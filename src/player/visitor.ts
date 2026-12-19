@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three'
 import { colors, skinTones, hairColors, type Look } from './look.ts'
 import { garments, tone } from './garments.ts'
+import { benchHeight } from './seating.ts'
 import { createDance } from './dance.ts'
 
 const leather = 0x734931, suede = 0xd6a16c
@@ -107,7 +108,7 @@ export function createVisitor(look?: Look) {
 
   const perform = createDance(coat,head,joints)
   let phase = 0, time = 0, blend = 0
-  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0, sitting = 0, dance = 0) {
+  function animate(deltaSeconds: number, distanceMoved: number, reducedMotion: boolean, height = 0, dip = 0, sitting = 0, dance = 0, cushion = benchHeight) {
     if (perform(sitting || height || dip ? 0 : dance,deltaSeconds,reducedMotion)) {
       phase = blend = 0
       return
@@ -124,7 +125,8 @@ export function createVisitor(look?: Look) {
     const rise = reducedMotion ? 0 : .006 * breathe + .014 * Math.cos(2*tau*phase) * blend - dip
     // A small hop clears the cushion before the hips settle onto it.
     const hop = .56*sitting*(1-sitting)
-    const body = height + rise + .315*sitting + hop
+    const seatLift = hop + (cushion - benchHeight)*sitting
+    const body = height + rise + .315*sitting + seatLift
     coat.position.y = .46 + body
     coat.rotation.y = reducedMotion ? 0 : -.07 * swing * blend
     head.position.y = .92 + body
@@ -137,9 +139,9 @@ export function createVisitor(look?: Look) {
       shin.visible = sitting > 0
       shoe.rotation.x = sitting ? -.17*sitting : 0
       if (sitting) {
-        // The hips settle on the .648 m cushion. Swing the thighs forward
+        // Shift the thighs with the torso as the hips settle on the cushion
         // and keep the lower legs and shoes hanging beyond the front rail.
-        leg.position.y = .485 + .274*sitting + hop
+        leg.position.y = .485 + .274*sitting + seatLift
         leg.rotation.x = 1.55*sitting
         leg.scale.y = 1
         shin.position.y = leg.position.y - .35*Math.cos(leg.rotation.x)

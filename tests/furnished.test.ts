@@ -1,7 +1,7 @@
 import test, {type TestContext} from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Mesh, Raycaster, Vector3 } from 'three'
-import { projects, studioLabel } from '../src/data/content.ts'
+import { cafeId, projects, studioLabel } from '../src/data/content.ts'
 import { connectingRoom, createRooms, doorZ } from '../src/world/layout.ts'
 import { createStudio, frameStudio } from '../src/world/studio.ts'
 import { createWalk } from '../src/player/walk.ts'
@@ -283,4 +283,26 @@ test('the approach keeps its bench visible and an interrupted sit returns withou
   walk.step(.05,0,0,0,0,false)
   walk.step(.05,1,0,0,0,false)
   assert.ok(Math.abs(walk.root.position.x-start)<.01)
+})
+
+test('both animated and instant sit land on the café upholstery and stand back on the floor',t=>{
+  const {studio,walk}=setup(t,5)
+  walk.visit(cafeId)
+  for(const chair of studio.layout!.benches){
+    const reduced=chair.x<0
+    const settle=()=>{
+      for(let i=0;i<(reduced?1:24);i++)walk.step(.05,0,0,0,0,reduced)
+      walk.root.updateMatrixWorld(true)
+    }
+    const part=(name:string)=>new Box3().setFromObject(walk.root.getObjectByName(name)!,true)
+    walk.root.position.set(chair.x,0,chair.approach.z)
+    walk.toggleSeat()
+    settle()
+    assert.equal(walk.seatAction,'stand')
+    assert.ok(Math.abs(part('Left leg').min.y-.4)<.02)
+    assert.ok(part('Left shoe').min.y>0)
+    walk.toggleSeat()
+    settle()
+    assert.ok(Math.abs(part('Left shoe').min.y)<.001)
+  }
 })

@@ -1,7 +1,7 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import { workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
-import { nearBench, standSpot, type Bench } from './seating.ts'
+import { nearBench, seatHeight, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
@@ -111,7 +111,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       }
     }
     shadow.visible = sitting < .5
-    animate(dt, distance, reduced, height, dip, sitting, move)
+    animate(dt, distance, reduced, height, dip, sitting, move, seatHeight(studio.layout?.index))
   }
   scene.add(root)
   let obstacles = [...windowReveals(halfWidth), ...(studio.layout?.obstacles ?? [])]
