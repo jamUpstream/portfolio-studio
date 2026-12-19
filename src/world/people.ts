@@ -127,12 +127,15 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
 
   const point = new Vector3()
   let localRoot:Object3D|undefined
-  function step(dt:number,reduced:boolean) {
+  function step(dt:number,reduced:boolean,welcoming=false) {
     if (!arrival.hidden && (cueTime-=dt)<=0) arrival.hidden = true
     if (!peers.size && !speech.size) return
     const {clientWidth:w,clientHeight:h} = document.documentElement
     const occupied:{x:number,top:number,bottom:number,width:number}[]=[]
 
+    // Keep the greeter’s face visible behind the first row of visitors.
+    if (welcoming) point.set(0,1.36,0).project(camera)
+    const faceX=(1+point.x)*w/2,faceY=(1-point.y)*h/2
     // A name and its speech share an anchor. Stack neighbors above the
     // whole group so their name buttons remain reachable on small screens.
     function project(id:string,root:Object3D,height:number,peer?:ReturnType<typeof spawn>) {
@@ -141,7 +144,11 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       let bottom = Math.round((1-point.y)*h/2)
       let message = speech.get(id)
       const width = Math.max(peer ? 136 : 0, message ? message.width+6 : 0)
-      const left = MathUtils.clamp(center,width/2+8,w-width/2-8)
+      let left = MathUtils.clamp(center,width/2+8,w-width/2-8)
+      if (welcoming && Math.abs(left-faceX)<width/2+34 && bottom>faceY-29 && bottom<faceY+77) {
+        const side=faceX+(left<faceX ? -1 : 1)*(width/2+35)
+        left=MathUtils.clamp(side,width/2+8,w-width/2-8)
+      }
       const labelHeight = peer ? 44 : 0
       const heightNeeded = labelHeight+(message ? message.height+10 : 0)
       const outside = !root.visible || point.z<0 || point.z>1 || center<0 || center>w || bottom>h-52

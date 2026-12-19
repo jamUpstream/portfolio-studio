@@ -9,6 +9,9 @@ import { nearBench } from '../player/seating.ts'
 import { entry } from '../player/travel.ts'
 import { createPeople } from './people.ts'
 import '../ui/people.css'
+import { createGuide } from './guide.ts'
+import { createTrail } from '../player/trail.ts'
+import '../ui/guide.css'
 
 export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
   controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket?:string) {
@@ -27,6 +30,9 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   const people=createPeople(studio.scene,studio.camera,controls,make,player=>{
     chat.greet(player,session?.chat.back(player) ?? false)
   })
+  const guide=createGuide(studio.scene,studio.camera,controls,make)
+  const trail=createTrail()
+  let greeted=false, welcomeLeft=0
   const notice=document.createElement('div')
   notice.id='connection-notice'
   notice.setAttribute('role','status')
@@ -77,6 +83,11 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
           walk.dress(look)
           showWardrobe(true)
         }
+        if (self?.owner || others.some(p=>p.owner)) {
+          greeted=true
+          welcomeLeft=0
+          guide.hide()
+        }
         local=self
         peers=others
         people.update(self,others,shownRoom=room())
@@ -89,6 +100,37 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       notice:message,
     })
   }).catch(()=>message('offline'))
+
+  function follow(dt:number,reduced:boolean) {
+    const turn=session?.guide.turn
+    const mine=local && turn?.target===local.id
+    const target=mine ? local : peers.find(p=>p.id===turn?.target)
+    if (!turn || !target || !local) {
+      guide.hide()
+      trail.reset()
+      if (greeted) welcomeLeft=0
+      return
+    }
+    if (!greeted) {
+      greeted=true
+      if (room()===0) welcomeLeft=3.4
+    }
+    if (room()!==0) welcomeLeft=0
+    if (welcomeLeft>0) {
+      welcomeLeft-=dt
+      guide.step(turn.look,{x:0,z:0,yaw:Math.PI,speed:0},true,dt,reduced)
+      return
+    }
+    if (!mine && target.room!==room()) {
+      guide.hide()
+      trail.reset()
+      return
+    }
+    const pos=walk.root.position
+    const here={...local,x:pos.x,z:pos.z,yaw:walk.root.rotation.y,seat:walk.seatSide,room:room()}
+    const pose=trail.step(studio.layout!,mine ? here : target,mine ? peers : [here,...peers],dt)
+    guide.step(turn.look,pose,false,dt,reduced)
+  }
 
   return {
     change(next:Look) {
@@ -107,13 +149,15 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     step(dt:number,reduced:boolean,moving:boolean) {
       if (moving || room()!==shownRoom) session?.cancel()
       if (room()!==shownRoom) people.update(local,peers,shownRoom=room())
-      people.step(dt,reduced)
+      follow(dt,reduced)
+      people.step(dt,reduced,welcomeLeft>0)
     },
     dispose() {
       disposed=true
       session?.dispose()
       chat.dispose()
       people.dispose()
+      guide.dispose()
       notice.remove()
     },
   }

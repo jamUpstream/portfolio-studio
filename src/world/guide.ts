@@ -1,0 +1,120 @@
+import { MathUtils, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { guideCopy } from '../data/content.ts'
+import type { Look } from '../player/look.ts'
+import type { createVisitor } from '../player/visitor.ts'
+import { contactShadow } from '../player/walk.ts'
+import { element } from '../ui/projectPanel.ts'
+import { disposeModels } from './studio.ts'
+
+type Pose={x:number,z:number,yaw:number,speed:number}
+
+// The guide is a local illustration of the shared turn. It has no player ID,
+// name button, chat entry, seat or physics body.
+export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLElement,
+  make:(look:Look)=>ReturnType<typeof createVisitor>) {
+  const label=element('span',guideCopy.name)
+  label.id='studio-guide'
+  const bubble=element('div',guideCopy.greeting)
+  bubble.id='guide-welcome'
+  bubble.append(element('small',guideCopy.automatic))
+  bubble.setAttribute('aria-hidden','true')
+  label.hidden=bubble.hidden=true
+  const announcement=element('div','','visually-hidden')
+  announcement.setAttribute('role','status')
+  controls.append(label,bubble,announcement)
+
+  function dress(look:Look) {
+    const {root,animate}=make(look)
+    root.name='Studio guide'
+    root.add(contactShadow())
+    scene.add(root)
+    return {root,animate,look,arm:root.getObjectByName('Right arm')}
+  }
+  let rig:ReturnType<typeof dress>|undefined
+  const point=new Vector3()
+  let elapsed=0,checkIn=0,offset=0
+  let lastX=NaN,lastY=NaN
+  function project(welcome:boolean,dt:number) {
+    const {clientWidth:w,clientHeight:h}=document.documentElement
+    point.setY(1.81).project(camera)
+    const x=Math.round((1+point.x)*w/2)
+    const y=Math.round((1-point.y)*h/2)
+    if (point.z<0 || point.z>1 || x<0 || x>w || y<62 || y>h-55) {
+      if (!label.hidden) label.hidden=bubble.hidden=true
+      checkIn=0
+      return
+    }
+    const half=welcome ? 94 : 63
+    const height=welcome ? 94 : 30
+    const bottom=Math.max(62+height,y)
+    const center=(shift:number)=>MathUtils.clamp(x+shift,half+6,w-half-6)
+    // Anchor to the avatar every frame, but sample nearby HUD boxes sparingly.
+    // A guest name or a project button takes priority over the guide.
+    checkIn-=dt
+    if (checkIn<=0 || welcome===bubble.hidden) {
+      checkIn=.12
+      const hud=controls.querySelectorAll('#people > :not([hidden]),.desk-label:not([hidden]),#stations button:enabled,#live-status:not([hidden]),#rooms')
+      const boxes=Array.from(hud,node=>node.getBoundingClientRect()).filter(r=>
+        r.width && r.bottom>bottom-height-3 && r.top<bottom+3)
+      offset=[0,-half-50,half+50].find(shift=>
+        boxes.every(r=>r.right<center(shift)-half || r.left>center(shift)+half)) ?? 0
+    }
+    const left=center(offset)
+    if (!label.hidden && bubble.hidden!==welcome && left===lastX && bottom===lastY) return
+    lastX=left
+    lastY=bottom
+    if (label.hidden) label.hidden=false
+    if (bubble.hidden===welcome) bubble.hidden=!welcome
+    label.style.transform='translate('+left+'px,'+bottom+'px) translate(-50%,-100%)'
+    if (welcome) bubble.style.transform='translate('+left+'px,'+(bottom-39)+'px) translate(-50%,-100%)'
+  }
+
+  function step(look:Look,pose:Pose,welcome:boolean,dt:number,reduced:boolean) {
+    if (!rig || (rig.look!==look && JSON.stringify(look)!==JSON.stringify(rig.look))) {
+      if (rig) {
+        rig.root.removeFromParent()
+        disposeModels(rig.root)
+      }
+      rig=dress(look)
+    }
+    rig.look=look
+    const {root,animate,arm}=rig
+    const {x,z,yaw,speed}=pose
+    root.position.set(x,0,z)
+    root.rotation.y=yaw
+    animate(dt,speed*dt,reduced)
+    if (welcome && !elapsed) announcement.textContent=guideCopy.name+'. '+guideCopy.automatic+'. '+guideCopy.greeting
+    if (!welcome && elapsed) announcement.textContent=''
+    elapsed=welcome ? elapsed+dt : 0
+    // Both rigs pivot their arms at the shoulder. Lift, wave twice and
+    // ease back into the ordinary walking pose produced by animate().
+    if (arm && welcome && !reduced && elapsed<2.2) {
+      const lift=MathUtils.smoothstep(elapsed,0,.48)*(1-MathUtils.smoothstep(elapsed,1.72,2.2))
+      arm.rotation.z+=lift*(2.3+.28*Math.sin((elapsed-.48)*10))
+      arm.rotation.x-=lift*.38
+    }
+    const data=label.dataset
+    const sx=x.toFixed(2),sz=z.toFixed(2),sy=yaw.toFixed(2)
+    if (data.worldX!==sx) data.worldX=sx
+    if (data.worldZ!==sz) data.worldZ=sz
+    if (data.yaw!==sy) data.yaw=sy
+    point.copy(root.position)
+    project(welcome,dt)
+  }
+
+  function hide() {
+    if (!rig) return
+    rig.root.removeFromParent()
+    disposeModels(rig.root)
+    rig=undefined
+    elapsed=checkIn=0
+    label.hidden=bubble.hidden=true
+    announcement.textContent=''
+  }
+  return {step,hide,dispose() {
+    hide()
+    label.remove()
+    bubble.remove()
+    announcement.remove()
+  }}
+}

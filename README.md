@@ -50,6 +50,13 @@ In live mode, the interactive view sends a random session token and your outfit,
 
 Open the speech icon on the right to read the conversation. Its badge counts new messages from other unmuted visitors while chat is closed. It shows up to 99+ and clears when you open chat. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
 
+### Offline guide
+
+With live mode enabled and James away, his saved avatar greets each visitor at the Studio 01 entrance. The automatic greeting stays out of chat. The guide follows one visitor across rooms and changes guests every 15 seconds when several are present. Signing in as James retires the guide. Reduced motion keeps the greeting and skips the wave.
+
+The guide uses the existing live session and the `studio_guide` RPC. For a separate Supabase project, install the Studio presence schema first and then the guide turn and reset migrations from the companion CMS. Without the RPC, the guide stays hidden and the rest of the Studio remains usable.
+
+
 Messages are public to every room for 24 hours, even after the sender leaves. Each message contains the sender’s public player ID, name and owner status along with plain text and server timestamps. The server accepts up to 200 characters and one message every two seconds per active player. It validates the session and stores a private retry receipt to prevent duplicate sends. The latest 40 messages load first.
 
 The chat migration adds the message table to Supabase Realtime and enables pg_cron. Row-level security excludes expired posts immediately. The `studio-chat-expiry` job runs every minute and removes expired rows and their retry receipts. If hosting your own copy, verify the job is active and that anonymous clients have read-only table access. The public build uses procedural art and supports solo play without Supabase.

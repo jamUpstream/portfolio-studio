@@ -1,6 +1,7 @@
 import { RealtimeClient } from '@supabase/realtime-js'
 import { movement, readPlayer, type Player, type Pose } from '../player/presence.ts'
 import { connectChat, type ChatHooks } from './chat.ts'
+import { guideTurns } from './guideTurn.ts'
 import { createRoster } from '../player/roster.ts'
 
 type Hooks = {
@@ -20,6 +21,13 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   const roster = createRoster()
   const socket = new RealtimeClient(base.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:key}})
   const chat=connectChat(base,headers,token,socket,hooks.chat)
+  const guide=guideTurns(async()=>{
+    const res=await fetch(base+'/rest/v1/rpc/studio_guide',{headers,method:'POST',cache:'no-store',
+      body:JSON.stringify({p_token:token}),signal:AbortSignal.timeout(5000)})
+    if (!res.ok) throw Error('Guide unavailable')
+    return res.json()
+  })
+  let confirmed=false
   let self:Player|undefined
   let lastFrame='', lastSend=0, retryAt=0, lastFetch=0, skew=0
   let busy=false, closed=false, connected=false, fetching=false, initial=true
@@ -28,11 +36,15 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
 
   function notify() {
     roster.expire(Date.now()+skew)
-    hooks.roster(self,self ? roster.list(self.id) : [])
+    if (!self || !connected) confirmed=false
+    const others=self ? roster.list(self.id) : []
+    guide.update(confirmed ? self?.id : undefined,others.map(p=>p.id),!!self?.owner || others.some(p=>p.owner))
+    hooks.roster(self,others)
     chat.identity(self)
   }
   async function snapshot() {
     if (closed || fetching || !self) return
+    const identity=self.id
     const before=revision
     const start=performance.now()
     fetching=true
@@ -41,7 +53,8 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
       const response=await fetch(base+'/rest/v1/studio_players?select=*',{headers,cache:'no-store',signal:AbortSignal.timeout(5000)})
       if (!response.ok) return
       const rows:unknown[]=await response.json()
-      if (!Array.isArray(rows) || closed || !self) return
+      if (!Array.isArray(rows) || closed || self?.id!==identity) return
+      confirmed=connected
       // Keep events received while this read was in flight. The next read repairs missed deletes.
       if (before===revision) {
         const ids=new Set(rows.map(p=>(p as Player)?.id))
@@ -77,6 +90,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     .subscribe(status=>{
       connected=status==='SUBSCRIBED'
       if (connected) void snapshot()
+      else notify()
     })
 
   function leave() {
@@ -142,9 +156,11 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   const reconcile=window.setInterval(()=>{
     if (!self) return
     notify()
-    if (performance.now()-lastFetch>(connected?24000:3000)) void snapshot()
+    if (performance.now()-lastFetch>(confirmed?24000:3000)) void snapshot()
   },1000)
   function resume() {
+    confirmed=false
+    notify()
     retryAt=lastSend=0
     lastFrame=''
     void send()
@@ -155,10 +171,12 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     closed=true
     clearInterval(tick)
     clearInterval(reconcile)
+    window.removeEventListener('offline',pause)
     window.removeEventListener('online',resume)
     window.removeEventListener('pagehide',hide)
     window.removeEventListener('pageshow',show)
     leave()
+    guide.dispose()
     chat.dispose()
     void socket.disconnect()
   }
@@ -167,11 +185,13 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     else leave()
   }
   function show(e:PageTransitionEvent) { if(e.persisted) resume() }
+  function pause(){ confirmed=false; notify() }
+  window.addEventListener('offline',pause)
   window.addEventListener('online',resume)
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',show)
   void send()
-  return {dispose,chat,
+  return {dispose,chat,guide,
     request(side:number,room:number) {
       if (!self) return false
       claim={side,room}
