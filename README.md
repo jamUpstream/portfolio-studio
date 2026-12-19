@@ -20,7 +20,17 @@ These scenes come from the procedural edition in this repository. Open any scree
 | **Customize your avatar** | **Dance in the Party Room** |
 | [![Avatar appearance options and preview](docs/screenshots/02-avatar.jpg)](docs/screenshots/02-avatar.jpg) | [![A visitor dancing by the turntables](docs/screenshots/06-party.jpg)](docs/screenshots/06-party.jpg) |
 
-[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all six screenshots](docs/screenshots)
+[See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all seven screenshots](docs/screenshots)
+
+## Play on Half Court
+
+Choose **Half Court** in Stations or walk through the left door of the Party Room. The right door takes you back.
+
+Stand on one of three shooting circles. Press **E** or tap **Aim**, then press **E** again or tap **Shoot** when the marker reaches the green band in the middle. Move to cancel. A miss resets your streak. Your best streak stays on this device.
+
+In a live session you can see other visitors on the court. Each player practices with their own ball and score.
+
+![A shot in the procedural basketball room](docs/screenshots/07-court.jpg)
 
 ## Run locally
 
@@ -128,7 +138,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds and repeated hearts through `20261219120000_studio_heart_clicks.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts and Half Court through `20261219130000_studio_court.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

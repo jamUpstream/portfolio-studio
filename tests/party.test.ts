@@ -20,7 +20,7 @@ test('two-way party door is independent of numbered project rooms',()=>{
     assert.equal(connectingRoom(party,1),0)
     assert.equal(doorSide({x:5.15,z:doorZ},party),0)
     assert.equal(doorSide({x:8.14,z:doorZ},party),1)
-    assert.equal(doorSide({x:-8.14,z:doorZ},party),0)
+    assert.equal(doorSide({x:-8.14,z:doorZ},party),-1)
   }
 })
 

@@ -1,0 +1,89 @@
+.court-score,.court-note {
+  position:fixed;
+  z-index:1;
+  pointer-events:none;
+  background:#202823f5;
+  box-shadow:var(--shadow);
+  color:#fffaf0;
+  font:600 14px/1.25 Schibsted,sans-serif;
+  border:1px solid #ffffff2b;
+}
+.court-score:not([hidden]) {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:8px 15px;
+  left:max(var(--edge),env(safe-area-inset-left));
+  top:calc(max(var(--edge),env(safe-area-inset-top)) + 70px);
+  border-radius:14px;
+  font-size:12px;
+}
+.court-score strong {
+  font-size:18px;
+  color:#ffc28b;
+  font-variant-numeric:tabular-nums;
+}
+.court-score strong:first-of-type {
+  padding-right:13px;
+  margin-right:3px;
+  border-right:1px solid #ffffff40;
+}
+.court-note {
+  left:50%;
+  transform:translateX(-50%);
+  bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 56px);
+  text-align:center;
+  white-space:nowrap;
+  padding:10px 16px;
+  border-radius:16px;
+}
+.shot-meter {
+  position:relative;
+  width:clamp(158px,24vw,250px);
+  height:11px;
+  background:linear-gradient(to right,#aa7150 38%,#a6ecaa 38% 62%,#aa7150 62%);
+  border-radius:8px;
+  margin:10px auto 5px;
+}
+.shot-meter i {
+  position:absolute;
+  width:4px;
+  height:21px;
+  top:-5px;
+  transform:translateX(-50%);
+  border-radius:4px;
+  background:white;
+  outline:2px solid #18251b;
+}
+@media(max-width:615px) {
+  .court-note {bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 114px);font-size:12px}
+  .court-score:not([hidden]) {top:calc(max(var(--edge),env(safe-area-inset-top)) + 103px);padding:6px 11px;gap:6px}
+  .court-score strong {font-size:15px}
+}
+@media(max-height:500px) {
+  .court-note {font-size:12px;padding:7px 12px}
+  .court-score:not([hidden]) {padding:5px 10px}
+}
+
+/* Keep the meter clear of the touch controls and of the shot arc. */
+@media(max-width:615px) {
+  #controls:has(.court-score:not([hidden])) #dance {
+    right:var(--right);
+    bottom:calc(var(--bottom) + 174px);
+  }
+  .court-note {padding:9px 10px;max-width:calc(100vw - 154px);white-space:normal}
+  .shot-meter {width:min(158px,calc(100vw - 176px))}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .court-note {
+    left:max(var(--edge),env(safe-area-inset-left));
+    top:calc(max(var(--edge),env(safe-area-inset-top)) + 112px);
+    bottom:auto;
+    transform:none;
+    padding:7px 9px;
+    font-size:11px;
+    max-width:32vw;
+  }
+  .shot-meter {width:min(145px,26vw)}
+}
+#controls:has(#chat-panel:not([hidden])) .court-note {visibility:hidden}

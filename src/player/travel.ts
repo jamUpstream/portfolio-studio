@@ -1,11 +1,11 @@
-import { partyCopy, partyId, profileCopy, travelCopy } from '../data/content.ts'
+import { courtCopy, courtId, partyCopy, partyId, profileCopy, travelCopy } from '../data/content.ts'
 import type { Layout } from '../world/layout.ts'
 
 export type Destination = {
   id:string
   label:string
   room:number
-  kind:'entry'|'project'|'about'|'experience'|'contact'|'lounge'|'party'
+  kind:'entry'|'project'|'about'|'experience'|'contact'|'lounge'|'party'|'court'
   x:number
   z:number
   yaw:number
@@ -37,5 +37,6 @@ export function destinations(rooms:readonly Layout[]): Destination[] {
   if(stand) stops.push({id:'lounge',kind:'lounge',label:travelCopy.lounge,room:1,
     x:0,z:stand.z>0?1.08:.36,yaw:stand.yaw})
   stops.push({id:'party',kind:'party',label:partyCopy.name,room:partyId,x:0,z:2.1,yaw:0})
+  stops.push({id:'court',kind:'court',label:courtCopy.name,room:courtId,x:0,z:1.7,yaw:0})
   return stops
 }

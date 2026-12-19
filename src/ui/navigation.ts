@@ -1,6 +1,6 @@
 import type { HeartControl } from './hearts.ts'
 import type { Group } from 'three'
-import { travelCopy as copy, partyCopy, projectCopy, studioLabel, visitCopy } from '../data/content.ts'
+import { travelCopy as copy, courtCopy, partyCopy, projectCopy, studioLabel, visitCopy } from '../data/content.ts'
 import { destinations, type Destination } from '../player/travel.ts'
 import type { Layout } from '../world/layout.ts'
 import { button, element, link } from './projectPanel.ts'
@@ -53,7 +53,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
       row.dataset.destination = stop.id
       if (stop.id===current) row.setAttribute('aria-current','location')
       const icon = element('span',stop.number ? String(stop.number).padStart(2,'0') : '•','stop-number')
-      const meta = element('small',stop.kind==='party' ? partyCopy.activity : studioLabel(stop.room+1))
+      const meta = element('small',stop.kind==='court' ? courtCopy.activity : stop.kind==='party' ? partyCopy.activity : studioLabel(stop.room+1))
       meta.id = 'room-'+stop.id
       // Include the desk number for projects with identical names in one room.
       if (stop.number) icon.id = 'desk-'+stop.number
@@ -116,7 +116,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
       // Fast travel can put us beside a guest occupying the nominal destination.
       if (nearby && nearby===landmark?.id) landing={id:nearby,x:position.x,z:position.z}
       if (landing && (landing.id!==landmark?.id || Math.hypot(position.x-landing.x,position.z-landing.z)>.65)) landing=undefined
-      const here = layout.party ? 'party' : nearby ?? landing?.id ??
+      const here = layout.court ? 'court' : layout.party ? 'party' : nearby ?? landing?.id ??
         (landmark && Math.hypot(position.x-landmark.x,position.z-landmark.z)<.65 ? landmark.id : undefined)
       if (current!==here) {
         current = here

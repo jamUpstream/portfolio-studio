@@ -12,6 +12,11 @@ export function createFollowCamera(camera: PerspectiveCamera, spawn: Point, half
   let arm = 7.42
   return {
     get yaw() { return yaw },
+    aim(angle:number,reduced:boolean){
+      targetYaw=yaw+Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))
+      targetPitch=.20
+      if(reduced){yaw=targetYaw;pitch=targetPitch}
+    },
     turn(horizontal: number, vertical: number, dt: number, reduced: boolean) {
       targetYaw += horizontal
       targetPitch = MathUtils.clamp(targetPitch + vertical, .13, .52)

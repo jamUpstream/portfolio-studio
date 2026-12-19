@@ -95,7 +95,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const contents = new Group()
   contents.name = 'Furniture'
   scene.add(contents, floorShadows(layout))
-  if (!layout.party) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
+  if (!layout.party && !layout.court) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
   const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
   function stand(target:string,mini:boolean) {
     const prop=createHeartStand(mini)
@@ -139,7 +139,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const shelves = new Group()
   for (const side of [-1,1]) {
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
-    if (!layout.party) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
+    if (!layout.party && !layout.court) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }
   scene.add(shelves)
 

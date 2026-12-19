@@ -191,7 +191,7 @@ export function createShell(halfWidth = 6, layout?: Layout) {
   shell.add(bulbs)
   const lamps = Math.floor((halfWidth-1)/3.1)
   for (let i=-lamps; i<=lamps; i++) {
-    if (!i && layout?.party) continue
+    if (!i && (layout?.party || layout?.court)) continue
     const x = i*3.1
     const y = x === 0 ? 3.94 : 3.55
     const z = -2.2

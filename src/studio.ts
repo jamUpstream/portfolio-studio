@@ -13,6 +13,7 @@ import { bindDance } from './ui/dance.ts'
 import { bindHearts } from './ui/hearts.ts'
 import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
+import { bindCourt } from './ui/court.ts'
 import { bindSeat } from './ui/seat.ts'
 import { bindStations } from './ui/stations.ts'
 import { bindNavigation } from './ui/navigation.ts'
@@ -78,12 +79,14 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if(walk.move) audio.cue('dance')
   })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
+  const court=bindCourt(controls,studio,walk,made=>audio.cue(made?'heart':'ball'))
   const action=()=>info.selected ? undefined :
-    studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
+    court.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    if(studio.gate?.action(walk.root.position)){
+    if(court.action())court.press(reducedMotion.matches)
+    else if(studio.gate?.action(walk.root.position)){
       if(studio.gate.toggle(walk.root.position))audio.cue('door')
     } else if (!shared?.request()) walk.toggleSeat()
     seat.update(action())
@@ -100,7 +103,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -205,6 +208,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     const contact=walk.kicking
     if(contact && !kicking) audio.cue('ball')
     kicking=contact
+    court.step(dt,!!(right || forward),reducedMotion.matches)
     deck.update(studio.layout!.index,walk.root.position)
     if (placing) syncLabels()
     if (roomNav) roomNav.update(studio.layout!)
@@ -237,6 +241,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     dance.dispose()
     hearts.dispose()
     shared?.dispose()
+    court.dispose()
     seat.dispose()
     stations.dispose()
     wardrobe.dispose()

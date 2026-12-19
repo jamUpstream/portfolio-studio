@@ -1,4 +1,4 @@
-import { partyCopy, roomCopy, studioLabel } from '../data/content.ts'
+import { courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
 import { connectingRoom, type Layout } from '../world/layout.ts'
 
 export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index: number) => void) {
@@ -35,12 +35,13 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
   }
   function show(room: Layout) {
     current = room
-    setArrow(back,room.previous || room.partyDoor,room.partyDoor ? partyCopy.enter : roomCopy.previous)
-    setArrow(onward,room.next,room.party ? partyCopy.back : roomCopy.next)
-    if (room.party) {
-      label.textContent = partyCopy.name
-      label.dataset.short = partyCopy.name.split(' ')[0]!
-      range.textContent = partyCopy.activity
+    setArrow(back,room.previous || room.partyDoor,room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
+    setArrow(onward,room.next,room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
+    if (room.party || room.court) {
+      const copy=room.court?courtCopy:partyCopy
+      label.textContent = copy.name
+      label.dataset.short = copy.name.split(' ')[0]!
+      range.textContent = copy.activity
       return
     }
     label.textContent = studioLabel(room.index+1) + ' / ' + String(room.count).padStart(2,'0')
