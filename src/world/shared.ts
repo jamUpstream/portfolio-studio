@@ -1,3 +1,4 @@
+import type { TotalUpdates } from '../core/live.ts'
 import type { createWalk } from '../player/walk.ts'
 import type { createStudio } from './studio.ts'
 import type { createVisitor } from '../player/visitor.ts'
@@ -14,7 +15,7 @@ import { createTrail } from '../player/trail.ts'
 import '../ui/guide.css'
 
 export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
-  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket?:string) {
+  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket:string|undefined,visits:TotalUpdates) {
   const {VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:key,VITE_STUDIO_LIVE:live}=import.meta.env
   const enabled=live==='true' || (!live && location.origin==='https://jam-ownstudio.vercel.app')
   const params=new URLSearchParams(location.search)
@@ -62,6 +63,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   void import('../core/live.ts').then(({connect})=>{
     if (disposed) return
     session=connect(url,key,ticket,{
+      visits,
       chat:{render:chat.render,bubble:people.bubble,clearBubble:people.clearBubble},
       pose:()=>({room:room(),x:walk.root.position.x,z:walk.root.position.z,
         yaw:walk.root.rotation.y,seat:walk.seatSide,look}),

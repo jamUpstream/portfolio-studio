@@ -1,5 +1,5 @@
 import type { Group } from 'three'
-import { travelCopy as copy, projectCopy, studioLabel } from '../data/content.ts'
+import { travelCopy as copy, projectCopy, studioLabel, visitCopy } from '../data/content.ts'
 import { destinations, type Destination } from '../player/travel.ts'
 import type { Layout } from '../world/layout.ts'
 import { button, element, link } from './projectPanel.ts'
@@ -17,7 +17,10 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
   floor.append(map)
   const guide = element('p',copy.guide)
   controls.querySelector('#guide')!.append(guide)
-  controls.append(floor)
+  const visits=element('output',visitCopy.label+' · '+visitCopy.loading,'visually-hidden')
+  visits.id='visit-total'
+  visits.setAttribute('aria-live','off')
+  controls.append(floor,visits)
   let menu: HTMLDialogElement | undefined
   let current: string | undefined
   const labels = new Map(stops.map(stop=>[stop.id,stop.label]))
@@ -39,6 +42,8 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     title.id = 'travel-title'
     const close = button('×',projectCopy.close,()=>dialog.close(),'dismiss')
     head.append(element('span',copy.subtitle,'project-count'),title,map,close)
+    visits.className=''
+    head.append(visits)
     const list = element('div','','travel-list')
     const rows = stops.map(stop=>{
       const row = button('',stop.label,()=>jump(stop))
@@ -82,6 +87,8 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     dialog.append(head,list,footer)
     dialog.onclose = ()=>{
       floor.append(map)
+      visits.className='visually-hidden'
+      if (floor.isConnected) controls.append(visits)
       dialog.remove()
       menu = undefined
       reset()
@@ -112,6 +119,9 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
       }
       draw(layout,position,rotation.y,here)
     },
+    setVisits(total:number|undefined) {
+      visits.textContent=visitCopy.label+' · '+(total===undefined ? visitCopy.unavailable : total.toLocaleString('en-US'))
+    },
     get open() {return !!menu?.open},
     close() {menu?.close()},
     dispose() {
@@ -119,6 +129,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
       home.onclick = trigger.onclick = null
       menu?.close()
       guide.remove()
+      visits.remove()
       floor.remove()
     },
   }

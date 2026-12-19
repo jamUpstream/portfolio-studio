@@ -76,6 +76,13 @@
   padding:18px 0;
   border-bottom:1px solid #d5d9ce;
 }
+#travel-menu #visit-total {
+  display:block;
+  margin-top:8px;
+  font-size:13px;
+  font-weight:550;
+  font-variant-numeric:tabular-nums;
+}
 #travel-menu h2 { font-size:36px; line-height:1.15; margin:2px 0 0 }
 #travel-menu svg { position:absolute; width:105px; top:17px; right:55px }
 #travel-menu button {

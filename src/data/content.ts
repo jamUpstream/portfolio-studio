@@ -52,6 +52,9 @@ export const liveCopy = {
   expired:'Owner link expired. Join again from Site content.',
   offline:'Playing solo. Reconnecting…', full:'Studio full. Playing solo for now.',
 }
+export const visitCopy = {
+  label:'Total visits', unavailable:'Unavailable', loading:'Loading…',
+}
 export const guideCopy = {
   name:'James’s guide',greeting:'Welcome to the studio!',automatic:'Automatic greeting',
 }

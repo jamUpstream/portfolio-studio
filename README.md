@@ -50,16 +50,23 @@ In live mode, the interactive view sends a random session token and your outfit,
 
 Open the speech icon on the right to read the conversation. Its badge counts new messages from other unmuted visitors while chat is closed. It shows up to 99+ and clears when you open chat. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
 
+Messages are public to every room for 24 hours, even after the sender leaves. Each message contains the sender’s public player ID, name and owner status along with plain text and server timestamps. The server accepts up to 200 characters and one message every two seconds per active player. It validates the session and stores a private retry receipt to prevent duplicate sends. The latest 40 messages load first.
+
+The chat migration adds the message table to Supabase Realtime and enables pg_cron. Row-level security excludes expired posts immediately. The `studio-chat-expiry` job runs every minute and removes expired rows and their retry receipts. If hosting your own copy, verify the job is active and that anonymous clients have read-only table access. The public build uses procedural art and supports solo play without Supabase.
+
 ### Offline guide
 
 With live mode enabled and James away, his saved avatar greets each visitor at the Studio 01 entrance. The automatic greeting stays out of chat. The guide follows one visitor across rooms and changes guests every 15 seconds when several are present. Signing in as James retires the guide. Reduced motion keeps the greeting and skips the wave.
 
 The guide uses the existing live session and the `studio_guide` RPC. For a separate Supabase project, install the Studio presence schema first and then the guide turn and reset migrations from the companion CMS. Without the RPC, the guide stays hidden and the rest of the Studio remains usable.
 
+### Total visits
 
-Messages are public to every room for 24 hours, even after the sender leaves. Each message contains the sender’s public player ID, name and owner status along with plain text and server timestamps. The server accepts up to 200 characters and one message every two seconds per active player. It validates the session and stores a private retry receipt to prevent duplicate sends. The latest 40 messages load first.
+The entrance stand in Studio 01 and the Stations menu show the same cumulative total. The published interactive site records one visit per page load, including a deliberate reload. Classic view, the editor, previews, room changes and in-app retries add no visits. A returning visitor can contribute again. A missing count displays **Unavailable**. Once a value has loaded, it stays visible during a brief outage.
 
-The chat migration adds the message table to Supabase Realtime and enables pg_cron. Row-level security excludes expired posts immediately. The `studio-chat-expiry` job runs every minute and removes expired rows and their retry receipts. If hosting your own copy, verify the job is active and that anonymous clients have read-only table access. The public build uses procedural art and supports solo play without Supabase.
+The companion migration `20261219030000_studio_visits.sql` adds the read-only aggregate, Realtime updates and the `studio_visit` function. Its private duplicate protection retains a random page-key fingerprint for 12 minutes, then a scheduled job clears it. The counter stores no visitor profile. This is a page-load count and can include automated traffic.
+
+For your own deployment, configure your own Supabase project and change the allowed origin in both `src/core/visits.ts` and the migration. Keep the local preview read-only. Without Supabase the Studio works offline and the total remains unavailable.
 
 ## Check and deploy
 

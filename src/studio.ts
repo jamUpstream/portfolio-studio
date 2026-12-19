@@ -5,6 +5,7 @@ import { sharedStudio } from './world/shared.ts'
 import { guestLook } from './player/look.ts'
 import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
+import { startVisits } from './core/visits.ts'
 import { startLoop } from './core/loop.ts'
 import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
@@ -37,8 +38,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   const input = bindInput(canvas, document.querySelector<HTMLButtonElement>('#stick')!)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   // Retry reloads this history entry. A fresh navigation still gets its own landing.
-  if (history.state?.studioRetry) history.replaceState({...history.state,studioRetry:false},'')
-  else walk.startLanding()
+  if (!history.state?.studioRetry) walk.startLanding()
   // Keep stationary labels clear of the rising edge of each screen.
   let placing = false
   function syncLabels() {
@@ -53,7 +53,9 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.visit(index)
   })
   const info = bindProjects(controls,scene,camera,records.length,input.reset)
-  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash))
+  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash),{
+    receive:value=>visits?.receive(value),refresh:()=>visits?.refresh(),
+  })
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{
@@ -136,6 +138,11 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     showReading()
   }
   reveal()
+  const visits=startVisits(total=>{
+    studio.setVisits(total)
+    navigation.setVisits(total)
+  })
+  if (history.state?.studioRetry) history.replaceState({...history.state,studioRetry:false},'')
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   window.addEventListener('resize', resize)
@@ -174,6 +181,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     notice.remove()
     navigation.dispose()
     info.dispose()
+    visits?.dispose()
     shared?.dispose()
     seat.dispose()
     stations.dispose()

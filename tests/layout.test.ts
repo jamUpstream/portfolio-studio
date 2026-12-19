@@ -61,7 +61,7 @@ for (const [length,sizes] of [
       assert.equal(room.next,i<sizes.length-1)
       assert.equal(room.pots.length,i===0 ? (room.next ? 5 : 6) : 2)
       assert.equal(room.benches.length,i===0 ? 0 : 2)
-      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 3 : 2)+Number(room.next)+Number(room.previous))
+      assert.equal(room.obstacles.length,room.desks.length+room.pots.length+(i===0 ? 4 : 2)+Number(room.next)+Number(room.previous))
       checkRoutes(room)
     }
   })

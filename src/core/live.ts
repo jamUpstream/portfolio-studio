@@ -4,7 +4,9 @@ import { connectChat, type ChatHooks } from './chat.ts'
 import { guideTurns } from './guideTurn.ts'
 import { createRoster } from '../player/roster.ts'
 
+export type TotalUpdates={receive:(total:unknown)=>void,refresh:()=>void}
 type Hooks = {
+  visits:TotalUpdates
   chat:ChatHooks
   pose:()=>Pose
   roster:(self:Player|undefined, peers:Player[])=>void
@@ -20,6 +22,11 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   const headers = {apikey:key,'Content-Type':'application/json'}
   const roster = createRoster()
   const socket = new RealtimeClient(base.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:key}})
+  // Reuse the existing socket. Counting a page is independent of joining the roster.
+  socket.channel('studio-visits')
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'studio_totals'},
+      event=>hooks.visits.receive(event.new.total))
+    .subscribe(status=>{if(status==='SUBSCRIBED')hooks.visits.refresh()})
   const chat=connectChat(base,headers,token,socket,hooks.chat)
   const guide=guideTurns(async()=>{
     const res=await fetch(base+'/rest/v1/rpc/studio_guide',{headers,method:'POST',cache:'no-store',

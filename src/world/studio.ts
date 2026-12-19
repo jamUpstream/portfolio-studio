@@ -50,12 +50,18 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   const room = new Group()
   scene.add(room)
   let contents = layout && furnish(room,layout,profile)
+  let visits:number|undefined
+  function setVisits(total:number|undefined) {
+    visits=total
+    contents?.counter?.update(total)
+  }
   function setRoom(next: Layout) {
     disposeModels(room)
     room.clear()
     updateWalls(next)
     layout = next
     contents = furnish(room,next,profile)
+    setVisits(visits)
   }
   function placeFurniture(progress: number) {
     contents?.place(progress)
@@ -111,7 +117,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, updateCutaway, placeFurniture }
+  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

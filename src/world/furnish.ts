@@ -5,6 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { profileCopy, welcome, type Profile } from '../data/content.ts'
 import { createDesk, createDisplay, joinery } from './desks.ts'
+import { createVisitStand } from './visitStand.ts'
 import { createBench } from './bench.ts'
 import { createDoor } from './door.ts'
 import { nearBench } from '../player/seating.ts'
@@ -56,6 +57,9 @@ function floorShadows(layout: Layout) {
   if (!layout.previous) {
     for (const side of [-1,1]) shadows.push(patch(layout.easel.x+side*.605,layout.easel.z,.52))
   }
+  if (layout.counter) {
+    for (const side of [-1,1]) shadows.push(patch(layout.counter.x+side*.5,layout.counter.z,.66))
+  }
   for (const {x,z} of layout.benches) {
     for (const offset of [-1,1]) shadows.push(patch(x+offset,z,.98))
   }
@@ -91,6 +95,8 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   scene.add(contents, floorShadows(layout), at(createRug(halfWidth*2-5.1),0,0,.55))
   for (const desk of layout.desks) contents.add(at(workstation(desk),desk.x,0,desk.z))
 
+  const counter=layout.counter && createVisitStand()
+  if (counter && layout.counter) contents.add(at(counter.root,layout.counter.x,0,layout.counter.z))
   let portrait: Mesh | undefined
   if (layout.index === 0) {
     portrait = mainStations(contents,layout,profile)
@@ -183,5 +189,5 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
       }
     }
   }
-  return {place,updateCutaway}
+  return {place,updateCutaway,counter}
 }

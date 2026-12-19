@@ -38,6 +38,7 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
   const about = place(2.08-halfWidth,2.51,1.96,1,index===0)
   const timeline = place(halfWidth-2.08,2.51,1.96,1,index===0)
   const easel = place(-1.73,3.12,1.83,.55,index===0)
+  const counter = index===0 ? place(1.94,3.14,1.34,.52) : undefined
   const benches = index === 0 ? [] : [-3.75,3.75].map(x => ({
     ...place(x,3.64,2.36,.94), approach:{x,z:2.29},
   }))
@@ -49,7 +50,7 @@ export function createLayout(projects: readonly Project[], index = 0, count = 1)
     const window = { ...place(side*(halfWidth-1.07),1.41,.6,.64), height:1.66 }
     return [corner,window,front]
   })
-  return { index, count, previous, next, desks, halfWidth, about, timeline, easel, benches, pots, obstacles }
+  return { index, count, previous, next, desks, halfWidth, about, timeline, easel, counter, benches, pots, obstacles }
 }
 
 export type Layout = ReturnType<typeof createLayout>

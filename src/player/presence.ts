@@ -38,7 +38,7 @@ export function entranceSpot(others:readonly Player[], layout:Layout) {
   const here = others.filter(p=>p.room===0)
   // Each earlier arrival still reporting the default point also needs a landing.
   let reserved=here.filter(p=>p.x===entry.x && p.z===entry.z).length-1
-  for (const z of [entry.z,3.55,1.66,.76,-.15,-1.06]) {
+  for (const z of [entry.z,3.55,1.66,.76,-.15,-1.06,-1.97]) {
     for (const x of [0,.96,-.96,1.92,-1.92,2.88,-2.88,3.84,-3.84]) {
       if (layout.obstacles.some(b=>Math.hypot(Math.max(b.minX-x,0,x-b.maxX),
         Math.max(b.minZ-z,0,z-b.maxZ))<.43)) continue
