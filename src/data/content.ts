@@ -42,13 +42,12 @@ export const trophyCopy = {
   visits:'Total visits',
   hearts:'Portfolio heart clicks',
   missing:'Unavailable',
-  noHistory:'The timeline is currently unavailable.',
 } as const
 
 export const trophyId=1008
 export const galleryCopy={
-  name:'Trophy Room',activity:'Records & milestones',enter:'Enter Trophy Room',back:'Return to Mini Golf Garden',
-  records:'Hall of Fame',personal:'Your achievements',milestones:'Studio milestones',
+  name:'Trophy Room',activity:'Records & stats',enter:'Enter Trophy Room',back:'Return to Mini Golf Garden',
+  records:'Hall of Fame',personal:'Your achievements',milestones:'Studio stats',
   visits:'Visits',hearts:'Heart clicks',local:'Games played',
 } as const
 export const golfId=1007
@@ -193,7 +192,7 @@ export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it. Go left again for Creative Workshop. At the board, press E or tap to pin a note or sketch. Go left to reach the Arcade Room. Walk up to a cabinet and press E or tap Play. Continue left to Cinema Room. Take a seat or use Watch film for a clear view. Walk left once more to the Bowling Alley. Press E or tap Bowl at the lane. Continue left to Mini Golf Garden and press E or tap Play golf at any tee. Continue west to the Trophy Room. Press E or tap by a display to view records, personal bests or studio milestones.',
+  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it. Go left again for Creative Workshop. At the board, press E or tap to pin a note or sketch. Go left to reach the Arcade Room. Walk up to a cabinet and press E or tap Play. Continue left to Cinema Room. Take a seat or use Watch film for a clear view. Walk left once more to the Bowling Alley. Press E or tap Bowl at the lane. Continue left to Mini Golf Garden and press E or tap Play golf at any tee. Continue west to the Trophy Room. Press E or tap by a display to view records, personal bests or studio stats.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

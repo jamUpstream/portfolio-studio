@@ -76,25 +76,15 @@
 #trophies .trophy-personal div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0 }
 #trophies .trophy-personal dd { color:var(--gold); text-align:right }
 #trophies .trophy-personal .unplayed { color:var(--sub,#535d51); font-size:13px; font-weight:500 }
-#trophies .trophy-totals { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px }
+#trophies .trophy-totals { display:grid; grid-template-columns:1fr 1fr; gap:10px }
 #trophies .trophy-totals div { display:flex; flex-direction:column; justify-content:space-between; padding:14px; background:var(--medal); border-radius:14px }
 #trophies .trophy-totals dt { font-size:13px; font-weight:550 }
 #trophies .trophy-totals dd { color:var(--gold); font-size:clamp(18px,4.9vw,24px); letter-spacing:-.04em; margin-top:6px }
-#trophies .trophy-timeline { list-style:none; padding:0; margin:0 0 0 6px }
-#trophies .trophy-timeline li { position:relative; padding:0 0 22px 20px; border-left:1px solid var(--hair,#d9dfd6) }
-#trophies .trophy-timeline li:last-child { border-color:transparent; padding-bottom:0 }
-#trophies .trophy-timeline li::before {
-  content:'';
-  position:absolute;
-  left:-5px;
-  top:5px;
-  width:9px;
-  height:9px;
-  border-radius:50%;
-  background:var(--gold);
-  box-shadow:0 0 0 4px var(--paper);
+@media(max-width:360px) {
+  #trophies .trophy-totals { grid-template-columns:1fr }
+  #trophies .trophy-totals div { flex-direction:row; align-items:center; gap:10px }
+  #trophies .trophy-totals dd { margin-top:0 }
 }
-#trophies .trophy-timeline h3 { margin:3px 0 5px; letter-spacing:-.03em }
 @media(max-height:480px) {
   #controls #trophies { --pad:16px }
   #trophies header { padding:10px 0 }

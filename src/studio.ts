@@ -112,7 +112,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if(!room.trophy)return
     void import('./ui/trophies.ts').then(({bindTrophies})=>{
       if(studio.layout!==room || canvas.hidden)return
-      trophies=bindTrophies(controls,profile,shared,input.reset,()=>studio.totals,plaques=>studio.gallery?.paint(plaques))
+      trophies=bindTrophies(controls,shared,input.reset,()=>studio.totals,plaques=>studio.gallery?.paint(plaques))
       trophies.refresh()
     })
   }

@@ -28,7 +28,7 @@ Choose **Stations → Trophy Room** or walk through the west gate in Mini Golf G
 
 - **Hall of Fame** shows the top 20 for each arcade game, bowling and mini golf when live sessions are enabled. In golf, fewer strokes wins. Local play puts your own results on the plaques.
 - **Your achievements** shows six personal bests saved in this browser, including your basketball streak.
-- **Studio milestones** pairs James’s timeline with available visit and portfolio heart counts. One visitor can leave several hearts.
+- **Studio stats** shows total visits and portfolio heart clicks. One visitor can leave several hearts.
 
 ![The Trophy Room with a gold cup, five miniature game trophies and an open journal](docs/screenshots/14-trophy.jpg)
 

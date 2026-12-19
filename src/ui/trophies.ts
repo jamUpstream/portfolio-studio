@@ -1,5 +1,4 @@
-import { arcadeCopy, courtCopy, galleryCopy, golfCopy, type Profile } from '../data/content.ts'
-import { trophyCopy as copy } from '../data/content.ts'
+import { arcadeCopy, courtCopy, galleryCopy, golfCopy, trophyCopy as copy } from '../data/content.ts'
 import { best, resultText, trophyRanks } from '../core/trophies.ts'
 import type { sharedStudio } from '../world/shared.ts'
 import { button, element } from './projectPanel.ts'
@@ -33,7 +32,7 @@ function achievements(dialog:HTMLDialogElement) {
   dialog.append(element('p',copy.private),list)
 }
 
-function milestones(dialog:HTMLDialogElement,profile:Profile,totals:()=>Totals) {
+function studioStats(dialog:HTMLDialogElement,totals:()=>Totals) {
   const stats=element('dl','','trophy-totals')
   const visits=element('dd'),hearts=element('dd')
   for(const [label,number] of [[copy.visits,visits],[copy.hearts,hearts]] as const){
@@ -41,14 +40,7 @@ function milestones(dialog:HTMLDialogElement,profile:Profile,totals:()=>Totals) 
     item.append(element('dt',label),number)
     stats.append(item)
   }
-  const history=element('ol','','trophy-timeline')
-  for(const {period,title,description} of profile.experience){
-    const row=element('li')
-    row.append(element('small',period),element('h3',title))
-    if(description)row.append(element('p',description))
-    history.append(row)
-  }
-  dialog.append(stats,profile.experience.length?history:element('p',copy.noHistory))
+  dialog.append(stats)
   const count=(n?:number)=>n?.toLocaleString('en-US')??copy.missing
   let previous=''
   return ()=>{
@@ -61,7 +53,7 @@ function milestones(dialog:HTMLDialogElement,profile:Profile,totals:()=>Totals) 
   }
 }
 
-export function bindTrophies(controls:HTMLElement,profile:Profile,shared:ReturnType<typeof sharedStudio>,
+export function bindTrophies(controls:HTMLElement,shared:ReturnType<typeof sharedStudio>,
   reset:()=>void,totals:()=>Totals,paint:(plaques:Plaques)=>void) {
   let active:HTMLDialogElement|undefined
   let update:(()=>void)|undefined
@@ -152,7 +144,7 @@ export function bindTrophies(controls:HTMLElement,profile:Profile,shared:ReturnT
     header.append(label,dismiss)
     dialog.append(header)
     if(section==='personal')achievements(dialog)
-    else if(section==='milestones')update=milestones(dialog,profile,totals)
+    else if(section==='milestones')update=studioStats(dialog,totals)
     else {
       // A fast arrival can precede the first live session.
       if(shared?.arcade && !boards.size)refresh()
