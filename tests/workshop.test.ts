@@ -6,11 +6,11 @@ import { defaultLook } from '../src/player/look.ts'
 import { readPlayer } from '../src/player/presence.ts'
 import { atBoard,blank,readNotes,validDraft,paintLine } from '../src/player/notes.ts'
 
-test('workshop connects only to the rooftop, with clear access to the drawing board',()=>{
+test('workshop connects the arcade and rooftop, with clear access to the drawing board',()=>{
   const room=createWorkshopLayout(2)
   assert.equal(connectingRoom(createCafeLayout(2),-1),workshopId)
   assert.equal(connectingRoom(room,1),cafeId)
-  assert.equal(doorSide({x:-5.15,z:doorZ},room),0)
+  assert.equal(doorSide({x:-5.15,z:doorZ},room),-1)
   assert.equal(doorSide({x:5.15,z:doorZ},room),1)
   assert.equal(room.benches.length,0)
   assert.equal(room.pots.length,0)
@@ -22,7 +22,7 @@ test('workshop accepts standing guests only, inside its own walls',()=>{
   const guest={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'Mango',owner:false,look:defaultLook,
     room:workshopId,x:5.5,z:4,yaw:0,seat:0,updated_at:new Date().toISOString()}
   assert.ok(readPlayer(guest))
-  for(const update of [{room:1004},{seat:1},{x:5.51},{z:-4.01}])assert.equal(readPlayer({...guest,...update}),undefined)
+  for(const update of [{room:1005},{seat:1},{x:5.51},{z:-4.01}])assert.equal(readPlayer({...guest,...update}),undefined)
 })
 test('draw continuous strokes including corners and erase without wrapping',()=>{
   assert.equal(blank.length,160)

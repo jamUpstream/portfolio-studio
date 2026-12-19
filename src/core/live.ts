@@ -258,7 +258,27 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
       return Array.isArray(data)?data[0]:data
     },
   }
-  return {dispose,chat,guide,music,board,
+  // A late close from the previous dialog must never cancel a new game.
+  let pending=Promise.resolve()
+  const arcade={
+    async leaders(game:number){
+      const path='/rest/v1/studio_arcade_scores?select=name,score&game=eq.'+game+'&order=score.desc,achieved_at.asc,id.asc&limit=20'
+      const res=await fetch(base+path,{headers,cache:'no-store',signal:AbortSignal.timeout(4500)})
+      if(!res.ok)throw Error('Rankings unavailable')
+      return res.json()
+    },
+    round(game:number,score:number|null=null){
+      const request=pending.then(async()=>{
+        if(closed || !self)throw Error('Session unavailable')
+        const res=await fetch(base+'/rest/v1/rpc/studio_arcade',{headers,method:'POST',
+          body:JSON.stringify({p_token:token,p_game:game,p_score:score}),signal:AbortSignal.timeout(4000)})
+        if(!res.ok || !Number.isInteger(await res.json()))throw Error('Round unavailable')
+      })
+      pending=request.catch(()=>{})
+      return request
+    }
+  }
+  return {dispose,chat,guide,music,board,arcade,
     request(side:number,room:number) {
       if (!self) return false
       claim={side,room}

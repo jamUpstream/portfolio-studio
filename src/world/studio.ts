@@ -59,8 +59,13 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   let court:ReturnType<typeof import('./court.ts').createCourt>|undefined
   let cafe:ReturnType<typeof import('./cafe.ts').createCafe>|undefined
+  let arcade:ReturnType<typeof import('./arcade.ts').createArcade>|undefined
   let workshop:ReturnType<typeof import('./workshop.ts').createWorkshop>|undefined
   function stage(next:Layout) {
+    arcade=undefined
+    if(next.arcade) void import('./arcade.ts').then(({createArcade})=>{
+      if(layout===next && room.parent) arcade=createArcade(room)
+    })
     workshop=undefined
     if(next.workshop) void import('./workshop.ts').then(({createWorkshop})=>{
       if(layout===next && room.parent) workshop=createWorkshop(room)
@@ -131,6 +136,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
     if(!layout?.cafe) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
+    arcade?.cutaway(eye)
     workshop?.cutaway(eye,visitor)
     if(court) court.hoop.visible=eye.z> -2.8
     if(terrace?.root.visible)terrace.cutaway(eye,visitor)
@@ -193,6 +199,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   })
   scene.add(orbit.sun,orbit.moon)
   function animate(dt:number,reduced:boolean) {
+    arcade?.animate(dt,reduced)
     danceLights?.(dt,reduced)
     drift(dt,reduced)
     orbit.step(dt,reduced)

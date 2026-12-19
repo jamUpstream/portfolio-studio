@@ -4,7 +4,7 @@ import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
 import { createTrail, roam } from '../src/player/trail.ts'
 import { destinations, entry } from '../src/player/travel.ts'
-import { createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
+import { createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
 import type { Player } from '../src/player/presence.ts'
 import type { Position } from '../src/player/collision.ts'
 
@@ -83,8 +83,8 @@ test('the roaming guide visits every studio through the doors and clears furnitu
   for(const numbered of [rooms,createRooms([]),createRooms([...projects,...projects])]){
     const visited=new Set<number>()
     let last:Position|undefined
-    const list=[createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
-    for(let ms=0;ms<=30000*(numbered.length+3);ms+=50){
+    const list=[createArcadeLayout(numbered.length),createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
+    for(let ms=0;ms<=30000*(numbered.length+4);ms+=50){
       let current:Position|undefined
       for(const room of list){
         const pose=roam(room,ms)

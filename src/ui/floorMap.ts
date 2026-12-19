@@ -81,6 +81,11 @@ export function floorMap() {
       station('',layout.heart,13,11)
         .append(svg('path',{d:'M0 4C-9 -2 -3 -6 0 -3C3 -6 9 -2 0 4Z',fill:'currentColor'}))
     }
+    if(layout.arcade){
+      for(const x of [-3.4,0,3.4])
+        station('arcade',{x,z:-2.95},19,15).append(icon('M-5 -4H5V2H-5ZM-3 5H3M0 2V5'))
+      for(const x of [-4.35,4.35])station('',{x,z:3.22},18,14)
+    }
     if(layout.workshop){
       station('workshop',{x:0,z:-3.65},46,12).append(icon('M-5 2L0 -3L2 -1L-3 4H-5ZM-2 4H6'))
       for(const side of [-1,1]){

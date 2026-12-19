@@ -10,7 +10,7 @@ export function installAudio() {
   const player=createAudio()
   const gesture=new AbortController()
   const levels={...defaults}
-  let party=false, enabled=false, restore=false, unavailable=false
+  let party=false, arcade=false, enabled=false, restore=false, unavailable=false
   try {
     const saved=JSON.parse(localStorage.getItem(key) ?? 'null')
     if (saved) {
@@ -66,9 +66,10 @@ export function installAudio() {
     return paint
   }
 
-  function mix(inParty:boolean) {
+  function mix(inParty:boolean,inArcade=arcade) {
     party=inParty
-    player.mix(enabled?levels.music/100:0,enabled?levels.effects/100:0,party)
+    arcade=inArcade
+    player.mix(enabled?levels.music/100:0,enabled?levels.effects/100:0,party,arcade)
   }
   function render() {
     speaker.title=unavailable?copy.unavailable:enabled?copy.off:copy.on

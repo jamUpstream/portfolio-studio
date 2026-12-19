@@ -1,0 +1,42 @@
+/* The cabinet can be wider than the available height on landscape phones. */
+.arcade-field {
+  position:absolute; inset:0; container-type:size;
+  background:#101425; border-radius:12px; overflow:hidden;
+  display:grid; place-items:center; color:white; user-select:none;
+}
+.arcade-field canvas { image-rendering:pixelated; pointer-events:none }
+.arcade-field > canvas { width:min(100cqw,133.33cqh); height:auto }
+#controls dialog .arcade-field button {
+  position:absolute; margin:0; min-height:0; inset:0;
+  display:grid; place-items:center; width:100%; color:inherit;
+  background:none; box-shadow:none; border-radius:8px; -webkit-tap-highlight-color:transparent;
+}
+#controls dialog .arcade-field button:focus-visible { outline:2px solid white; outline-offset:-3px }
+#controls dialog .arcade-field .lane-key {
+  width:50%; align-items:end; padding-bottom:2cqh;
+}
+#controls dialog .arcade-field .lane-key:last-child { left:50% }
+#controls dialog .arcade-field .lane-key:focus-visible { outline:0 }
+#controls dialog .arcade-field .lane-key:focus-visible span { outline:2px solid white; outline-offset:2px }
+#controls dialog .arcade-field span {
+  display:grid; place-items:center; background:#172237; padding:0 14px;
+  color:#8afae3; border:1px solid #40797e; border-bottom-width:3px;
+  font-size:clamp(14px,5.6cqh,20px); height:12cqh; border-radius:6px;
+}
+#controls dialog .arcade-field button:active span { background:#325567 }
+.arcade-deck {
+  width:96%; height:94%; display:grid; gap:min(2cqw,2cqh);
+  grid-template-columns:repeat(4,1fr); grid-template-rows:auto repeat(3,1fr);
+}
+.arcade-deck .match-clock {
+  grid-column:1/-1; color:#e2cbff; font-weight:700;
+  text-align:center; font-variant-numeric:tabular-nums; font-size:clamp(13px,5cqh,18px);
+}
+#controls dialog .arcade-deck button {
+  position:relative; background:#473675; border:2px solid #987dd7;
+  box-shadow:inset 0 -4px #332655; touch-action:manipulation;
+}
+#controls dialog .arcade-deck button:hover { border-color:#e3d4ff }
+#controls dialog .arcade-deck .revealed { background:#201d36; border-color:#dfcbff }
+#controls dialog .arcade-deck .paired { background:#173139; border-color:#76e5cc; box-shadow:inset 0 -4px #11292e }
+.arcade-deck canvas { width:min(13cqw,16cqh); height:auto; aspect-ratio:1 }

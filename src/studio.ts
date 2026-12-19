@@ -81,15 +81,23 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if(walk.move) audio.cue('dance')
   })
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
+  let arcade:ReturnType<typeof import('./ui/arcade.ts').bindArcade>|undefined
+  function prepareArcade(){
+    if(arcade)return
+    void import('./ui/arcade.ts').then(({bindArcade})=>{
+      arcade??=bindArcade(controls,studio,walk,shared,input.reset,ok=>audio.cue(ok?'heart':'ball'))
+    })
+  }
   const workshop=bindWorkshop(controls,studio,walk,records,shared,input.reset)
   const cafe=bindCafe(controls,studio,walk)
   const court=bindCourt(controls,studio,walk,made=>audio.cue(made?'heart':'ball'))
   const action=()=>info.selected ? undefined :
-    workshop.action() ?? cafe.action() ?? court.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
+    arcade?.action() ?? workshop.action() ?? cafe.action() ?? court.action() ?? studio.gate?.action(walk.root.position) ?? shared?.unavailable ?? walk.seatAction
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    if(workshop.action()){workshop.press(); audio.cue('open')}
+    if(arcade?.action()){arcade.press(); audio.cue('open')}
+    else if(workshop.action()){workshop.press(); audio.cue('open')}
     else if(cafe.action()){cafe.press(); audio.cue('open')}
     else if(court.action())court.press(reducedMotion.matches)
     else if(studio.gate?.action(walk.root.position)){
@@ -109,7 +117,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -149,7 +157,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
 
   function reveal() {
     theme(controls,studio.setNight)
-    audio.mix(studio.layout!.party)
+    audio.mix(studio.layout!.party,studio.layout!.arcade)
     fallback.hidden = true
     skip.hidden = false
     controls.hidden = false
@@ -189,7 +197,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
     dance.update(walk.move,!walk.seatSide && shared?.unavailable!=='pending')
-    if (canvas.hidden || workshop.open || deck.open || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
+    if (canvas.hidden || arcade?.open || workshop.open || deck.open || dance.open || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -199,7 +207,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.step(dt, right, forward, -lookX*sensitivity, lookY*sensitivity*.42, reducedMotion.matches)
     if (audibleRoom!==studio.layout) {
       audibleRoom=studio.layout!
-      audio.mix(audibleRoom.party)
+      if(audibleRoom.arcade)prepareArcade()
+      audio.mix(audibleRoom.party,audibleRoom.arcade)
       audio.cue('door')
       stride=0
     } else if (seated!==walk.seatSide) audio.cue(walk.seatSide?'sit':'stand')
@@ -249,6 +258,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     dance.dispose()
     hearts.dispose()
     shared?.dispose()
+    arcade?.dispose()
     workshop.dispose()
     cafe.dispose()
     court.dispose()

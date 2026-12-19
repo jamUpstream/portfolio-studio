@@ -22,6 +22,20 @@ These scenes come from the procedural edition in this repository. Open any scree
 
 [See the dance wheel](docs/screenshots/05-dances.jpg) · [Browse all nine screenshots](docs/screenshots)
 
+## Play in the Arcade Room
+
+Choose **Arcade Room** in Stations or walk through the left door of the Creative Workshop. Approach a cabinet, press **E** or tap **Play**, then choose **Start game**.
+
+| Cabinet | Controls | Goal |
+| --- | --- | --- |
+| Pixel Rush | A / D, arrow keys or tap either side | Dodge blocks for 10 points per second. |
+| Stack Attack | Space or tap | Drop each layer onto the last. Only the overlap stays. |
+| Memory Match | Tap a card or use arrows and Enter | Find six pairs in 60 seconds. Finish early for a bonus. |
+
+**Esc** or **×** exits a round. Your browser remembers personal bests. In live mode, other visitors see your current game. Each cabinet shows up to 20 public scores under studio display names, with one best per session. Rankings refresh when you open a cabinet or finish a game. Scores come from the browser and receive basic server checks, so these are friendly competitions.
+
+![Three playable procedural arcade cabinets in the studio](docs/screenshots/10-arcade.jpg)
+
 ## Leave a sketch in the Creative Workshop
 
 Choose **Creative Workshop** in Stations or take the left door from the Rooftop Café. Look for the miniature projects on the workbenches. Walk up to the corkboard and press **E** or tap **Open board**.
@@ -156,7 +170,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 - **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Each tap on a heart button adds one heart. Ten taps give ten hearts. Projects and the portfolio keep independent totals. Rapid clicks save together, with temporary receipts to prevent duplicate retries. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
-For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats and workshop notes through `20261219150000_studio_workshop.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
+For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating, DJ playback, terrace bounds, repeated hearts, Half Court, café seats, workshop notes and arcade rankings through `20261219160000_studio_arcade.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.
 
 </details>
 

@@ -184,6 +184,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   }
 
   return {
+    get arcade(){return session?.arcade},
     get board(){return session?.board},
     get music(){return session?.music},
     pressGuide,

@@ -7,7 +7,9 @@ export function createRoster() {
       const player = readPlayer(value)
       if (!player) return
       const prior = players.get(player.id)
-      if (!prior || Date.parse(player.updated_at)>Date.parse(prior.updated_at)) players.set(player.id,player)
+      // Cabinet updates do not advance the movement heartbeat.
+      if (!prior || Date.parse(player.updated_at)>Date.parse(prior.updated_at) ||
+          (prior.updated_at===player.updated_at && prior.arcade!==player.arcade)) players.set(player.id,player)
     },
     remove(id:string) { players.delete(id) },
     expire(serverTime:number) {

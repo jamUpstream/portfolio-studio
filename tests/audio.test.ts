@@ -2,6 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createAudio, score, tempo, type Cue } from '../src/core/audio.ts'
 
+test('arcade has a separate looping chiptune without changing DJ choices',()=>{
+  const phrase=(start:number)=>{
+    const events:string[]=[]
+    for(let i=0;i<128;i++)score('cabinet',start+i,(voice,key)=>events.push(voice+key))
+    assert.ok(events.some(v=>v.startsWith('square')))
+    return events
+  }
+  assert.deepEqual(phrase(0),phrase(128))
+})
+
 test('the studio and party scores vary across phrases and repeat cleanly at sixteen bars',()=>{
   const signatures=new Set<string>()
   for (const track of ['studio','party'] as const) {

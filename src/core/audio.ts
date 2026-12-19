@@ -4,7 +4,8 @@ export type Cue='step'|'door'|'sit'|'stand'|'dance'|'open'|'heart'|'ball'
 type Voice='keys'|'bass'|'lead'|'pluck'|'square'|'kick'|'hat'|'brush'
 export type Play=(voice:Voice,key:number,beats:number,gain:number)=>void
 
-export const tempo={studio:80,party:112,...partyTempo}
+type Track=Builtin|'cabinet'
+export const tempo={cabinet:104,studio:80,party:112,...partyTempo}
 
 // Root and four upper voices. The last two bars lead back into the opening.
 const voicings={
@@ -27,7 +28,20 @@ const phrases=[
     [0,77,6,74,10,72],[2,67,7,72,11,76],[3,74,7,71,10,67],[2,64,8,67,11,69,14,73]],
 ]
 
-export function score(track:Builtin,step:number,play:Play) {
+export function score(track:Track,step:number,play:Play) {
+  if(track==='cabinet'){
+    const i=step%16,bar=Math.floor(step/16)%8
+    const root=[48,45,41,43,48,45,41,43][bar]!
+    if(i%4===0)play('bass',root+(i===12?7:0),.51,.094)
+    if(i===4 || i===12)play('brush',0,.14,.055)
+    if(i%2===0 && i!==6 && !(bar===7 && i>=12)){
+      const major=[12,19,24,19,16,19,24,28]
+      const minor=[12,19,24,19,15,19,24,27]
+      const arp=root===45?minor:major
+      play('square',root+arp[(i/2+(bar>=4?2:0))%8]!,.31,.028)
+    }
+    return
+  }
   if(track!=='studio' && track!=='party') return partyScore(track,step,play)
   const party=track==='party'
   const bar=Math.floor(step/16)%16, i=step%16
@@ -95,7 +109,7 @@ function instruments(ctx:AudioContext) {
     source.start(at)
     source.stop(at+length+.01)
   }
-  function barStep(out:GainNode,at:number,beat:number,track:Builtin,step:number) {
+  function barStep(out:GainNode,at:number,beat:number,track:Track,step:number) {
     let strum=0
     score(track,step,(voice,key,beats,level)=>{
       const duration=beat*beats
@@ -151,7 +165,7 @@ function engine(ctx:AudioContext) {
   const effects=ctx.createGain()
   effects.gain.value=0
   effects.connect(ctx.destination)
-  let track:GainNode|undefined, current:Builtin='studio'
+  let track:GainNode|undefined, current:Track='studio'
   let timer:ReturnType<typeof setInterval>|undefined
   let upload:Playback|undefined
   let load:AbortController|undefined
@@ -180,7 +194,7 @@ function engine(ctx:AudioContext) {
       source.start(0,offset,left)
     } catch { if(!signal.aborted) fail() }
   }
-  function mix(level:number,fx:number,selection:Builtin,record?:Playback,fail=()=>{}) {
+  function mix(level:number,fx:number,selection:Track,record?:Playback,fail=()=>{}) {
     const now=ctx.currentTime
     effects.gain.setTargetAtTime(fx,now,.022)
     if (track && (!level || current!==selection || upload!==record)) {
@@ -235,7 +249,7 @@ const volume=(n:number)=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
 
 export function createAudio() {
   let player:ReturnType<typeof engine>|undefined
-  let music=0,fx=0,party=false,disposed=false
+  let music=0,fx=0,party=false,arcade=false,disposed=false
   let choice:Playback|undefined
   function select(value?:Playback) {
     choice=value
@@ -250,7 +264,7 @@ export function createAudio() {
     const song=party?choice:undefined
     const record=song?.song.track==='upload'?song:undefined
     const id=song?.song.track
-    const selection=party ? (id && id!=='upload' ? id : 'party') : 'studio'
+    const selection=arcade ? 'cabinet' : party ? (id && id!=='upload' ? id : 'party') : 'studio'
     player.mix(quiet?0:music,quiet?0:fx,selection,record,()=>{
       if(choice===record)select()
     })
@@ -270,13 +284,14 @@ export function createAudio() {
       return true
     } catch {return false}
   }
-  function mix(level:number,effects:number,inParty:boolean) {
+  function mix(level:number,effects:number,inParty:boolean,inArcade=false) {
     level=volume(level)
     effects=volume(effects)
-    if (music===level && effects===fx && inParty===party) return
+    if (music===level && effects===fx && inParty===party && arcade===inArcade) return
     music=level
     fx=effects
     party=inParty
+    arcade=inArcade
     sync()
   }
   return {enable,mix,select,cue(id:Cue){

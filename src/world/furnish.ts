@@ -58,6 +58,10 @@ function floorShadows(layout: Layout) {
   if (!layout.index) {
     for (const side of [-1,1]) shadows.push(patch(layout.easel.x+side*.605,layout.easel.z,.52))
   }
+  if(layout.arcade){
+    for(const box of layout.obstacles)if(box.maxX-box.minX>1)
+      shadows.push(patch((box.minX+box.maxX)/2,(box.minZ+box.maxZ)/2,3.1))
+  }
   if(layout.workshop)for(const side of [-1,1]){
     shadows.push(patch(2*side,-3.6,1),patch(4.08*side,-2.85,3),patch(4.36*side,3.22,2))
   }
@@ -98,7 +102,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const contents = new Group()
   contents.name = 'Furniture'
   scene.add(contents, floorShadows(layout))
-  if (!layout.party && !layout.court && !layout.cafe) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
+  if (!layout.party && !layout.court && !layout.cafe && !layout.arcade) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
   const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
   function stand(target:string,mini:boolean) {
     const prop=createHeartStand(mini)
@@ -141,7 +145,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   for (const {x,z,height} of layout.pots) contents.add(at(plant(height,height<1),x,0,z))
   const shelves = new Group()
   for (const side of [-1,1]) {
-    if(layout.cafe || layout.workshop)break
+    if(layout.cafe || layout.workshop || layout.arcade)break
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
     if (!layout.party && !layout.court && !layout.cafe) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }

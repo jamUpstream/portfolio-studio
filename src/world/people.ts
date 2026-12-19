@@ -1,5 +1,5 @@
 import { MathUtils, Vector3, type Object3D, type PerspectiveCamera, type Scene } from 'three'
-import { liveCopy, studioLabel } from '../data/content.ts'
+import { arcadeCopy, liveCopy, studioLabel } from '../data/content.ts'
 import type { Player } from '../player/presence.ts'
 import type { Look } from '../player/look.ts'
 import type { createVisitor } from '../player/visitor.ts'
@@ -121,6 +121,13 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       } else {
         if (peer) remove(player.id)
         peers.set(player.id,spawn(player))
+      }
+      const label=peers.get(player.id)!.label
+      const game=player.arcade && arcadeCopy.games[player.arcade-1]
+      const caption=game?player.name+' · '+game.title:player.name
+      if(label.textContent!==caption) {
+        label.textContent=caption
+        if(greet) label.setAttribute('aria-label',liveCopy.greet(caption))
       }
     }
     for (const id of peers.keys()) if (!visible.has(id)) remove(id)
