@@ -77,3 +77,20 @@ test('top arrows allow immediate movement in the other rooms',t=>{
     canMove()
   }
 })
+
+test('garden scenery keeps its proportions through landscape and room changes',t=>{
+  const {studio,walk}=setup(t)
+  walk.visit(golfId)
+  for(const id of ['hills','coast','city'] as const){
+    studio.setScenery(id)
+    const {x,y,z}=studio.outlook.scale
+    assert.equal(y,x,id+' height')
+    assert.equal(z,x,id+' depth')
+    const room=studio.layout!
+    assert.ok(x*8.6>Math.hypot(room.halfWidth,room.halfDepth),'coast crosses the garden fence')
+  }
+  walk.visit(bowlingId)
+  assert.deepEqual(studio.outlook.scale.toArray(),[1,1,1])
+  walk.visit(partyId)
+  assert.deepEqual(studio.outlook.scale.toArray(),[1.5,1,1])
+})

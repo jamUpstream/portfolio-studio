@@ -49,7 +49,6 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let scenery:Landscape='hills'
   let night=0
   const { blendSky, twilight, stars, motes, animate: drift } = createSky()
-  outlook.scale.x = halfWidth/6
   let floor=createFloor(halfWidth*2,threshold)
   scene.add(floor, shell, outlook, ground, base, twilight, stars, motes)
   const terrace=layout ? createTerrace() : undefined
@@ -68,7 +67,9 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   function stage(next:Layout) {
     golf=undefined
     floor.visible=base.visible=!next.golf
-    outlook.scale.z=next.golf?1.85:1
+    // The nearest coast starts 8.6 units out. Keep it beyond the garden corners.
+    if(next.golf)outlook.scale.setScalar(2.2)
+    else outlook.scale.set(next.halfWidth/6,1,1)
     if(next.golf) void import('./golf.ts').then(async({createGarden})=>{
       const valid=()=>layout===next && !!room.parent
       if(!valid())return
@@ -143,7 +144,6 @@ export function createStudio(layout?: Layout, profile?: Profile) {
       floor=createFloor(width*2,threshold)
       scene.add(floor,shell)
       base.scale.x=ground.scale.x=width/halfWidth
-      outlook.scale.x=width/6
       const size=width+2
       Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size})
       sun.shadow.camera.updateProjectionMatrix()
