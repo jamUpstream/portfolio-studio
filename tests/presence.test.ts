@@ -51,3 +51,9 @@ test('a burst of arrivals reserves distinct spots before earlier guests report t
   }
   assert.equal(spots.size,25)
 })
+
+test('the heart stand keeps the second guest alongside the first at the entrance',()=>{
+  const {x,z}=entranceSpot([guest],createLayout(projects))
+  assert.ok(Math.abs(x-entry.x)>.8)
+  assert.equal(z,entry.z)
+})

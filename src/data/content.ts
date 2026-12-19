@@ -52,6 +52,13 @@ export const liveCopy = {
   expired:'Owner link expired. Join again from Site content.',
   offline:'Playing solo. Reconnecting…', full:'Studio full. Playing solo for now.',
 }
+export const heartCopy = {
+  portfolio:'the portfolio', give:'Leave a heart for ', undo:'Remove heart from ',
+  added:'Heart added for ', removed:'Heart removed from ', reverse:'Undo', saving:'Saving…', loading:'Loading hearts…',
+  unavailable:'Hearts unavailable · Retry', retry:'Couldn’t save · Retry',
+  preview:'Local preview', count:'Hearts', title:'Appreciation',
+}
+
 export const visitCopy = {
   label:'Total visits', unavailable:'Unavailable', loading:'Loading…',
 }

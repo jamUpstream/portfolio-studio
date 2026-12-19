@@ -1,3 +1,4 @@
+import type { HeartControl } from './hearts.ts'
 import { Matrix4, Mesh, Vector3, type PerspectiveCamera, type Scene } from 'three'
 import { projectCopy as copy } from '../data/content.ts'
 import type { Position } from '../player/collision.ts'
@@ -8,7 +9,7 @@ import { button, element, openPanel, renderCard, type Desk } from './projectPane
 import './projects.css'
 
 export function bindProjects(controls: HTMLElement, scene: Scene, camera: PerspectiveCamera,
-  total: number, reset: () => void) {
+  total: number, reset: () => void, heart:HeartControl) {
   const pins = element('div')
   pins.id = 'desks'
   const card = element('article')
@@ -32,6 +33,7 @@ export function bindProjects(controls: HTMLElement, scene: Scene, camera: Perspe
     if (!selected || details?.open) return
     reset()
     details = openPanel(selected,total,view,reset)
+    details.querySelector('header')!.after(heart(selected.project.id))
   }
   function select(desk?: Desk, pin?: HTMLElement) {
     if (!desk && card.contains(document.activeElement)) (origin ?? canvas).focus({preventScroll:true})

@@ -68,6 +68,14 @@ The companion migration `20261219030000_studio_visits.sql` adds the read-only ag
 
 For your own deployment, configure your own Supabase project and change the allowed origin in both `src/core/visits.ts` and the migration. Keep the local preview read-only. Without Supabase the Studio works offline and the total remains unavailable.
 
+### Portfolio and project hearts
+
+Select the heart beside Total visits in Studio 01, or open Stations. Each desk has a miniature heart and the same action in its project panel. Only confirming the action changes the count. Select it again to undo. A failed save can be retried safely.
+
+The owner deployment uses the companion migration `20261219040000_studio_hearts.sql`. The portfolio and each published project UUID have independent live totals. A random key in browser storage lets the same browser undo its choices. Clearing site data loses access to those choices. This is a lightweight appreciation counter, not a count of unique people.
+
+Other origins use a **Local preview** that resets on reload and never writes to the owner's counters. To host your own live counters, configure your database and match the production origin in both the migration and `src/core/hearts.ts`.
+
 ## Check and deploy
 
 ```sh

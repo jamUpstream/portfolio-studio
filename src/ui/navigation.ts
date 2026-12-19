@@ -1,3 +1,4 @@
+import type { HeartControl } from './hearts.ts'
 import type { Group } from 'three'
 import { travelCopy as copy, projectCopy, studioLabel, visitCopy } from '../data/content.ts'
 import { destinations, type Destination } from '../player/travel.ts'
@@ -6,7 +7,7 @@ import { button, element, link } from './projectPanel.ts'
 import { floorMap } from './floorMap.ts'
 import './navigation.css'
 
-export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>void, travel:(stop:Destination)=>void) {
+export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>void, travel:(stop:Destination)=>void, heart:HeartControl) {
   const stops = destinations(rooms)
   const home = controls.querySelector<HTMLButtonElement>('#home')!
   const trigger = controls.querySelector<HTMLButtonElement>('#travel')!
@@ -84,7 +85,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
       buy.append(arrow)
       footer.append(buy)
     }
-    dialog.append(head,list,footer)
+    dialog.append(head,heart('portfolio'),list,footer)
     dialog.onclose = ()=>{
       floor.append(map)
       visits.className='visually-hidden'

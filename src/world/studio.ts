@@ -55,6 +55,15 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     visits=total
     contents?.counter?.update(total)
   }
+  type Choices=(id:string)=>{total:number|undefined,liked:boolean}
+  let choices:Choices|undefined
+  function setHearts(read:Choices) {
+    choices=read
+    contents?.hearts.forEach((prop,id)=>{
+      const {total,liked}=read(id)
+      prop.update(total,liked)
+    })
+  }
   function setRoom(next: Layout) {
     disposeModels(room)
     room.clear()
@@ -62,6 +71,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     layout = next
     contents = furnish(room,next,profile)
     setVisits(visits)
+    if (choices) setHearts(choices)
   }
   function placeFurniture(progress: number) {
     contents?.place(progress)
@@ -117,7 +127,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, updateCutaway, placeFurniture }
+  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

@@ -5,6 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { profileCopy, welcome, type Profile } from '../data/content.ts'
 import { createDesk, createDisplay, joinery } from './desks.ts'
+import { createHeartStand } from './heartStand.ts'
 import { createVisitStand } from './visitStand.ts'
 import { createBench } from './bench.ts'
 import { createDoor } from './door.ts'
@@ -57,6 +58,7 @@ function floorShadows(layout: Layout) {
   if (!layout.previous) {
     for (const side of [-1,1]) shadows.push(patch(layout.easel.x+side*.605,layout.easel.z,.52))
   }
+  if (layout.heart) shadows.push(patch(layout.heart.x,layout.heart.z,.74))
   if (layout.counter) {
     for (const side of [-1,1]) shadows.push(patch(layout.counter.x+side*.5,layout.counter.z,.66))
   }
@@ -93,7 +95,20 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const contents = new Group()
   contents.name = 'Furniture'
   scene.add(contents, floorShadows(layout), at(createRug(halfWidth*2-5.1),0,0,.55))
-  for (const desk of layout.desks) contents.add(at(workstation(desk),desk.x,0,desk.z))
+  const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
+  function stand(target:string,mini:boolean) {
+    const prop=createHeartStand(mini)
+    prop.root.name=mini?'Project heart':'Portfolio heart'
+    prop.root.userData.target=target
+    hearts.set(target,prop)
+    return prop.root
+  }
+  for (const desk of layout.desks) {
+    const table=workstation(desk)
+    table.add(at(stand(desk.project.id,true),desk.project.device==='phone'?.57:.78,1,.38))
+    contents.add(at(table,desk.x,0,desk.z))
+  }
+  if(layout.heart) contents.add(at(stand('portfolio',false),layout.heart.x,0,layout.heart.z))
 
   const counter=layout.counter && createVisitStand()
   if (counter && layout.counter) contents.add(at(counter.root,layout.counter.x,0,layout.counter.z))
@@ -189,5 +204,5 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
       }
     }
   }
-  return {place,updateCutaway,counter}
+  return {place,updateCutaway,counter,hearts}
 }

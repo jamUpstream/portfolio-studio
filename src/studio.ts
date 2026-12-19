@@ -7,6 +7,7 @@ import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
 import { startVisits } from './core/visits.ts'
 import { startLoop } from './core/loop.ts'
+import { bindHearts } from './ui/hearts.ts'
 import { bindProjects } from './ui/projects.ts'
 import { button, element } from './ui/projectPanel.ts'
 import { bindSeat } from './ui/seat.ts'
@@ -52,10 +53,11 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     hint.hidden = true
     walk.visit(index)
   })
-  const info = bindProjects(controls,scene,camera,records.length,input.reset)
+  const hearts=bindHearts(canvas,studio,records,input.reset)
+  const info = bindProjects(controls,scene,camera,records.length,input.reset,hearts.control)
   const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash),{
     receive:value=>visits?.receive(value),refresh:()=>visits?.refresh(),
-  })
+  },hearts)
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{
@@ -78,7 +80,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (stop.kind==='project') info.focus()
     else if (stop.kind==='entry') canvas.focus({preventScroll:true})
     else stations.focus()
-  })
+  },hearts.control)
   const notice = element('aside')
   if (incomplete || failed || profileIncomplete) {
     notice.id = 'cms-notice'
@@ -128,6 +130,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   }
   function unavailable() {
     input.reset()
+    hearts.close()
     info.close()
     stations.close()
     guide.close()
@@ -150,7 +153,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   canvas.addEventListener('webglcontextlost', unavailable)
   canvas.addEventListener('webglcontextrestored', reveal)
   const stop = startLoop(dt => {
-    if (canvas.hidden || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
+    if (canvas.hidden || hearts.open || wardrobe.open || navigation.open || guide.open || info.open || stations.open) return
     quality.sample(dt)
     studio.animate(dt,reducedMotion.matches)
     const { right, forward, lookX, lookY } = input.read()
@@ -182,6 +185,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     navigation.dispose()
     info.dispose()
     visits?.dispose()
+    hearts.dispose()
     shared?.dispose()
     seat.dispose()
     stations.dispose()

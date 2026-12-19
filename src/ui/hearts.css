@@ -1,0 +1,62 @@
+#heart-panel {
+  width:min(425px,calc(100% - 24px));
+  padding:14px;
+  border:0;
+  border-radius:24px;
+  color:var(--ink);
+  background:var(--paper);
+}
+#heart-panel[open] {display:flex;align-items:center;gap:8px}
+#heart-panel .dismiss {
+  background:transparent; color:inherit; font-size:24px;
+  min-width:44px; min-height:44px; border:0; cursor:pointer;
+}
+:is(#travel-menu,#project-panel,#heart-panel) button.heart-action {
+  --rose:#a5394d;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:14px 0 0;
+  width:100%;
+  min-height:46px;
+  padding:10px 14px;
+  border:1px solid #b757691f;
+  border-radius:14px;
+  background:#f6e8e4;
+  color:#702939;
+  font:600 14px/1.3 Schibsted,sans-serif;
+  text-align:left;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+#heart-panel button.heart-action {margin:0}
+:is(#travel-menu,#project-panel,#heart-panel) button.heart-action:is(:hover,:focus-visible) {
+  background:#f1dcd6;
+  color:#752739;
+}
+:root[data-theme="dark"] :is(#travel-menu,#project-panel,#heart-panel) button.heart-action {
+  --rose:#ff94a4;
+  color:#ffd9d9;
+  background:#442e31;
+  border-color:#ffc4c433;
+}
+:root[data-theme="dark"] :is(#travel-menu,#project-panel,#heart-panel) button.heart-action:is(:hover,:focus-visible) {
+  background:#5c393f;
+}
+.heart-message {overflow-wrap:anywhere}
+.heart-count {margin-left:auto; font-variant-numeric:tabular-nums}
+.heart-preview {font-size:11px; font-weight:500}
+.heart-symbol {
+  display:grid;
+  flex:none;
+  width:20px;
+  height:20px;
+  background:var(--rose);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M12 21C9 18 2 14 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 14 15 18 12 21Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+[aria-pressed=true] .heart-symbol {
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='black' stroke-width='2' stroke-linejoin='round' d='M12 21C9 18 2 14 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5C22 14 15 18 12 21Z'/%3E%3C/svg%3E");
+}
+@media (forced-colors:active) {
+  .heart-symbol {background:ButtonText; forced-color-adjust:none}
+}
