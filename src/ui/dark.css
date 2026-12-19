@@ -71,16 +71,6 @@
     color: var(--paper);
   }
 
-  /* The same map moves between the desk view and the Stations dialog. */
-  :is(#floor,#travel-menu) svg {
-    & > rect { fill: var(--soft) }
-    text, text + path { fill: var(--ink) }
-    text + path { stroke: var(--ink) }
-    g { fill: #939d90 }
-    g [stroke] { fill: var(--sage); stroke: var(--ink) }
-    path[transform] { fill: var(--ink); stroke: var(--paper) }
-  }
-
   canvas:focus-visible, .screen-stage:focus-within { outline-color: var(--sage) }
   #controls :is(#home,#classic,#floor,#travel,button,a):focus-visible,
   :is(#fallback,#travel-menu,#profile-panel,#project-panel) :focus-visible {

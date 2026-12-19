@@ -127,3 +127,39 @@
 @media (prefers-reduced-motion:no-preference) {
   #help-dialog[open] { animation:appear .16s ease-out }
 }
+
+#landscape { margin:0 0 18px; min-width:0; padding:0; border:0 }
+#landscape legend { font-weight:600; margin-bottom:9px; padding:0 }
+#landscape div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px }
+#landscape label {
+  position:relative; cursor:pointer; display:grid; gap:6px; align-content:start;
+  border:1px solid var(--hair,#dce2d8); border-radius:13px; padding:4px 4px 8px;
+  font-size:clamp(12px,3.4vw,13px); text-align:center; font-weight:580;
+}
+#landscape label:has(:checked) {
+  background:var(--soft,#e8efe5); border-color:currentColor; box-shadow:inset 0 0 0 1px;
+}
+#landscape input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer }
+#landscape label:has(:focus-visible) { outline:3px solid var(--sage,#346645); outline-offset:2px }
+#landscape span {
+  pointer-events:none; height:44px; overflow:hidden; position:relative; border-radius:9px;
+  background:radial-gradient(circle at 68% 32%,#fff7cf 0 6px,transparent 6.5px),linear-gradient(#91c3d3,#fff2cf);
+}
+#landscape .hills::before,#landscape .hills::after,#landscape .city::before {
+  content:''; position:absolute; inset:0; background:#759781;
+  clip-path:polygon(0 53%,24% 26%,55% 72%,88% 44%,100% 60%,100% 100%,0 100%);
+}
+#landscape .hills::after { transform:translateY(10px) scaleX(-1); background:#3d6a58 }
+#landscape .coast {
+  background:linear-gradient(transparent 64%,#50a5ac 65%,#80cec1 86%,#f2cc87 87%),
+    radial-gradient(circle at 32% 40%,#fffcdb 0 7px,transparent 7.5px),linear-gradient(#89c7dc,#ffdeb3);
+}
+#landscape .coast::after {
+  content:''; position:absolute; bottom:11px; left:58%; width:20px; height:19px; background:#fff8db;
+  clip-path:polygon(0 80%,47% 0,47% 80%,55% 80%,55% 25%,100% 80%,100% 86%,84% 100%,17% 100%);
+}
+#landscape .city { background:radial-gradient(circle at 21% 32%,#ffefbd 0 5px,transparent 5.5px),linear-gradient(#354568,#e49582) }
+#landscape .city::before {
+  background:radial-gradient(#ffcf7a 1px,transparent 1.2px) 0 0/7px 8px,#333d56;
+  clip-path:polygon(0 68%,14% 68%,14% 57%,33% 57%,33% 39%,43% 39%,43% 59%,60% 59%,60% 20%,72% 20%,72% 74%,82% 74%,82% 48%,100% 48%,100% 100%,0 100%);
+}

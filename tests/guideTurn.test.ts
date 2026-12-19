@@ -69,7 +69,7 @@ test('dismissal switches to the next visitor or to server-timed roaming',async()
   try {
     guide.update('a',['b'],false)
     await flush()
-    assert.ok(await guide.pause())
+    assert.ok(await guide.toggle())
     assert.equal(guide.turn?.target,'b')
     assert.equal(guide.turn?.paused,true)
   } finally {guide.dispose()}
@@ -79,9 +79,66 @@ test('dismissal switches to the next visitor or to server-timed roaming',async()
   try {
     solo.update('a',[],false)
     await flush()
-    assert.ok(await solo.pause())
+    assert.ok(await solo.toggle())
     assert.equal(solo.turn?.target,null)
     assert.ok(Math.abs(solo.clock()-50000)<200)
-    assert.equal(await solo.pause(),false)
+    assert.ok(await solo.toggle())
+    assert.equal(solo.turn?.paused,false)
+    assert.equal(solo.turn?.target,'a')
   } finally {solo.dispose()}
+})
+
+test('a second press rejoins the rotation without cutting another visitor’s turn short',async()=>{
+  const writes:boolean[]=[]
+  const guide=guideTurns(async paused=>{
+    if(paused!==undefined)writes.push(paused)
+    return {...turn,target:'b',paused:paused??false}
+  })
+  try {
+    guide.update('a',['b'],false)
+    await flush()
+    const first=guide.toggle()
+    assert.equal(await guide.toggle(),false,'ignore another press during the write')
+    assert.ok(await first)
+    assert.equal(guide.turn?.paused,true)
+    assert.ok(await guide.toggle())
+    assert.equal(guide.turn?.paused,false)
+    assert.equal(guide.turn?.target,'b')
+    assert.deepEqual(writes,[true,false])
+  } finally {guide.dispose()}
+})
+
+test('a failed resume cannot be confused with a confirmed false pause preference',async()=>{
+  const guide=guideTurns(async paused=>{
+    if(paused===false)throw Error('offline')
+    return {...turn,target:'b',paused:true}
+  })
+  try {
+    guide.update('a',['b'],false)
+    await flush()
+    assert.equal(await guide.toggle(),false)
+    assert.equal(guide.turn?.paused,true)
+  } finally {guide.dispose()}
+})
+
+test('a roster change during a resume reads the saved preference without another write',async()=>{
+  let resume!:(value:unknown)=>void
+  let paused=true, writes=0
+  const guide=guideTurns(async desired=>{
+    if (desired===undefined)return {...turn,paused,target:'b'}
+    writes++
+    paused=desired
+    return new Promise(resolve=>{resume=resolve})
+  })
+  try {
+    guide.update('a',['b'],false)
+    await flush()
+    const save=guide.toggle()
+    guide.update('a',['b','c'],false)
+    resume({...turn,paused:false,target:'a'})
+    assert.ok(await save)
+    assert.equal(guide.turn?.target,'b')
+    assert.equal(guide.turn?.paused,false)
+    assert.equal(writes,1)
+  } finally {guide.dispose()}
 })

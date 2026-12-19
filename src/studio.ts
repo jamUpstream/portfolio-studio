@@ -16,7 +16,7 @@ import { button, element } from './ui/projectPanel.ts'
 import { bindSeat } from './ui/seat.ts'
 import { bindStations } from './ui/stations.ts'
 import { bindNavigation } from './ui/navigation.ts'
-import { graphics, type lighting } from './ui/display.ts'
+import { graphics, windowView, type lighting } from './ui/display.ts'
 import { projectCopy, profileCopy, type Records } from './data/content.ts'
 import { bindRooms } from './ui/rooms.ts'
 import { createRooms } from './world/layout.ts'
@@ -59,6 +59,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     controls.classList.toggle('placing',placing)
   }
   const quality = graphics(renderer,studio.sun,resize)
+  windowView(studio.setScenery)
   const roomNav = rooms.length > 1 && bindRooms(controls,rooms[0]!,index => {
     input.reset()
     hint.hidden = true
@@ -235,6 +236,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     seat.dispose()
     stations.dispose()
     wardrobe.dispose()
+    scene.remove(studio.outlook)
+    disposeModels(studio.outlook)
     disposeModels(scene)
     studio.sun.shadow.dispose()
     renderer.dispose()

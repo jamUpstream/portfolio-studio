@@ -44,7 +44,7 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     const title = element('h2',copy.title)
     title.id = 'travel-title'
     const close = button('×',projectCopy.close,()=>dialog.close(),'dismiss')
-    head.append(element('span',copy.subtitle,'project-count'),title,map,close)
+    head.append(element('span',copy.subtitle,'project-count'),title,close)
     visits.className=''
     head.append(visits)
     const list = element('div','','travel-list')
@@ -89,7 +89,6 @@ export function bindNavigation(controls:HTMLElement, rooms:Layout[], reset:()=>v
     }
     dialog.append(head,heart('portfolio'),list,footer)
     dialog.onclose = ()=>{
-      floor.append(map)
       visits.className='visually-hidden'
       if (floor.isConnected) controls.append(visits)
       dialog.remove()

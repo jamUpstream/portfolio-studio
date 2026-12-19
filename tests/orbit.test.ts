@@ -66,7 +66,7 @@ test('the resting sky fits the rear pane on desktop and portrait entry cameras',
   const {camera,scene} = studio
   const entrance = {x:0,z:2.58}
   scene.updateMatrixWorld()
-  const obstacles = [scene.getObjectByName('Studio shell')!,scene.getObjectByName('Sage hills')!]
+  const obstacles = [scene.getObjectByName('Studio shell')!,studio.outlook]
   for (const [w,h] of [[2560,1080],[1440,900],[390,844],[320,655]] as const) {
     frameStudio(camera,w,h)
     createFollowCamera(camera,entrance,6).update(entrance,0,true,true,true)

@@ -59,15 +59,14 @@
   transform:translateX(-50%) rotate(45deg);
 }
 
-#controls :is(#studio-guide,#guide-welcome):disabled {
-  pointer-events:none;
-  opacity:1;
+#controls #studio-guide[data-paused="true"]::before {
+  background:currentColor;
 }
-#controls :is(#studio-guide,#guide-welcome):enabled:hover {
+#controls :is(#studio-guide,#guide-welcome):hover {
   outline:2px solid #52765a;
 }
 @media (hover:hover) and (pointer:fine) {
-  #controls:not(:has(#seat-action:not([hidden]),#stations .approached,#project-card:not([hidden]))) #studio-guide[data-near="true"]:enabled::after {
+  #controls:not(:has(#seat-action:not([hidden]),#dj-action:not([hidden]),#stations .approached,#project-card:not([hidden]))) #studio-guide[data-near="true"]:enabled::after {
     content:"E";
     margin-left:7px;
     padding:1px 5px;

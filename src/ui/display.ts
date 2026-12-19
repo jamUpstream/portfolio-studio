@@ -1,4 +1,4 @@
-import { displayCopy as copy } from '../data/content.ts'
+import { displayCopy as copy, landscapes, landscapeChoice, type Landscape } from '../data/content.ts'
 import { applyShadows, createQuality } from '../core/quality.ts'
 import type { DirectionalLight, WebGLRenderer } from 'three'
 
@@ -33,6 +33,35 @@ export function lighting() {
     update = setNight
     update?.(dark,false)
   }
+}
+
+export function windowView(select:(id:Landscape)=>void) {
+  const saved=landscapeChoice(preference('landscape'))
+  const field=document.createElement('fieldset')
+  field.id='landscape'
+  const legend=document.createElement('legend')
+  legend.textContent=copy.scenery
+  const options=document.createElement('div')
+  field.append(legend,options)
+  for(const id of Object.keys(landscapes) as Landscape[]){
+    const option=document.createElement('label')
+    const radio=document.createElement('input')
+    radio.type='radio'
+    radio.name='landscape'
+    radio.value=id
+    radio.checked=id===saved
+    radio.onchange=()=>{
+      preference('landscape',id)
+      select(id)
+    }
+    const thumbnail=document.createElement('span')
+    thumbnail.className=id
+    option.append(radio,thumbnail,landscapes[id])
+    options.append(option)
+  }
+  document.querySelector('#landscape')?.remove()
+  document.querySelector('#quality')!.before(field)
+  select(saved)
 }
 
 export function graphics(renderer:WebGLRenderer, sun:DirectionalLight, resize:()=>void) {

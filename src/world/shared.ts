@@ -38,16 +38,18 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   let greeted=false, welcomeLeft=0, near=false, saving=false
   let feedbackUntil=0
   async function pressGuide() {
-    if (!session?.guide.turn || session.guide.turn.paused || saving || controls.hidden ||
+    if (!session?.guide.turn || saving || controls.hidden ||
         document.querySelector('dialog[open]')) return
     saving=true
-    const saved=await session.guide.pause()
+    const saved=await session.guide.toggle()
     saving=false
     if (disposed) return
     if (saved && session.guide.turn?.target) welcomeLeft=0
     feedbackUntil=performance.now()+2900
     notice.hidden=false
-    notice.textContent=saved ? guideCopy.paused : guideCopy.retry
+    const turn=session.guide.turn
+    notice.textContent=!saved || !turn ? guideCopy.retry : turn.paused ? guideCopy.paused
+      : turn.target===local?.id ? guideCopy.resumed : guideCopy.waiting
   }
   function keydown(event:KeyboardEvent) {
     if (!near || event.code!=='KeyE' || event.defaultPrevented || event.repeat || event.isComposing ||
@@ -136,11 +138,17 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   function follow(dt:number,reduced:boolean) {
     near=false
     const turn=session?.guide.turn
+    const pos=walk.root.position
+    const proximity=(x:number,z:number)=>{
+      if (!turn) return
+      near=Math.hypot(pos.x-x,pos.z-z)<2.9
+      guide.state(turn.paused,near,turn.target===null)
+    }
     if (turn?.target===null && session && local) {
       const pose=trail.wander(studio.layout!,session.guide.clock(),dt,welcomeLeft>0)
       welcomeLeft=0
       if (!pose) return guide.hide()
-      guide.state(turn.paused,false,true)
+      proximity(pose.x,pose.z)
       guide.step(turn.look,pose,false,dt,reduced)
       return
     }
@@ -157,11 +165,6 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
       if (room()===0) welcomeLeft=3.4
     }
     if (room()!==0) welcomeLeft=0
-    const pos=walk.root.position
-    const proximity=(x:number,z:number)=>{
-      near=!turn.paused && Math.hypot(pos.x-x,pos.z-z)<2.9
-      guide.state(turn.paused,near,false)
-    }
     if (welcomeLeft>0) {
       proximity(0,0)
       welcomeLeft-=dt

@@ -213,7 +213,8 @@ export function createChat(controls:HTMLElement, actions:Actions) {
 
   function row(message:Message, self:boolean, muted:boolean) {
     const article=element('article','','chat-message')
-    const {player_id,name,owner,body,created_at}=message
+    const {player_id,owner,body,created_at}=message
+    const name=player_id===guideCopy.sender ? guideCopy.name : message.name
     const label=element('strong',name)
     const time=element('time',clock.format(new Date(created_at)))
     time.dateTime=created_at

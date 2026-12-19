@@ -10,61 +10,99 @@ function svg<K extends keyof SVGElementTagNameMap>(name:K, attrs:Record<string,s
 
 // North is −Z. Draw the room in metres at ten SVG units per metre.
 export function floorMap() {
-  const map = svg('svg',{'aria-hidden':'true'})
-  const walls = svg('path',{fill:'none',stroke:'#858e80','stroke-width':1.6})
-  const rug = svg('rect',{rx:4,fill:'#d9e4d7'})
-  const compass = svg('g',{})
-  const north = svg('text',{x:72,y:-24,'text-anchor':'middle','font-size':10,'font-weight':650})
-  north.textContent = travelCopy.north
-  const pointer = svg('path',{d:'M72 -47l4 10-4-2-4 2zM72 -47v12',fill:'#415343',stroke:'#415343'})
-  const furnishings = svg('g',{fill:'#777c72'})
-  const visitor = svg('path',{d:'M0 -8L6 6 0 3 -6 6Z',stroke:'#fff','stroke-width':1.6,fill:'#202820','stroke-linejoin':'round'})
-  compass.append(north,pointer)
-  map.append(rug,walls,compass,furnishings,visitor)
+  const map = svg('svg',{'aria-hidden':'true','text-anchor':'middle','font-weight':720})
+  const walls = svg('path',{fill:'none',stroke:'var(--plan-wall)','stroke-width':2})
+  const furnishings = svg('g',{fill:'var(--plan-fixture)',color:'var(--plan-ink)'})
+  const visitor = svg('path',{d:'M0 -8L6 6 0 3 -6 6Z',fill:'#18462f',stroke:'#fff','stroke-width':1.8})
+  const halo = svg('circle',{r:10,fill:'var(--plan-accent)',opacity:.23})
+  map.append(furnishings,walls,halo,visitor)
   let room: Layout | undefined
   let selected: string | undefined
   let pose = ''
-  function mark(id:string, position:Position, width:number, depth=10,yaw=0) {
-    const symbol = svg('rect',{x:10*position.x-width/2,y:10*position.z-depth/2,width,height:depth,rx:2})
-    if(yaw) symbol.setAttribute('transform','rotate('+(-yaw*180/Math.PI)+' '+10*position.x+' '+10*position.z+')')
-    if (id) symbol.dataset.station = id
-    if (id && id===selected) {
+
+  function station(id:string, position:Position, width:number, depth:number, yaw=0) {
+    const group=svg('g',{transform:'translate('+10*position.x+' '+10*position.z+')'})
+    const symbol=svg('rect',{x:-width/2,y:-depth/2,width,height:depth,rx:3})
+    // Align the desk to the room while keeping the glyph upright.
+    if(yaw) symbol.setAttribute('transform','rotate('+(-yaw*180/Math.PI)+')')
+    if(id) symbol.dataset.station=id
+    if(id && id===selected) {
       symbol.setAttribute('fill','#3c744d')
-      symbol.setAttribute('stroke','#24472f')
+      group.setAttribute('color','#fff')
     }
-    furnishings.append(symbol)
+    group.append(symbol)
+    furnishings.append(group)
+    return group
+  }
+  function icon(d:string) {
+    return svg('path',{d,fill:'none',stroke:'currentColor','stroke-width':1.15})
+  }
+  function exit(side:number,w:number) {
+    const arrow=svg('path',{d:'M-2 -4L2 0 -2 4',transform:'translate('+side*(w+4)+' 8.5) scale('+side+' 1)',
+      fill:'none',stroke:'var(--plan-accent)','stroke-width':2})
+    arrow.dataset.exit=side<0?'west':'east'
+    furnishings.append(arrow)
+  }
+  function draw(layout:Layout) {
+    const {halfWidth,party,previous,partyDoor,next,index}=layout
+    const w=10*halfWidth
+    map.setAttribute('viewBox',(-w-10)+' -50 '+(2*w+20)+' 100')
+    walls.setAttribute('d','M-10 45H-'+w+'V17'+(previous || partyDoor?'M-'+w+' 0':'V0')+
+      'V-45H'+w+'V0'+(next?'M'+w+' 17':'V17')+'V45H'+(index?'-10':'10'))
+
+    const rug=svg('rect',{x:party?-54:-32,y:party?-23:-21,width:party?108:64,height:46,
+      rx:5,fill:'var(--plan-rug)',stroke:'var(--plan-wall)','stroke-opacity':.36})
+    const north=svg('text',{x:w-9,y:-29,'font-size':8})
+    north.textContent=travelCopy.north
+    furnishings.replaceChildren(svg('rect',{x:-w,y:-45,width:2*w,height:90,fill:'var(--plan-floor)'}),rug,
+      north,svg('path',{d:'M0 -42L3 -35 0 -36.6 -3 -35Z',transform:'translate('+(w-9)+' 0)'}))
+    if(previous || partyDoor) exit(-1,w)
+    if(next) exit(1,w)
+    for(const desk of layout.desks) {
+      const label=svg('text',{y:3,'font-size':8.5,fill:'currentColor'})
+      label.textContent=String(desk.number).padStart(2,'0')
+      station(desk.project.id,desk,desk.width*9,12).append(label)
+    }
+    if(index===0) {
+      station('entry',layout.easel,13,5)
+      station('about',layout.about,18,13,layout.about.yaw)
+        .append(icon('M-4 4Q-3 -1 0 0Q3 -1 4 4M-2 -2.7a2 2 0 1 1 4 0a2 2 0 1 1 -4 0'))
+      const {x,z,yaw}=layout.timeline
+      station('experience',{x:x+.36,z:z-.62},13,12,yaw)
+        .append(icon('M-4 -2H4V3H-4ZM-2 -2V-4H2V-2M-4 0H4'))
+      station('contact',{x:x-.36,z:z+.62},13,12,yaw)
+        .append(icon('M-4 -3H4V3H-4ZM-4 -3L0 .5 4 -3'))
+    }
+    if(layout.counter && layout.heart) {
+      station('lounge',layout.counter,16,11)
+        .append(icon('M-5 0Q0 -6 5 0Q0 6 -5 0M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'))
+      station('',layout.heart,13,11)
+        .append(svg('path',{d:'M0 4C-9 -2 -3 -6 0 -3C3 -6 9 -2 0 4Z',fill:'currentColor'}))
+    }
+    if(party) {
+      // Group four tiles per block so the pattern survives at HUD scale.
+      furnishings.append(svg('path',{d:'M-37.5 -15h75M-52.5 0h105M-37.5 15h75',stroke:'var(--plan-wall)',
+        'stroke-dasharray':'15 15','stroke-linecap':'butt','stroke-width':15,opacity:.3}))
+      station('party',{x:0,z:-3.5},84,14)
+        .append(icon('M-3 3V-3L4 -4V2M-3 3a2 1.5 0 1 0 -4 0a2 1.5 0 1 0 4 0M4 2a2 1.5 0 1 0 -4 0a2 1.5 0 1 0 4 0'))
+      for(const x of [-30,30]) furnishings.append(svg('circle',{cx:x,cy:-35,r:4,fill:'var(--paper)'}))
+    }
+    for(const seat of layout.benches) {
+      const w=seat.width*4.5
+      station('',seat,w*2,8).append(icon('M'+(2-w)+' 1.5H'+(w-2)))
+    }
   }
   function update(layout:Layout, position:Position, yaw:number, current?:string) {
     if (room!==layout || selected!==current) {
       room = layout
       selected = current
-      const w = 10*room.halfWidth
-      map.setAttribute('viewBox',(-w-8)+' -52 '+(2*w+30)+' 104')
-      compass.setAttribute('transform','translate('+(w-60)+' 0)')
-      rug.setAttribute('x',room.party?'-54':'-34')
-      rug.setAttribute('y',room.party?'-24':'-21')
-      rug.setAttribute('width',room.party?'108':'68')
-      rug.setAttribute('height',room.party?'48':'52')
-      walls.setAttribute('d','M-10 45H-'+w+'V17'+(room.previous || room.partyDoor?'M-'+w+' 0':'V0')+
-        'V-45H'+w+'V0'+(room.next?'M'+w+' 17':'V17')+'V45H'+(room.index?'-10':'10'))
-      furnishings.replaceChildren()
-      if (room.party) mark('party',{x:0,z:-3.5},84,16)
-      for (const desk of room.desks) mark(desk.project.id,desk,desk.width*9)
-      if (!room.index) {
-        mark('entry',room.easel,14,5)
-        mark('about',room.about,19,10,room.about.yaw)
-        mark('experience',room.timeline,19,7,room.timeline.yaw)
-        mark('contact',{x:room.timeline.x-.63,z:room.timeline.z+.58},11,6,room.timeline.yaw)
-      }
-      if (room.counter && room.heart) {
-        mark('lounge',room.counter,13,6)
-        mark('',room.heart,7,5)
-      }
-      for (const seat of room.benches) mark('',seat,seat.width*9,8)
+      draw(room)
     }
-    const transform = 'translate('+(position.x*10).toFixed(1)+' '+(position.z*10).toFixed(1)+') rotate('+Math.round(-yaw*180/Math.PI)+')'
+    const location = 'translate('+(position.x*10).toFixed(1)+' '+(position.z*10).toFixed(1)+')'
+    const transform = location+' rotate('+Math.round(-yaw*180/Math.PI)+')'
     if (transform!==pose) {
       visitor.setAttribute('transform',transform)
+      halo.setAttribute('transform',location)
       pose = transform
     }
   }

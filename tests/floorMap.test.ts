@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { projects } from '../src/data/content.ts'
+import { createPartyLayout, createRooms } from '../src/world/layout.ts'
+import { floorMap } from '../src/ui/floorMap.ts'
+
+class SymbolNode {
+  attrs:Record<string,string>={}
+  children:SymbolNode[]=[]
+  dataset:Record<string,string>={}
+  textContent=''
+  setAttribute(id:string,value:string){this.attrs[id]=value}
+  append(...items:SymbolNode[]){this.children.push(...items)}
+  replaceChildren(...items:SymbolNode[]){this.children=items}
+  all():SymbolNode[]{return [this,...this.children.flatMap(n=>n.all())]}
+}
+
+test('floor plan tracks station numbers, heading and available exits across room changes',t=>{
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createElementNS:()=>new SymbolNode()}})
+  t.after(()=>{Reflect.deleteProperty(globalThis,'document')})
+  const {map,update}=floorMap()
+  const nodes=()=> (map as unknown as SymbolNode).all()
+  const labels=()=>nodes().map(n=>n.textContent).filter(Boolean)
+  const exits=()=>nodes().filter(n=>n.dataset.exit).map(n=>n.dataset.exit)
+  const rooms=createRooms([...projects,...projects.slice(0,1)])
+  const first=rooms[0]!
+  const target=first.desks[2]!
+  update(first,target.approach,0,target.project.id)
+  assert.deepEqual(labels().filter(l=>/^\d+$/.test(l)),['01','02','03','04','05'])
+  assert.deepEqual(exits(),['west','east'])
+  assert.equal(nodes().find(n=>n.dataset.station===target.project.id)?.attrs.fill,'#3c744d')
+  update(first,{x:1,z:-2},Math.PI/2)
+  assert.equal(nodes().at(-1)?.attrs.transform,'translate(10.0 -20.0) rotate(-90)')
+  update(rooms[1]!,{x:0,z:0},0)
+  assert.deepEqual(exits(),['west'])
+  assert.ok(labels().includes('06') && !labels().includes('05'))
+  update(createPartyLayout(rooms.length),{x:0,z:0},0,'party')
+  assert.deepEqual(exits(),['east'])
+  assert.ok(nodes().some(n=>n.dataset.station==='party'))
+  assert.ok(!labels().includes('06'))
+})

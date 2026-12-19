@@ -2,11 +2,11 @@ import { readLook, type Look } from '../player/look.ts'
 
 type Turn={target:string|null,look:Look,paused:boolean}
 
-// Only roster changes and personal dismissals invalidate outstanding reads.
+// Only roster changes and personal preferences invalidate outstanding reads.
 export function guideTurns(request:(paused?:boolean)=>Promise<unknown>) {
   let turn:Turn|undefined, timer:ReturnType<typeof setTimeout>|undefined
   let key='', revision=0, offset=0, pending=false
-  let refresh:((pause?:boolean)=>Promise<boolean>)|undefined
+  let refresh:((pause?:boolean)=>Promise<boolean|undefined>)|undefined
 
   function update(self:string|undefined, peers:string[], owner:boolean) {
     const next=self ? [self,owner,...peers.sort()].join(':') : ''
@@ -25,7 +25,7 @@ export function guideTurns(request:(paused?:boolean)=>Promise<unknown>) {
       const start=performance.now()
       try {
         const result=await request(pause) as Record<string,unknown>
-        if (version!==revision || owner) return false
+        if (version!==revision || owner) return
         const {target,remaining_ms:ms,roam_ms:stamp}=result
         const paused=result.paused===true
         const look=readLook(result.look)
@@ -43,24 +43,24 @@ export function guideTurns(request:(paused?:boolean)=>Promise<unknown>) {
         timer=setTimeout(()=>refresh?.(),peers.length ? Math.min(delay,3000) : delay)
         return paused
       } catch {
-        if (version!==revision) return false
-        if (!pause) turn=undefined
+        if (version!==revision) return
+        if (pause===undefined) turn=undefined
         if (!owner) timer=setTimeout(()=>refresh?.(),3500)
-        return false
       }
     }
     void refresh()
   }
-  async function pause() {
-    if (pending || !refresh || !turn || turn.paused) return false
+  async function toggle() {
+    if (pending || !refresh || !turn) return false
     pending=true
+    const desired=!turn.paused
     try {
-      const saved=await refresh(true)
-      // A visitor may have joined while the write was in flight.
-      if (!saved && refresh) return await refresh()
-      return saved
+      const saved=await refresh(desired)
+      // A roster change can invalidate the reply. Read back the preference
+      // without resending the write. False confirms a successful resume.
+      return (saved ?? await refresh?.())===desired
     } finally {pending=false}
   }
-  return {update,pause,clock:()=>performance.now()+offset,get turn(){return turn},
+  return {update,toggle,clock:()=>performance.now()+offset,get turn(){return turn},
     dispose(){revision++;clearTimeout(timer);turn=refresh=undefined}}
 }

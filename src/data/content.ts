@@ -27,7 +27,14 @@ export const partyId = 1000
 export const partyCopy = {name:'Party Room',activity:'Music & dancing',back:'Return to Studio 01',enter:'Enter Party Room'}
 export const studioLabel = (number: number) => number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
 
+export const landscapes={hills:'Sage Hills',coast:'Island Coast',city:'City Lights'} as const
+export type Landscape=keyof typeof landscapes
+export function landscapeChoice(value:unknown):Landscape {
+  return value==='coast' || value==='city' ? value : 'hills'
+}
+
 export const displayCopy = {
+  scenery:'Window view',
   reader:'Opening the portfolio…', day:'Day lighting', night:'Night lighting',
   controls:'Controls and graphics', quality:'Graphics quality',
   auto:'Auto', low:'Low', medium:'Medium', high:'High',
@@ -43,7 +50,7 @@ export type Records = {
 
 export const travelCopy = {
   work:'Projects', entry:'Entrance', lounge:'Visits & hearts', title:'Stations', subtitle:'Fast travel',
-  home:'Return to entrance', map:'Open station map', north:'N', current:'You are here',
+  home:'Return to entrance', map:'Open Stations', north:'N', current:'You are here',
   buyAssets:'Buy Blender assets', newTab:'Opens in a new tab',
   read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
 }
@@ -68,8 +75,9 @@ export const guideCopy = {
   sender:'00000000-0000-4000-8000-000000000001',
   pause:'Stop following me',
   paused:'I’ll give you some space!',
-  retry:'Couldn’t stop following. Try again.',
-  name:'James’s guide',greeting:'Welcome to the studio!',automatic:'Automatic greeting',
+  resume:'Follow me again',resumed:'I’ll follow you again!',waiting:'You’re back in the rotation!',
+  retry:'Couldn’t change following. Try again.',
+  name:"Jam's Guide",greeting:'Welcome to the studio!',automatic:'Automatic greeting',
 }
 export const chatCopy = {
   latest:'Back to latest',

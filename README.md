@@ -53,6 +53,16 @@ Open the local URL printed by Vite. Leave the Supabase variables unset to see fi
 
 Walk or choose **Stop** to finish dancing. Reduced motion turns each dance into a pose. Visit **Studio 02** for benches, the visits counter and portfolio heart. Each project has a separate heart.
 
+### Change the view
+
+Open **? → Window view** and pick a landscape. Your browser remembers it across rooms and visits. Use the sun or moon button to change the lighting independently. All three views are [generated in code](src/world/outlook.ts). You can customize the shapes, colors and landmarks directly in Three.js.
+
+| Sage Hills | Island Coast | City Lights |
+| --- | --- | --- |
+| ![Windmill and pines](docs/hills.jpg) | ![Lighthouse and sailboat](docs/coast.jpg) | ![Moonlit skyline](docs/city.jpg) |
+
+The desktop minimap shows your heading, desk numbers and exits. Click it or press **M** to open Stations. On touch devices, use the Stations button.
+
 ### Play music in the Party Room
 
 Take the left door in Studio 01 or choose **Party Room** in Stations. Sound starts muted. Tap the speaker to listen. Open **?** to set music and effects separately. Walk up to the turntables, press **E** or tap **DJ booth**, then pick a track or try an MP3 you have permission to play (up to 5 MiB and six minutes).
@@ -97,7 +107,7 @@ The [CMS adapter](src/data/cms.ts) expects published rows from the companion por
 
 - **Presence and dance.** Up to 24 guests can join the owner. Each browser sends a random session token, outfit, room, position, facing, seat and dance state. Guests see generated names. Inactive players disappear after 30 seconds. When full or disconnected, the client retries while you explore solo. The owner joins through a single-use CMS ticket.
 - **Chat.** The right-hand chat shows unread messages and a shortcut to the latest post. Messages are public across rooms for 24 hours. Mute hides a sender’s posts and bubbles for this visit. The server limits each player to 200 characters per message and one send every two seconds. Row policies hide expired messages and a minute job deletes them and their retry receipts.
-- **Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the guide or its bubble, or press **E** nearby to opt out for this session. The guide wanders when everyone opts out.
+- **Jam's Guide.** When I’m away, my saved avatar greets visitors, switches between interested visitors every 15 seconds and occasionally posts an automated tip. Click the character, name or speech bubble, or press **E** nearby to pause following. Repeat to rejoin the rotation. The guide wanders when everyone opts out.
 - **Visits and hearts.** An eligible page load counts at most once per browser per 30 minutes. Heart choices can be undone in the same browser. Clearing browser storage resets that identity. With Supabase unset, you’ll see an unavailable visit count and local hearts that reset on reload.
 
 For a matching deployment, install the companion CMS migrations in order, including presence, chat, guide, visits, hearts, cooldown, guide preferences, dances, party seating and DJ playback through `20261219100000_studio_playlist.sql`. Check Realtime, access policies and scheduled cleanup jobs. Update the domain checks in [visits](src/core/visits.ts), [hearts](src/core/hearts.ts), [live sessions](src/core/live.ts) and the corresponding database functions. Review the owner labels in `liveCopy` and `guideCopy` before enabling shared sessions.

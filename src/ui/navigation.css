@@ -45,10 +45,26 @@
 #controls #floor {
   left:var(--edge);
   bottom:var(--edge);
-  padding:6px 8px;
-  border-radius:16px;
+  padding:6px 5px;
+  border-radius:18px;
+  --plan-floor:#efeee6;
+  --plan-rug:#dbe5d7;
+  --plan-wall:#798577;
+  --plan-fixture:#566657;
+  --plan-ink:#fffef8;
+  --plan-accent:#25653d;
 }
-#floor svg { width:clamp(114px,15vh,144px) }
+:root[data-theme="dark"] #controls #floor {
+  --plan-floor:#2b312c;
+  --plan-rug:#38483c;
+  --plan-wall:#91a394;
+  --plan-fixture:#b6c8b6;
+  --plan-ink:#1f3025;
+  --plan-accent:#c1f1b8;
+}
+#floor svg { width:clamp(164px,20vh,196px); stroke-linecap:round; stroke-linejoin:round }
+#floor [data-station][fill] { stroke:var(--plan-accent); stroke-width:1.4 }
+#floor text { letter-spacing:0; font-variant-numeric:tabular-nums }
 #controls #cms-notice { top:calc(var(--edge) + 70px) }
 #controls :is(#classic,#home,#floor,#travel):focus-visible,#travel-menu :focus-visible {
   outline:3px solid #396749;
@@ -84,7 +100,6 @@
   font-variant-numeric:tabular-nums;
 }
 #travel-menu h2 { font-size:36px; line-height:1.15; margin:2px 0 0 }
-#travel-menu svg { position:absolute; width:105px; top:17px; right:55px }
 #travel-menu button {
   background:transparent;
   border:0;
@@ -168,7 +183,6 @@
   #controls #cms-notice { top:122px }
   #travel-menu { padding-inline:18px }
   .travel-list button { padding-inline:4px; gap:7px }
-  #travel-menu svg { width:80px; top:23px; right:46px }
 }
 @media (max-width:380px) {
   #controls #rooms { gap:3px }
@@ -181,7 +195,6 @@
   #controls #rooms strong { font-size:0 }
   #controls #rooms strong::before { content:attr(data-short); font-size:12px }
   #controls #stations { top:58px }
-  #travel-menu svg { display:none }
 }
 @media (min-width:616px) and (max-width:900px),(max-aspect-ratio:7/5),(max-height:620px) {
   #controls #stations { inset:82px 8px auto; justify-content:center }
@@ -198,7 +211,6 @@
     top:66px; transform:none; max-height:calc(100dvh - 132px);
   }
   #travel-menu header { padding:8px 0 }
-  #travel-menu svg { width:84px; top:7px }
   #travel-menu .dismiss { top:12px }
   #travel-menu h2 { font-size:28px }
   #travel-menu { scroll-padding-top:84px }

@@ -10,7 +10,7 @@ type Pose={x:number,z:number,yaw:number,speed:number}
 
 // The guide illustrates a shared turn without occupying a player or seat slot.
 export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLElement,
-  make:(look:Look)=>ReturnType<typeof createVisitor>,dismiss?:()=>void) {
+  make:(look:Look)=>ReturnType<typeof createVisitor>,toggle?:()=>void) {
   const label=element('button',guideCopy.name)
   label.id='studio-guide'
   const bubble=element('button')
@@ -18,11 +18,7 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
   bubble.id='guide-welcome'
   bubble.append(line,by)
   let speech='', until=0
-  for(const button of [label,bubble]) {
-    button.onclick=dismiss??null
-    button.title=guideCopy.pause
-  }
-  label.setAttribute('aria-keyshortcuts','E')
+  label.onclick=bubble.onclick=toggle??null
   label.hidden=bubble.hidden=true
   const announcement=element('div','','visually-hidden')
   announcement.setAttribute('role','status')
@@ -116,13 +112,20 @@ export function createGuide(scene:Scene,camera:PerspectiveCamera,controls:HTMLEl
   }
 
   function state(paused:boolean,near:boolean,roaming:boolean) {
-    if (label.disabled!==paused) {
-      label.disabled=bubble.disabled=paused
-      label.title=bubble.title=paused?'':guideCopy.pause
+    if (label.dataset.paused!==String(paused)) {
+      label.dataset.paused=String(paused)
+      for(const button of [label,bubble]) {
+        button.title=paused ? guideCopy.resume : guideCopy.pause
+        button.setAttribute('aria-description',button.title)
+      }
     }
     const mode=roaming?'roam':'follow'
     if (label.dataset.mode!==mode) label.dataset.mode=mode
-    if (label.dataset.near!==String(near)) label.dataset.near=String(near)
+    if (label.dataset.near!==String(near)) {
+      label.dataset.near=String(near)
+      if (near) label.setAttribute('aria-keyshortcuts','E')
+      else label.removeAttribute('aria-keyshortcuts')
+    }
   }
   function hide() {
     if (!rig) return

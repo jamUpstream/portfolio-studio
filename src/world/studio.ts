@@ -6,7 +6,7 @@ import { createFloor } from './floor.ts'
 import { createOutlook, createSky } from './outlook.ts'
 import { createOrbit } from './orbit.ts'
 import { createShell } from './shell.ts'
-import type { Profile } from '../data/content.ts'
+import type { Landscape, Profile } from '../data/content.ts'
 import type { Layout } from './layout.ts'
 import { furnish } from './furnish.ts'
 
@@ -43,11 +43,13 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   lawn.computeVertexNormals()
   const ground = new Mesh(lawn, new MeshLambertMaterial({color:0xbac6a8}))
   ground.receiveShadow = true
-  const hills = createOutlook()
-  const { twilight, stars, motes, animate: drift } = createSky()
-  hills.scale.x = halfWidth/6
+  const outlook = createOutlook()
+  let scenery:Landscape='hills'
+  let night=0
+  const { blendSky, twilight, stars, motes, animate: drift } = createSky()
+  outlook.scale.x = halfWidth/6
   let floor=createFloor(halfWidth*2,threshold)
-  scene.add(floor, shell, hills, ground, base, twilight, stars, motes)
+  scene.add(floor, shell, outlook, ground, base, twilight, stars, motes)
   const room = new Group()
   scene.add(room)
   let contents = layout && furnish(room,layout,profile)
@@ -86,12 +88,12 @@ export function createStudio(layout?: Layout, profile?: Profile) {
       cutShell=frame.updateCutaway
       updateWalls=frame.setRoom
       bulbs=frame.bulbs
-      bulbs.visible=twilight.visible
-      for(const light of bulbs.children) if(light instanceof PointLight) light.intensity=6*twilight.material.opacity
+      bulbs.visible=night>0
+      for(const light of bulbs.children) if(light instanceof PointLight) light.intensity=6*night
       floor=createFloor(width*2,threshold)
       scene.add(floor,shell)
       base.scale.x=ground.scale.x=width/halfWidth
-      hills.scale.x=width/6
+      outlook.scale.x=width/6
       const size=width+2
       Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size})
       sun.shadow.camera.updateProjectionMatrix()
@@ -132,13 +134,29 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     [bounce.color,0xffd7aa], [sun.color,0xb6ceff],
   ] as const
   const palette = colors.map(([color,hex])=>({color,day:color.clone(),night:new Color(hex)}))
-  hills.traverse(o => {
-    if (o instanceof Mesh) palette.push({color:o.material.color,day:new Color(0xffffff),night:new Color(0x465762)})
-  })
+  const daylightTint=new Color(0xffffff),nightTint=new Color(0x536581)
+  function tintView(t:number) {
+    for(const mesh of outlook.children) if(mesh instanceof Mesh && mesh.name!=='Lights'){
+      mesh.material.color.lerpColors(daylightTint,nightTint,t)
+    }
+  }
+  function placeView(view:Group) {
+    disposeModels(outlook)
+    outlook.clear()
+    outlook.name=view.name
+    outlook.add(...view.children)
+    tintView(night)
+  }
+  function setScenery(id:Landscape) {
+    if(scenery!==id)placeView(createOutlook(id))
+    scenery=id
+  }
   const sunset = new Color(0xffb38c)
   const orbit = createOrbit(t=>{
-    bulbs.visible = twilight.visible = stars.visible = t>0
-    twilight.material.opacity = t
+    bulbs.visible = stars.visible = t>0
+    night=t
+    blendSky(t)
+    tintView(t)
     stars.material.opacity = .75*t*t
     for (const lamp of bulbs.children) if (lamp instanceof PointLight) lamp.intensity = 6*t
     for (const {color,day,night} of palette) color.lerpColors(day,night,t)
@@ -159,7 +177,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {
