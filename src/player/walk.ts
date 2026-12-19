@@ -1,12 +1,12 @@
 import { MathUtils, Vector3, DataTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
-import { bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
+import { golfId, bowlingId, cinemaId, arcadeId, workshopId, cafeId, courtId, danceCopy, partyId } from '../data/content.ts'
 import { createBall } from '../world/ball.ts'
 import { nearBench, seatHeight, standSpot, type Bench } from './seating.ts'
 import { guestLanding } from './guestSpace.ts'
 import type { Player } from './presence.ts'
 import type { Position } from './collision.ts'
 import { createBumps } from './bumps.ts'
-import { connectingRoom, createBowlingLayout, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
+import { connectingRoom, createGolfLayout, createBowlingLayout, createCinemaLayout, createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, doorSide, doorZ, type Layout } from '../world/layout.ts'
 import type { Look } from './look.ts'
 import { disposeModels, type createStudio } from '../world/studio.ts'
 import { createFollowCamera } from './camera.ts'
@@ -114,7 +114,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     animate(dt, distance, reduced, height, dip, sitting, move, seatHeight(studio.layout?.index))
   }
   scene.add(root)
-  let obstacles = [...windowReveals(halfWidth), ...(studio.layout?.obstacles ?? [])]
+  let obstacles = [...(studio.layout?.golf?[]:windowReveals(halfWidth)), ...(studio.layout?.obstacles ?? [])]
   let follow = createFollowCamera(camera, root.position, halfWidth)
   let guests:readonly Player[]=[]
   function setGuests(self:Player|undefined,others:readonly Player[]) {
@@ -152,7 +152,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
   }
 
   function arrive(index: number, side: number, target = entry) {
-    const next = index===bowlingId ? createBowlingLayout(rooms.length) : index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
+    const next = index===golfId ? createGolfLayout(rooms.length) : index===bowlingId ? createBowlingLayout(rooms.length) : index===cinemaId ? createCinemaLayout(rooms.length) : index===arcadeId ? createArcadeLayout(rooms.length) : index===workshopId ? createWorkshopLayout(rooms.length) : index===cafeId ? createCafeLayout(rooms.length) : index===courtId ? createCourtLayout(rooms.length) : index===partyId ? createPartyLayout(rooms.length) : rooms[index]
     if (!next) return
     move=0
     if (seat) {
@@ -169,7 +169,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
         follow=createFollowCamera(camera,root.position,halfWidth)
         follow.turn(yaw,0,0,true)
       }
-      obstacles = [...windowReveals(halfWidth), ...next.obstacles]
+      obstacles = [...(next.golf?[]:windowReveals(halfWidth)), ...next.obstacles]
       bumps = createBumps(next.obstacles,halfWidth)
     } else {
       bumps.reset()
@@ -241,7 +241,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
       root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(reduced?1:1-Math.exp(-10*dt))
     }
     follow.turn(turn, tilt, dt, reduced)
-    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth, studio.gate)
+    const next = movePlayer(root.position, right, forward, follow.yaw, dt, obstacles, halfWidth, studio.gate, studio.layout?.halfDepth)
     const dx = next.x - root.position.x, dz = next.z - root.position.z
     const distance = Math.hypot(dx,dz)
     if (distance > 1e-8 && (right || forward)) {

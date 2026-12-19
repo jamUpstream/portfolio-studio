@@ -130,7 +130,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     stations.update(layout,walk.root.position,info.selected)
     seat.update(action())
     if (stop.kind==='project') info.focus()
-    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema' || stop.kind==='bowling') canvas.focus({preventScroll:true})
+    else if (stop.kind==='entry' || stop.kind==='lounge' || stop.kind==='party' || stop.kind==='court' || stop.kind==='cafe' || stop.kind==='workshop' || stop.kind==='arcade' || stop.kind==='cinema' || stop.kind==='bowling' || stop.kind==='golf') canvas.focus({preventScroll:true})
     else stations.focus()
   },hearts.control)
   const notice = element('aside')
@@ -222,7 +222,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (audibleRoom!==studio.layout) {
       audibleRoom=studio.layout!
       if(audibleRoom.cinema)prepareCinema()
-      if(audibleRoom.arcade || audibleRoom.bowling)prepareArcade()
+      if(audibleRoom.arcade || audibleRoom.bowling || audibleRoom.golf)prepareArcade()
       if(audibleRoom.court)prepareCourt()
       audio.mix(audibleRoom.party,audibleRoom.arcade)
       audio.cue('door')

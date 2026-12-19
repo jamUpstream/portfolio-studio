@@ -1,6 +1,6 @@
 import type { WebGLRenderer } from 'three'
-import { bowlingCopy, arcadeCopy as copy } from '../data/content.ts'
-import { nearCabinet,readScores } from '../player/arcade.ts'
+import { golfCopy, bowlingCopy, arcadeCopy as copy } from '../data/content.ts'
+import { golfStart,nearCabinet,readScores } from '../player/arcade.ts'
 import type { createStudio } from '../world/studio.ts'
 import type { sharedStudio } from '../world/shared.ts'
 import type { createWalk } from '../player/walk.ts'
@@ -8,7 +8,7 @@ import { button,element } from './projectPanel.ts'
 import './arcade.css'
 import './bowling.css'
 
-const actions=['rush','stack','memory','bowl'] as const
+const actions=['rush','stack','memory','bowl','golf'] as const
 const localBests=new Map<number,number>()
 const key=(id:number)=>'studio.arcade.best.'+id
 function best(id:number){
@@ -23,12 +23,17 @@ function best(id:number){
 export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
   shared:ReturnType<typeof sharedStudio>,renderer:WebGLRenderer,reset:()=>void,sound:(ok:boolean)=>void){
   let active:(()=>void)|undefined
-  const nearby=()=>walk.move || (studio.layout?.bowling && !studio.bowling)?0:nearCabinet(studio.layout!.index,walk.root.position)
+  const nearby=()=>walk.move || (studio.layout?.golf && !studio.golf) || (studio.layout?.bowling && !studio.bowling)?0:nearCabinet(studio.layout!.index,walk.root.position)
   function press(){
     const game=nearby(),data=copy.games[game-1]
     if(active || !data)return
     reset()
     const live=shared?.arcade
+    const golf=game===5
+    const tee=golf ? golfStart(walk.root.position) : -1
+    // Convert stored descending scores back to strokes everywhere visitors see them.
+    const display=(n:number)=>golf ? n ? String(61-n) : '—' : String(n)
+    const personal=()=>(golf?golfCopy.best:copy.best)+' · '+display(best(game))
     const dialog=element('dialog')
     dialog.id='arcade'
     dialog.dataset.game=String(game)
@@ -36,23 +41,24 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
     const title=element('h2',data.title)
     title.id='game-title'
     const header=element('header')
-    const close=button('×',game===4?bowlingCopy.close:copy.close,()=>dialog.close(),'arcade-close')
-    const badge=element('span',game===4?bowlingCopy.lane:'0'+game,'game-number')
+    const close=button('×',golf?golfCopy.close:game===4?bowlingCopy.close:copy.close,()=>dialog.close(),'arcade-close')
+    const badge=element('span',golf?golfCopy.tee+' '+(tee+1):game===4?bowlingCopy.lane:'0'+game,'game-number')
     const counter=element('span','','game-score')
     const points=element('strong','0')
-    counter.append(copy.score+' ',points)
+    counter.append((golf?golfCopy.strokes:copy.score)+' ',points)
     header.append(badge,title,counter,close)
     const menu=element('div','','arcade-menu')
     const intro=element('section')
     const summary=element('strong','','game-summary')
-    const bestLabel=element('span',copy.best+' · '+best(game),'game-best')
+    const bestLabel=element('span',personal(),'game-best')
     const start=button(copy.start,copy.start,()=>void begin(),'arcade-start')
     const status=element('p',live?'':shared?copy.offline:copy.local,'game-status')
     status.setAttribute('role','status')
-    intro.append(summary,element('p',data.hint),bestLabel,start,status)
+    const instructions=element('p',data.hint)
+    intro.append(summary,instructions,bestLabel,start,status)
     const leaderboard=element('section','','game-ranks')
     const list=element('ol')
-    leaderboard.append(element('h3',copy.ranks),list)
+    leaderboard.append(element('h3',golf?golfCopy.ranks:copy.ranks),list)
     menu.append(intro)
     if(live)menu.append(leaderboard)
     const host=element('div','','game-host')
@@ -70,7 +76,7 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
         list.textContent=ranks.length?'':copy.empty
         for(const [i,row] of ranks.entries()){
           const li=element('li')
-          li.append(element('small',String(i+1).padStart(2,'0')),element('span',row.name),element('b',String(row.score)))
+          li.append(element('small',String(i+1).padStart(2,'0')),element('span',row.name),element('b',display(row.score)))
           list.append(li)
         }
       }catch{if(version===expected)list.textContent=copy.offline}
@@ -87,8 +93,9 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
         localBests.set(game,score)
         try{localStorage.setItem(key(game),String(score))}catch{/* In-memory fallback. */}
       }
-      summary.textContent=record?copy.record:copy.over
-      bestLabel.textContent=copy.best+' · '+best(game)
+      summary.textContent=record?copy.record:golf?golfCopy.finished:copy.over
+      if(golf)instructions.textContent=golfCopy.activity+' · '+golfCopy.strokes+' '+display(score)
+      bestLabel.textContent=personal()
       start.textContent=copy.replay
       start.setAttribute('aria-label',copy.replay)
       menu.hidden=false
@@ -115,9 +122,9 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
       start.disabled=true
       const expected=++version
       start.textContent=copy.loading
-      const module=await (game===4?import('./bowling.ts'):import('./arcadeGames.ts')).catch(()=>undefined)
+      const module=await (golf?import('./golf.ts'):game===4?import('./bowling.ts'):import('./arcadeGames.ts')).catch(()=>undefined)
       if(version!==expected)return
-      if(!module || game===4 && !studio.bowling){
+      if(!module || golf && !studio.golf || game===4 && !studio.bowling){
         status.textContent=copy.retry
         start.textContent=copy.start
         start.disabled=false
@@ -134,7 +141,9 @@ export function bindArcade(controls:HTMLElement,studio:ReturnType<typeof createS
       dialog.scrollTop=0
       const update=(n:number)=>{points.textContent=String(n)}
       const done=(n:number)=>void finish(n)
-      stop='playBowling' in module
+      stop='playGolf' in module
+        ? module.playGolf(host,studio.golf!,renderer,tee,update,done,sound)
+        : 'playBowling' in module
         ? module.playBowling(host,studio.bowling!,renderer,update,done,sound)
         : module.playGame(host,game,update,done,sound)
     }

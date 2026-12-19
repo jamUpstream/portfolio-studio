@@ -23,6 +23,15 @@ export const projectCopy = {
   email:'jamtercenio1223@gmail.com', classic:'Classic view',
 }
 
+export const golfId=1007
+export const golfCopy={
+  name:'Mini Golf Garden',activity:'Six holes · Par 17',enter:'Enter Mini Golf Garden',back:'Return to Bowling Alley',
+  title:'Mini Golf',action:'Play golf',close:'Leave mini golf',hole:'Hole',par:'Par',strokes:'Strokes',putt:'Putt',
+  hint:'Play all six holes from this tee. Tap the green to aim or use ← and →. Set power with the slider or ↑ and ↓. Tap Putt or press Space. Fewest strokes wins. Each hole has a ten-stroke limit.',
+  holes:['Twin Palms','Dogleg','Crosswind','Stepping Stones','Tide Gates','Crescent Bay'],
+  ace:'Hole in one!',sunk:'In the cup',limit:'Stroke limit',next:'Next hole',results:'See results',ranks:'Fewest strokes',
+  rolling:'Rolling…',aim:'Aim',power:'Power',best:'Best round',tee:'Tee',finished:'Round complete',
+}
 export const bowlingId=1006
 export const bowlingCopy={
   name:'Bowling Alley',activity:'Ten-pin bowling',enter:'Enter Bowling Alley',back:'Return to Cinema Room',
@@ -48,7 +57,8 @@ export const arcadeCopy={
     {title:'Pixel Rush',hint:'Dodge the falling blocks with ← →, A / D or the arrow buttons. Survive for 10 points per second.'},
     {title:'Stack Attack',hint:'Tap or press Space to drop a block. Only the overlap stays. Stack as many layers as you can.'},
     {title:'Memory Match',hint:'Find six matching pairs in 60 seconds. Earn 100 per pair and a time bonus for clearing the board.'},
-    {title:bowlingCopy.title,hint:bowlingCopy.hint}
+    {title:bowlingCopy.title,hint:bowlingCopy.hint},
+    {title:golfCopy.title,hint:golfCopy.hint}
   ]
 }
 export const workshopId=1003
@@ -75,7 +85,7 @@ export const courtCopy = {
 }
 export const partyId = 1000
 export const partyCopy = {name:'Party Room',activity:'Music & dancing',back:'Return to Studio 01',enter:'Enter Party Room'}
-export const studioLabel = (number: number) => number===bowlingId+1 ? bowlingCopy.name : number===cinemaId+1 ? cinemaCopy.name : number===arcadeId+1 ? arcadeCopy.name : number===workshopId+1 ? workshopCopy.name : number===cafeId+1 ? cafeCopy.name : number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
+export const studioLabel = (number: number) => number===golfId+1 ? golfCopy.name : number===bowlingId+1 ? bowlingCopy.name : number===cinemaId+1 ? cinemaCopy.name : number===arcadeId+1 ? arcadeCopy.name : number===workshopId+1 ? workshopCopy.name : number===cafeId+1 ? cafeCopy.name : number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
 
 export const landscapes={hills:'Sage Hills',coast:'Island Coast',city:'City Lights'} as const
 export type Landscape=keyof typeof landscapes
@@ -143,7 +153,7 @@ export const chatCopy = {
 }
 
 export const seatCopy = {
-  watch:cinemaCopy.watch,bowl:bowlingCopy.action,
+  watch:cinemaCopy.watch,bowl:bowlingCopy.action,golf:golfCopy.action,
   rush:'Play Pixel Rush',stack:'Play Stack Attack',memory:'Play Memory Match',
   board:workshopCopy.action,coffee:cafeCopy.serve,returnCup:cafeCopy.returnCup,
   aim:'Aim',shoot:'Shoot',
@@ -154,7 +164,7 @@ export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it. Go left again for Creative Workshop. At the board, press E or tap to pin a note or sketch. Go left to reach the Arcade Room. Walk up to a cabinet and press E or tap Play. Continue left to Cinema Room. Take a seat or use Watch film for a clear view. Walk left once more to the Bowling Alley. Press E or tap Bowl at the lane.',
+  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it. Go left again for Creative Workshop. At the board, press E or tap to pin a note or sketch. Go left to reach the Arcade Room. Walk up to a cabinet and press E or tap Play. Continue left to Cinema Room. Take a seat or use Watch film for a clear view. Walk left once more to the Bowling Alley. Press E or tap Bowl at the lane. Continue left to Mini Golf Garden and press E or tap Play golf at any tee.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

@@ -1,16 +1,17 @@
 import type { Layout } from '../world/layout.ts'
 import type { Position } from './collision.ts'
 import type { Player } from './presence.ts'
-import { cabinetXs } from './arcade.ts'
+import { cabinetXs,golfTees } from './arcade.ts'
 
 export type GuideActivity={kind:'basketball'|'bowling'|'cinema'|'arcade'|'cafe'|'dance'|'browse',seconds:number,slot:number}
 
 type Stop=Position & {yaw:number,kind:GuideActivity['kind'],slot:number}
 
 export function activityStop(room:Layout,lap:number,reverse:boolean):Stop|undefined {
-  // The route turns around midway through the screening. Keep the same chair.
+  // Both passes on a lap use the same cinema chair.
   const side=(lap%2===0 ? 1 : -1)*(reverse && !room.cinema ? -1 : 1)
   let kind:GuideActivity['kind'],slot:number,x:number,z:number,yaw=0
+  if(room.golf)return {...golfTees[4]!,kind:'dance',slot:1+lap%8,yaw:Math.PI}
   if(room.bowling){
     kind='bowling'
     slot=lap%2?1:-1

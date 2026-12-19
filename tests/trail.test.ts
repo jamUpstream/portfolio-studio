@@ -3,8 +3,9 @@ import test from 'node:test'
 import { projects } from '../src/data/content.ts'
 import { defaultLook } from '../src/player/look.ts'
 import { createTrail, roam } from '../src/player/trail.ts'
+import { golfTees } from '../src/player/arcade.ts'
 import { destinations, entry } from '../src/player/travel.ts'
-import { createBowlingLayout,createCinemaLayout,createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
+import { createGolfLayout,createBowlingLayout,createCinemaLayout,createArcadeLayout, createWorkshopLayout, createCafeLayout, createCourtLayout, createPartyLayout, createRooms, doorSide, doorZ, type Layout } from '../src/world/layout.ts'
 import type { Player } from '../src/player/presence.ts'
 import type { Position } from '../src/player/collision.ts'
 
@@ -13,7 +14,7 @@ const rooms=createRooms([...projects,...projects,projects[0]!])
 const distance=(a:Position,b:Position)=>Math.hypot(a.x-b.x,a.z-b.z)
 function safe(room:Layout,p:Position) {
   assert.equal(doorSide(p,room),0)
-  assert.ok(Math.abs(p.x)<=room.halfWidth-.59 && p.z>=-3.74 && p.z<=3.99)
+  assert.ok(Math.abs(p.x)<=room.halfWidth-.59 && (room.golf ? Math.abs(p.z)<=10.49 : p.z>=-3.74 && p.z<=3.99))
   for (const b of room.obstacles) assert.ok(Math.hypot(
     Math.max(0,b.minX-p.x,p.x-b.maxX), Math.max(0,b.minZ-p.z,p.z-b.maxZ)
   )>=.39-1e-8,'furniture at '+JSON.stringify(p))
@@ -83,8 +84,8 @@ test('the roaming guide visits every studio through the doors and clears furnitu
   for(const numbered of [rooms,createRooms([]),createRooms([...projects,...projects])]){
     const visited=new Set<number>()
     let last:Position|undefined
-    const list=[createBowlingLayout(numbered.length),createCinemaLayout(numbered.length),createArcadeLayout(numbered.length),createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
-    for(let ms=0;ms<=30000*(numbered.length+6);ms+=50){
+    const list=[createGolfLayout(numbered.length),createBowlingLayout(numbered.length),createCinemaLayout(numbered.length),createArcadeLayout(numbered.length),createWorkshopLayout(numbered.length),createCafeLayout(numbered.length),createCourtLayout(numbered.length),createPartyLayout(numbered.length),...numbered]
+    for(let ms=0;ms<=30000*(numbered.length+7);ms+=50){
       let current:Position|undefined
       for(const room of list){
         const pose=roam(room,ms)
@@ -116,4 +117,28 @@ test('dismissal walks to the connecting door when the route is in another room',
     last=pose
   }
   assert.ok(last.x>5 && Math.abs(last.z-doorZ)<.01)
+})
+
+test('garden paths take the guide around every green to all six tees and the exit',()=>{
+  const room=createGolfLayout(2),trail=createTrail()
+  const player={...guest,room:room.index}
+  let pose=trail.step(room,{...player,x:13.45,z:doorZ},[],0)
+  for(const {x,z} of [...golfTees,{x:-12.4,z:-9.1}]){
+    const target={...player,x,z}
+    for(let i=0;i<360;i++){
+      const next=trail.step(room,target,[],1/30)
+      safe(room,next)
+      assert.ok(distance(next,pose)<.11)
+      pose=next
+    }
+    assert.ok(distance(pose,target)>1 && distance(pose,target)<2.2,JSON.stringify([target,pose]))
+  }
+  for(let i=0;i<540;i++){
+    const next=trail.wander(room,i*1000/30,1/30,false)
+    if(!next)break
+    safe(room,next)
+    assert.ok(distance(next,pose)<.09)
+    pose=next
+  }
+  assert.ok(distance(pose,{x:room.halfWidth-.92,z:doorZ})<.1)
 })

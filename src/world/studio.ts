@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial,
+  InstancedMesh, BoxGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial,
   MathUtils, PerspectiveCamera, PlaneGeometry, PointLight, Points, Scene, type Object3D, type Vector3,
 } from 'three'
 import { createTerrace } from './terrace.ts'
@@ -15,6 +15,7 @@ import { furnish } from './furnish.ts'
 export function disposeModels(root: Object3D) {
   root.traverse(object => {
     if (object instanceof Mesh || object instanceof Points) {
+      if(object instanceof InstancedMesh)object.dispose()
       object.geometry.dispose()
       object.material.map?.dispose()
       object.material.dispose()
@@ -59,11 +60,21 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   let court:ReturnType<typeof import('./court.ts').createCourt>|undefined
   let cafe:ReturnType<typeof import('./cafe.ts').createCafe>|undefined
+  let golf:Awaited<ReturnType<typeof import('./golf.ts').createGarden>>
   let bowling:Awaited<ReturnType<typeof import('./bowling.ts').createAlley>>
   let cinema:ReturnType<typeof import('./cinema.ts').createCinema>|undefined
   let arcade:ReturnType<typeof import('./arcade.ts').createArcade>|undefined
   let workshop:ReturnType<typeof import('./workshop.ts').createWorkshop>|undefined
   function stage(next:Layout) {
+    golf=undefined
+    floor.visible=base.visible=!next.golf
+    outlook.scale.z=next.golf?1.85:1
+    if(next.golf) void import('./golf.ts').then(async({createGarden})=>{
+      const valid=()=>layout===next && !!room.parent
+      if(!valid())return
+      const loaded=await createGarden(room,valid)
+      if(valid())golf=loaded
+    })
     bowling=undefined
     if(next.bowling) void import('./bowling.ts').then(async({createAlley})=>{
       const valid=()=>layout===next && !!room.parent
@@ -83,7 +94,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     if(next.workshop) void import('./workshop.ts').then(({createWorkshop})=>{
       if(layout===next && room.parent) workshop=createWorkshop(room)
     })
-    shell.visible=!next.cafe && !next.cinema && !next.bowling
+    shell.visible=!next.cafe && !next.cinema && !next.bowling && !next.golf
     ground.position.y=next.cafe?-2.8:0
     cafe=undefined
     if(next.cafe) void import('./cafe.ts').then(({createCafe})=>{
@@ -147,8 +158,9 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     contents?.place(progress)
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
-    if(!layout?.cafe && !layout?.cinema && !layout?.bowling) cutShell(eye,visitor)
+    if(!layout?.cafe && !layout?.cinema && !layout?.bowling && !layout?.golf) cutShell(eye,visitor)
     cafe?.cutaway(eye,visitor)
+    golf?.cutaway(eye,visitor)
     bowling?.cutaway(eye)
     cinema?.cutaway(eye,visitor)
     arcade?.cutaway(eye)
@@ -214,6 +226,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   })
   scene.add(orbit.sun,orbit.moon)
   function animate(dt:number,reduced:boolean) {
+    golf?.animate(dt,reduced,night)
     cinema?.animate(reduced)
     arcade?.animate(dt,reduced)
     danceLights?.(dt,reduced)
@@ -226,7 +239,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, get bowling(){return bowling}, get cinema(){return cinema}, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, get golf(){return golf}, get bowling(){return bowling}, get cinema(){return cinema}, get workshop(){return workshop}, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

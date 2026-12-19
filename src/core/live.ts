@@ -271,8 +271,8 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     round(game:number,score:number|null=null){
       const request=pending.then(async()=>{
         // An immediate start after fast travel can precede the first position update.
-        if(game===4 && score===null){
-          for(let i=0;i<10 && !closed && (!self || nearCabinet(self.room,self)!==4);i++){
+        if(game>=4 && score===null){
+          for(let i=0;i<10 && !closed && (!self || nearCabinet(self.room,self)!==game);i++){
             await new Promise(resolve=>setTimeout(resolve,100))
           }
         }

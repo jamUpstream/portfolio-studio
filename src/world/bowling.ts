@@ -97,7 +97,7 @@ function interior(root:Group){
       lights.box(0,4.9-.1*n,.04,w,.041,.06,tint)
       if(i!==0){
         for(const side of [-1,1]){
-          const end=i===1 ? .86+side*1.05 : 0
+          const end=i%2 ? .86+side*1.05 : 0
           const length=w/2-side*end
           lights.box(end+side*length/2,2.12+.11*n,.05,length,.055,.06,tint)
         }

@@ -29,7 +29,7 @@ test('four cinema seats have usable approaches, live occupancy and safe exits',(
     assert.ok(standSpot(cinema,bench,[]))
     assert.equal(readPlayer({...row,x:bench.x,seat:bench.seat})?.seat,bench.seat)
   }
-  for(const bad of [{room:1007},{seat:3},{x:5.6},{z:-4.1},{arcade:1}]){
+  for(const bad of [{room:1008},{seat:3},{x:5.6},{z:-4.1},{arcade:1}]){
     assert.equal(readPlayer({...row,...bad}),undefined)
   }
   assert.equal(roam(cinema,120000)?.activity?.kind,'cinema')

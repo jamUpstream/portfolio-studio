@@ -21,7 +21,7 @@ export function guestLanding(target:Position,guests:readonly Guest[],room:Layout
     for(let i=0;i<samples;i++){
       const angle=2*Math.PI*i/samples
       const p={x:target.x+r*Math.cos(angle),z:target.z+r*Math.sin(angle)}
-      if(Math.abs(p.x)>room.halfWidth-.6 || p.z< -3.73 || p.z>3.98 ||
+      if(Math.abs(p.x)>room.halfWidth-.6 || p.z< .77-room.halfDepth || p.z>room.halfDepth-.52 ||
         doorSide(p,room) || occupied(p)) continue
       if(room.obstacles.some(b=>Math.hypot(Math.max(b.minX-p.x,0,p.x-b.maxX),
         Math.max(b.minZ-p.z,0,p.z-b.maxZ))<.4)) continue

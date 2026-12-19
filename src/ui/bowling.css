@@ -70,3 +70,21 @@
   .bowl-view {width:52%}
   #controls #arcade .bowl-roll {margin:0}
 }
+
+#controls #arcade[data-game="5"] { --tint:#ffd483; background:#123a31; border-color:#59796a }
+#arcade[data-game="5"] .game-ranks { background:#19493d }
+#arcade[data-game="5"] :is(p,.game-ranks,.game-score) { color:#e5f0d8 }
+#controls #arcade[data-game="5"].bowling { background:linear-gradient(#0b271964,transparent 22%,transparent 76%,#0b271970) }
+#arcade[data-game="5"].bowling :is(header,.bowl-bar,.bowl-strip) { background:#103a30f7 }
+#arcade[data-game="5"] .bowl-strip { flex-wrap:wrap; justify-content:center; gap:3px 12px; max-width:100%; box-sizing:border-box }
+#arcade[data-game="5"] .bowl-view { cursor:crosshair; touch-action:none }
+#arcade[data-game="5"] .bowl-strip span { color:var(--tint) }
+#arcade[data-game="5"] .bowl-strip span:empty { display:none }
+#controls #arcade[data-game="5"] .bowl-roll { width:114px; font-size:15px; padding-inline:6px }
+@media (max-width:540px) {
+  #controls #arcade[data-game="5"] .bowl-roll { width:80px; font-size:14px }
+  #arcade[data-game="5"] .bowl-strip { font-size:13px }
+}
+@media (max-height:470px) {
+  #arcade[data-game="5"] .bowl-strip { max-width:34%; text-align:center }
+}

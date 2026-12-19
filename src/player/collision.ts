@@ -3,7 +3,6 @@ export type Position = { x: number, z: number }
 
 const radius = .39
 const wallInset = .51 // Includes the skirting and room for the daypack.
-const limitZ = 4.5 - wallInset
 
 function clamp(value: number, low: number, high: number) {
   return Math.max(low, Math.min(value, high))
@@ -11,7 +10,9 @@ function clamp(value: number, low: number, high: number) {
 
 // Start from a clear point. Substeps shorter than the radius keep the centre
 // outside each box, even when a frame covers an entire obstacle.
-export function slide(position: Position, dx: number, dz: number, obstacles: readonly Box[], halfWidth = 6, south = limitZ): Position {
+export function slide(position: Position, dx: number, dz: number, obstacles: readonly Box[], halfWidth = 6, south?:number, halfDepth = 4.5): Position {
+  const limitZ=halfDepth-wallInset
+  south ??= limitZ
   const limitX = halfWidth - wallInset
   const steps = obstacles.length ? Math.max(1, Math.ceil(Math.hypot(dx, dz) / (radius / 3))) : 1
   let { x, z } = position

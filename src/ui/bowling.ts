@@ -1,3 +1,4 @@
+import { shotKeys,slider } from './shotControls.ts'
 import type { WebGLRenderer } from 'three'
 import { bowlingCopy as copy } from '../data/content.ts'
 import type { createAlley } from '../world/bowling.ts'
@@ -18,32 +19,9 @@ export function playBowling(host:HTMLElement,alley:NonNullable<Awaited<ReturnTyp
   const dialog=host.closest('dialog')!
   const pins=element('div','','bowl-pins')
   pins.setAttribute('aria-label',copy.standing)
-  function slider(text:string,min:number,max:number,value:number,step:number){
-    const label=element('label')
-    const name=element('span',text)
-    const readout=element('b')
-    const input=element('input')
-    input.type='range'
-    input.min=String(min)
-    input.max=String(max)
-    input.step=String(step)
-    input.valueAsNumber=value
-    input.setAttribute('aria-label',text)
-    const update=()=>{
-      const n=input.valueAsNumber
-      readout.textContent=min<0 ? (n===0?'0':(n<0?'← ':'→ ')+Math.abs(n)) : n+'%'
-      dirty=true
-    }
-    update()
-    input.oninput=update
-    name.append(readout)
-    label.append(name,input)
-    bar.append(label)
-    return input
-  }
   let dirty=true,ended=false,request=0,last=0,standing=10,before=10,gutter=false
-  const aim=slider(copy.aim,-150,150,0,5)
-  const power=slider(copy.power,0,100,75,5)
+  const aim=slider(bar,()=>{dirty=true},copy.aim,-150,150,0,5)
+  const power=slider(bar,()=>{dirty=true},copy.power,0,100,75,5)
   bar.append(roll)
   const strip=element('div','','bowl-strip')
   strip.append(status,pins)
@@ -69,21 +47,7 @@ export function playBowling(host:HTMLElement,alley:NonNullable<Awaited<ReturnTyp
     sound(false)
     last=performance.now()
   }
-  function keys(e:KeyboardEvent){
-    if(e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.target===dialog.querySelector('.arcade-close'))return
-    if(e.code==='Space' || e.code==='Enter'){
-      e.preventDefault()
-      if(!e.repeat)launch()
-      return
-    }
-    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
-    e.preventDefault()
-    if(ended || game.rolling)return
-    const input=['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)?aim:power
-    if(['ArrowRight','ArrowUp','KeyW','KeyD'].includes(e.code))input.stepUp()
-    else input.stepDown()
-    input.dispatchEvent(new Event('input'))
-  }
+  const keys=shotKeys(dialog,aim,power,launch)
   function stop(){
     cancelAnimationFrame(request)
     resize.disconnect()

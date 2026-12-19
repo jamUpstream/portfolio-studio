@@ -1,3 +1,4 @@
+import { golfId,partyId } from '../data/content.ts'
 import { activityRoute } from './guideRoute.ts'
 import { occupiedStop,soloBreaks,type GuideActivity } from './guideActivities.ts'
 import type { Position } from './collision.ts'
@@ -10,8 +11,9 @@ const aisle=(room:Layout)=>room.bowling ? {x:0,z:2.68} : center
 
 // Stay on the rug side of the doors, including their landing spots.
 function clear(room:Layout,x:number,z:number,crossing=false) {
-  if (Math.abs(x)>room.halfWidth-.64 || z< -3.7 || z>3.95) return false
-  if (!crossing && Math.abs(z-doorZ)<.88 && (((room.previous || room.partyDoor) && x< -4) || (room.next && x>4))) return false
+  if (Math.abs(x)>room.halfWidth-.64 || z<.8-room.halfDepth || z>room.halfDepth-.55) return false
+  const doorBuffer=room.golf ? room.halfWidth-2 : 4
+  if (!crossing && Math.abs(z-doorZ)<.88 && (((room.previous || room.partyDoor) && x< -doorBuffer) || (room.next && x>doorBuffer))) return false
   return !room.obstacles.some(b=>Math.hypot(
     Math.max(0,b.minX-x,x-b.maxX), Math.max(0,b.minZ-z,z-b.maxZ)
   )<.42)
@@ -19,19 +21,24 @@ function clear(room:Layout,x:number,z:number,crossing=false) {
 
 // Prefer a shoulder, leaving the axis behind the visitor clear for the camera.
 // A seated guest needs room to stand and a clear view from the rug.
-function shoulder(room:Layout,target:Player,guests:readonly Player[]) {
+function shoulder(room:Layout,target:Player,guests:readonly Player[],from:Position) {
   const sin=Math.sin(target.yaw), cos=Math.cos(target.yaw)
   const side=Math.sign(target.seat) || (Math.abs(sin)>.7 ? -Math.sign(sin) : 1)
   for(const radius of [1.46,1.87,2.1,2.65]) {
+    let nearest:Position|undefined
     for(const offset of [1,-1,1.4,-1.4,1.9,-1.9,2.4,-2.4,.6,-.6,2.8,-2.8]) {
       const angle=offset*side
       const lateral=radius*Math.sin(angle)
       const behind=radius*Math.cos(angle)*(target.seat ? -1 : 1)
       const x=target.x+cos*lateral+sin*behind
       const z=target.z-sin*lateral+cos*behind
-      // Reject pockets behind desks that cannot be entered from the rug.
-      if (clear(room,x,z) && guests.every(p=>Math.hypot(x-p.x,z-p.z)>.96) && path(room,aisle(room),{x,z},[])) return {x,z}
+      if(!clear(room,x,z) || guests.some(p=>Math.hypot(x-p.x,z-p.z)<=.96))continue
+      // On the narrow garden paths, stay on the near side of the visitor.
+      if(room.golf){
+        if(!nearest || distance(from,{x,z})<distance(from,nearest))nearest={x,z}
+      }else if(path(room,aisle(room),{x,z},[]))return {x,z}
     }
+    if(nearest)return nearest
   }
 }
 
@@ -50,8 +57,25 @@ function path(room:Layout,a:Position,b:Position,guests:readonly Player[],crossin
   return true
 }
 
+// A tee on the far side can take two or more turns. Work back from the
+// destination across the garden intersections until one is in sight.
+const crossings=[-12.4,-4.2,4.2,12.4].flatMap(x=>[-9.4,-.72,.72,9.4].map(z=>({x,z})))
+function gardenTurn(room:Layout,from:Position,goal:Position,guests:readonly Player[]){
+  const queue=[goal]
+  const remaining=new Set(crossings)
+  for(const end of queue){
+    for(const point of remaining){
+      if(!path(room,point,end,guests,true))continue
+      if(path(room,from,point,guests,true))return point
+      remaining.delete(point)
+      queue.push(point)
+    }
+  }
+}
+
 function waypoint(room:Layout,from:Position,goal:Position,guests:readonly Player[]) {
-  if (path(room,from,goal,guests)) return goal
+  if (path(room,from,goal,guests,room.golf)) return goal
+  if (room.golf) return gardenTurn(room,from,goal,guests)
   // Detour around a visitor or a desk. Cache this turn until the next
   // snapshot, rather than steering back toward the obstacle every frame.
   let best:Position|undefined, length=Infinity
@@ -71,12 +95,13 @@ const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5
 type Pose=Position & {speed:number,yaw:number,activity?:GuideActivity}
 
 export function roam(room:Layout,ms:number,exiting=false):Pose|undefined {
-  // The Party Room is west of Studio 01 and outside the project numbering.
-  const span=room.count+6
-  const beat=ms/3000+35
-  const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
-  const index=(section>span ? span*2-section : section)-7
-  const local=room.bowling?-7:room.cinema?-6:room.arcade?-5:room.workshop?-4:room.cafe?-3:room.court?-2:room.party?-1:room.index
+  // The west wing runs from Party (-1) to Mini Golf (-8).
+  const west=golfId-partyId+1
+  const span=room.count+west-1
+  const beat=ms/3000+5*west
+  const section=Math.floor((beat+2.5)/5)%(span*2)
+  const index=(section>span ? span*2-section : section)-west
+  const local=room.index>=partyId ? partyId-1-room.index : room.index
   if (index!==local) {
     if (!exiting) return
     const side=Math.sign(index-local)
@@ -112,7 +137,7 @@ export function createTrail() {
     if (layout!==room || !previous || target.id!==previous.id || target.seat!==previous.seat ||
         distance(previous,target)>.15 || Math.abs(previous.yaw-target.yaw)>.4 || refresh<=0) {
       const guests=others.filter(p=>p.room===layout.index && p.id!==target.id)
-      goal=stop ?? shoulder(layout,target,guests)
+      goal=stop ?? shoulder(layout,target,guests,position)
       guests.push(target)
       if (layout!==room) {
         const welcome=!room && layout.index===0 && guests.every(p=>distance(center,p)>.9)
@@ -129,7 +154,7 @@ export function createTrail() {
     const moved=Math.min(3.25*dt,remaining*(turn===goal ? 1-Math.exp(-7*dt) : 1))
     const dx=end.x-position.x,dz=end.z-position.z
     if (moved>0) position={x:position.x+dx*moved/remaining,z:position.z+dz*moved/remaining}
-    if (turn && remaining-moved<.015 && turn!==goal) turn=goal
+    if (turn && remaining-moved<.015 && turn!==goal) refresh=0
     const speed=dt>0 ? moved/dt : 0
     const facing=speed>.45 ? Math.atan2(-dx,-dz) : stop?.yaw ?? Math.atan2(position.x-target.x,position.z-target.z)
     const delta=facing-yaw
@@ -155,7 +180,8 @@ export function createTrail() {
     // back from a busy chair, cabinet or shooting circle without reserving it.
     const activity=end.activity
     if(activity && guests.some(p=>occupiedStop(layout,end!,activity,p))){
-      end={x:end.x,z:end.z+(layout.cafe||layout.cinema?-1.18:1.18),yaw:end.yaw,speed:0}
+      end=layout.golf ? {x:end.x+1.8,z:end.z,yaw:end.yaw,speed:0}
+        : {x:end.x,z:end.z+(layout.cafe||layout.cinema?-1.18:1.18),yaw:end.yaw,speed:0}
     }
     if (room!==layout) {
       room=layout
@@ -165,9 +191,11 @@ export function createTrail() {
     // Approach the door along its clear lane, and detour around furniture
     // only during the transition from following to wandering.
     let aim:Position=end
-    const lane=layout.halfWidth-2.2
-    if (Math.abs(end.x)>lane && Math.abs(position.z-doorZ)>.05) aim={x:Math.sign(end.x)*lane,z:doorZ}
-    if (Math.abs(aim.x)<=lane && !path(layout,position,aim,[],true)) aim=waypoint(layout,position,aim,[]) ?? aisle(layout)
+    if(!path(layout,position,end,[],true)){
+      const lane=layout.halfWidth-2.2
+      if(Math.abs(end.x)>lane)aim={x:Math.sign(end.x)*lane,z:doorZ}
+      aim=waypoint(layout,position,aim,[]) ?? position
+    }
     const gap=distance(position,aim)
     const moved=Math.min(2.6*dt,gap)
     const dx=aim.x-position.x,dz=aim.z-position.z

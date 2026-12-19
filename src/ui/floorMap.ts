@@ -1,3 +1,4 @@
+import { golfTees } from '../player/arcade.ts'
 import { travelCopy } from '../data/content.ts'
 import type { Position } from '../player/collision.ts'
 import type { Layout } from '../world/layout.ts'
@@ -46,6 +47,18 @@ export function floorMap() {
   function draw(layout:Layout) {
     const {halfWidth,party,previous,partyDoor,next,index}=layout
     const w=10*halfWidth
+    if(layout.golf){
+      map.setAttribute('viewBox','-162 -122 324 244')
+      walls.setAttribute('d','M150 0V-110H-150V110H150V17')
+      furnishings.replaceChildren(svg('rect',{x:-150,y:-110,width:300,height:220,fill:'var(--plan-floor)'}))
+      for(const [i,p] of golfTees.entries()){
+        const label=svg('text',{y:6,'font-size':18,fill:'currentColor'})
+        label.textContent=String(i+1)
+        station('golf',{x:p.x,z:p.z-4.45},55,68).append(label)
+      }
+      exit(1,w)
+      return
+    }
     map.setAttribute('viewBox',(-w-10)+' -50 '+(2*w+20)+(index===0?' 134':' 100'))
     walls.setAttribute('d','M-10 45H-'+w+'V17'+(previous || partyDoor?'M-'+w+' 0':'V0')+
       'V-45H'+w+'V0'+(next?'M'+w+' 17':'V17')+'V45H'+(index?'-10':'10'))
@@ -128,7 +141,7 @@ export function floorMap() {
       draw(room)
     }
     const location = 'translate('+(position.x*10).toFixed(1)+' '+(position.z*10).toFixed(1)+')'
-    const transform = location+' rotate('+Math.round(-yaw*180/Math.PI)+')'
+    const transform = location+' rotate('+Math.round(-yaw*180/Math.PI)+')'+(layout.golf?' scale(1.7)':'')
     if (transform!==pose) {
       visitor.setAttribute('transform',transform)
       halo.setAttribute('transform',location)

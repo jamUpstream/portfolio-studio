@@ -101,8 +101,9 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const { halfWidth } = layout
   const contents = new Group()
   contents.name = 'Furniture'
-  scene.add(contents, floorShadows(layout))
-  if (!layout.party && !layout.court && !layout.cafe && !layout.arcade && !layout.cinema && !layout.bowling) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
+  scene.add(contents)
+  if(!layout.golf)scene.add(floorShadows(layout))
+  if (!layout.party && !layout.court && !layout.cafe && !layout.arcade && !layout.cinema && !layout.bowling && !layout.golf) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
   const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
   function stand(target:string,mini:boolean) {
     const prop=createHeartStand(mini)
@@ -145,7 +146,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   for (const {x,z,height} of layout.pots) contents.add(at(plant(height,height<1),x,0,z))
   const shelves = new Group()
   for (const side of [-1,1]) {
-    if(layout.bowling || layout.cinema || layout.cafe || layout.workshop || layout.arcade)break
+    if(layout.golf || layout.bowling || layout.cinema || layout.cafe || layout.workshop || layout.arcade)break
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
     if (!layout.party && !layout.court && !layout.cafe) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }
