@@ -63,7 +63,7 @@ function floorShadows(layout: Layout) {
     for (const side of [-1,1]) shadows.push(patch(layout.counter.x+side*.5,layout.counter.z,.66))
   }
   for (const {x,z} of layout.benches) {
-    for (const offset of [-1,1]) shadows.push(patch(x+offset*(layout.party?.7:1),z,.98))
+    for (const offset of [-1,1]) shadows.push(patch(x+offset*(layout.cafe?.43:layout.party?.7:1),z,.98))
   }
   return new Mesh(mergeGeometries(shadows),new MeshBasicMaterial({
     vertexColors:true, transparent:true, depthWrite:false, color:0x64442e,
@@ -95,7 +95,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   const contents = new Group()
   contents.name = 'Furniture'
   scene.add(contents, floorShadows(layout))
-  if (!layout.party && !layout.court) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
+  if (!layout.party && !layout.court && !layout.cafe) scene.add(at(createRug(halfWidth*2-5.1),0,0,.55))
   const hearts=new Map<string,ReturnType<typeof createHeartStand>>()
   function stand(target:string,mini:boolean) {
     const prop=createHeartStand(mini)
@@ -116,7 +116,7 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   let portrait: Mesh | undefined
   if (layout.index === 0) {
     portrait = mainStations(contents,layout,profile)
-  } else {
+  } else if (!layout.cafe) {
     for (const {x,z} of layout.benches) {
       const bench=at(createBench(layout.index + Number(x>0)),x,0,z,Math.PI)
       if (layout.party) bench.scale.x=1.72/2.36
@@ -138,8 +138,9 @@ export function furnish(scene: Group, layout: Layout, profile?: Profile) {
   for (const {x,z,height} of layout.pots) contents.add(at(plant(height,height<1),x,0,z))
   const shelves = new Group()
   for (const side of [-1,1]) {
+    if(layout.cafe)break
     for (const y of [2.96,3.77]) shelves.add(at(shelf(side),side*(halfWidth-.95),y,-4.24))
-    if (!layout.party && !layout.court) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
+    if (!layout.party && !layout.court && !layout.cafe) shelves.add(at(plant(.57),side*1.48,1.169,-4.31))
   }
   scene.add(shelves)
 

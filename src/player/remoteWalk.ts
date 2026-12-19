@@ -1,4 +1,4 @@
-import { partyId } from '../data/content.ts'
+import { cafeId, partyId } from '../data/content.ts'
 import type { Player } from './presence.ts'
 
 // Play each step over its server interval. The first step leaves a little
@@ -9,7 +9,7 @@ export function remoteWalk(first:Player) {
   const pose={x:first.x,z:first.z,yaw:first.yaw}
   function reset() {
     steps.length=0
-    pose.x=last.seat && last.room!==partyId ? last.seat*3.75 : last.x
+    pose.x=last.seat && last.room!==partyId && last.room!==cafeId ? last.seat*3.75 : last.x
     pose.z=last.seat ? 3.4 : last.z
     pose.yaw=last.seat ? 0 : last.yaw
   }

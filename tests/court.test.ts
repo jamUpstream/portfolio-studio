@@ -6,12 +6,12 @@ import { defaultLook } from '../src/player/look.ts'
 import { readPlayer } from '../src/player/presence.ts'
 import { practice,spots,nearSpot,aimLevel,launch,path,flight } from '../src/player/shots.ts'
 
-test('court west of party has only an east door, clear spots and no seats',()=>{
+test('court links the café and party, clear spots and no seats',()=>{
   const court=createCourtLayout(3),party=createPartyLayout(3)
   assert.equal(connectingRoom(party,-1),courtId)
   assert.equal(connectingRoom(court,1),partyId)
   assert.equal(doorSide({x:8.14,z:doorZ},court),1)
-  assert.equal(doorSide({x:-8.14,z:doorZ},court),0)
+  assert.equal(doorSide({x:-8.14,z:doorZ},court),-1)
   assert.equal(court.benches.length,0)
   assert.equal(court.desks.length,0)
   for(const p of spots){
@@ -23,7 +23,7 @@ test('court west of party has only an east door, clear spots and no seats',()=>{
 test('court presence accepts full width and rejects seats, out-of-bounds and unknown rooms',()=>{
   const guest={id:'00000000-0000-4000-8000-000000000001',owner:false,name:'Mango',look:defaultLook,room:courtId,x:8.49,z:3.99,yaw:0,seat:0,updated_at:new Date().toISOString()}
   assert.ok(readPlayer(guest))
-  for(const values of [{room:1002},{seat:1},{x:-8.51},{z:4.1}])assert.equal(readPlayer({...guest,...values}),undefined)
+  for(const values of [{room:1003},{seat:1},{x:-8.51},{z:4.1}])assert.equal(readPlayer({...guest,...values}),undefined)
 })
 test('timing repeats and every good shot drops through the hoop while early and late shots deflect',()=>{
   assert.equal(aimLevel(0),0)

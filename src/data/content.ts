@@ -23,6 +23,11 @@ export const projectCopy = {
   email:'jamtercenio1223@gmail.com', classic:'Classic view',
 }
 
+export const cafeId = 1002
+export const cafeCopy = {
+  name:'Rooftop Café', activity:'Coffee & conversation', enter:'Enter Rooftop Café', back:'Return to Half Court',
+  counter:'Coffee bar', serve:'Take a coffee', returnCup:'Return cup', tip:'Take a seat to sip your coffee.',
+}
 export const courtId = 1001
 export const courtCopy = {
   name:'Half Court', activity:'Basketball', enter:'Enter Half Court', back:'Return to Party Room',
@@ -31,7 +36,7 @@ export const courtCopy = {
 }
 export const partyId = 1000
 export const partyCopy = {name:'Party Room',activity:'Music & dancing',back:'Return to Studio 01',enter:'Enter Party Room'}
-export const studioLabel = (number: number) => number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
+export const studioLabel = (number: number) => number===cafeId+1 ? cafeCopy.name : number===courtId+1 ? courtCopy.name : number===partyId+1 ? partyCopy.name : 'Studio ' + String(number).padStart(2, '0')
 
 export const landscapes={hills:'Sage Hills',coast:'Island Coast',city:'City Lights'} as const
 export type Landscape=keyof typeof landscapes
@@ -99,6 +104,7 @@ export const chatCopy = {
 }
 
 export const seatCopy = {
+  coffee:cafeCopy.serve,returnCup:cafeCopy.returnCup,
   aim:'Aim',shoot:'Shoot',
   openDoors:'Open terrace doors',closeDoors:'Close terrace doors',clearDoors:'Move clear to close',stepBack:'Step back to open',
   sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
@@ -107,7 +113,7 @@ export const roomCopy = {
   section: 'Studio navigation', lounge:'Studio lounge', welcome:'Welcome',
   previous: 'Previous studio',
   next: 'Next studio',
-  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device.',
+  guide: 'The terrace is behind you in Studio 01. Walk up to the double doors and press E or tap the prompt. Walk into a numbered green door to change studios, or use the arrows at the top. At a bench, press E or tap Sit. Move or choose Stand to get up. Use the left door in Studio 01 or Stations to visit the Party Room. Press Q or tap Dance to pick a move. Walk or choose Stop to end it. Go left from the Party Room for Half Court. On a circle, press E or tap Aim, then Shoot in the green zone. Walking cancels aiming. Your best streak stays on this device. Go left from Half Court for Rooftop Café. Press E or tap at the coffee bar to take a cup, then sit in a chair to sip it.',
   range: (first: number, last: number) => first===last
     ? 'Project ' + String(first).padStart(2,'0')
     : 'Projects ' + String(first).padStart(2,'0') + '–' + String(last).padStart(2,'0'),

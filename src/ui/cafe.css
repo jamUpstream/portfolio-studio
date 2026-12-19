@@ -1,0 +1,28 @@
+.coffee-bar,.coffee-tip {
+  position:fixed;
+  pointer-events:none;
+  border-radius:14px;
+  padding:9px 13px;
+  background:#30251eee;
+  color:#fff6de;
+  border:1px solid #ffdfab55;
+  font-size:13px;
+  font-weight:600;
+  text-align:center;
+  box-shadow:var(--shadow);
+  transform:translate(-50%,-50%);
+}
+.coffee-tip {
+  bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 112px);
+  left:50%;
+  width:max-content;
+  max-width:calc(100vw - 138px);
+  transform:translateX(-50%);
+}
+@media(max-width:615px) and (orientation:portrait) {
+  .coffee-tip {bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 174px)}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .coffee-tip {left:var(--left);top:38%;bottom:auto;transform:none;max-width:25vw}
+}
+#controls:has(#chat-panel:not([hidden])) :is(.coffee-bar,.coffee-tip) {visibility:hidden}

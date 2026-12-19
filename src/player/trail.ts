@@ -67,11 +67,11 @@ function waypoint(room:Layout,from:Position,goal:Position,guests:readonly Player
 const stops=[[-5.08,doorZ],[-2.25,doorZ],[-1.4,-1.3],[1.45,-1.3],[2.25,doorZ],[5.08,doorZ]] as const
 export function roam(room:Layout,ms:number,exiting=false) {
   // The Party Room is west of Studio 01 and outside the project numbering.
-  const span=room.count+1
-  const beat=ms/3000+10
+  const span=room.count+2
+  const beat=ms/3000+15
   const section=span ? Math.floor((beat+2.5)/5)%(span*2) : 0
-  const index=(section>span ? span*2-section : section)-2
-  const local=room.court?-2:room.party?-1:room.index
+  const index=(section>span ? span*2-section : section)-3
+  const local=room.cafe?-3:room.court?-2:room.party?-1:room.index
   if (index!==local) {
     if (!exiting) return
     const side=Math.sign(index-local)

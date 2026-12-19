@@ -58,7 +58,14 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   let contents = layout && furnish(room,layout,profile)
   let danceLights:((dt:number,reduced:boolean)=>void)|undefined
   let court:ReturnType<typeof import('./court.ts').createCourt>|undefined
+  let cafe:ReturnType<typeof import('./cafe.ts').createCafe>|undefined
   function stage(next:Layout) {
+    shell.visible=!next.cafe
+    ground.position.y=next.cafe?-2.8:0
+    cafe=undefined
+    if(next.cafe) void import('./cafe.ts').then(({createCafe})=>{
+      if(layout===next && room.parent) cafe=createCafe(room)
+    })
     court=undefined
     if(next.court) void import('./court.ts').then(({createCourt})=>{
       if(layout===next && room.parent) court=createCourt(room)
@@ -117,7 +124,8 @@ export function createStudio(layout?: Layout, profile?: Profile) {
     contents?.place(progress)
   }
   function updateCutaway(eye: Vector3, visitor?: Vector3, dt = 0) {
-    cutShell(eye,visitor)
+    if(!layout?.cafe) cutShell(eye,visitor)
+    cafe?.cutaway(eye,visitor)
     if(court) court.hoop.visible=eye.z> -2.8
     if(terrace?.root.visible)terrace.cutaway(eye,visitor)
     const booth=layout?.party && room.getObjectByName("Party stage")
@@ -189,7 +197,7 @@ export function createStudio(layout?: Layout, profile?: Profile) {
   camera.position.set(0, 4.3, 10)
   camera.lookAt(0, 1.61, -.1)
   updateCutaway(camera.position)
-  return { scene, camera, sun, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
+  return { scene, camera, sun, get cafe(){return cafe}, get court(){return court}, get gate(){return layout?.index===0?terrace?.gate:undefined}, outlook, setScenery, setNight:orbit.setNight, animate, get layout() { return layout }, setRoom, setVisits, setHearts, updateCutaway, placeFurniture }
 }
 
 export function frameStudio(camera: PerspectiveCamera, width: number, height: number) {

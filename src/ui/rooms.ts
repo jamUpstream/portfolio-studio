@@ -1,4 +1,4 @@
-import { courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
+import { cafeCopy, courtCopy, partyCopy, roomCopy, studioLabel } from '../data/content.ts'
 import { connectingRoom, type Layout } from '../world/layout.ts'
 
 export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index: number) => void) {
@@ -35,10 +35,10 @@ export function bindRooms(controls: HTMLElement, initial: Layout, visit: (index:
   }
   function show(room: Layout) {
     current = room
-    setArrow(back,room.previous || room.partyDoor,room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
-    setArrow(onward,room.next,room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
-    if (room.party || room.court) {
-      const copy=room.court?courtCopy:partyCopy
+    setArrow(back,room.previous || room.partyDoor,room.court ? cafeCopy.enter : room.party ? courtCopy.enter : room.partyDoor ? partyCopy.enter : roomCopy.previous)
+    setArrow(onward,room.next,room.cafe ? cafeCopy.back : room.court ? courtCopy.back : room.party ? partyCopy.back : roomCopy.next)
+    if (room.party || room.court || room.cafe) {
+      const copy=room.cafe?cafeCopy:room.court?courtCopy:partyCopy
       label.textContent = copy.name
       label.dataset.short = copy.name.split(' ')[0]!
       range.textContent = copy.activity
