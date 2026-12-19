@@ -1,8 +1,10 @@
 import { RealtimeClient } from '@supabase/realtime-js'
 import { movement, readPlayer, type Player, type Pose } from '../player/presence.ts'
+import { connectChat, type ChatHooks } from './chat.ts'
 import { createRoster } from '../player/roster.ts'
 
 type Hooks = {
+  chat:ChatHooks
   pose:()=>Pose
   roster:(self:Player|undefined, peers:Player[])=>void
   join:(peers:Player[])=>void
@@ -17,6 +19,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   const headers = {apikey:key,'Content-Type':'application/json'}
   const roster = createRoster()
   const socket = new RealtimeClient(base.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:key}})
+  const chat=connectChat(base,headers,token,socket,hooks.chat)
   let self:Player|undefined
   let lastFrame='', lastSend=0, retryAt=0, lastFetch=0, skew=0
   let busy=false, closed=false, connected=false, fetching=false, initial=true
@@ -26,6 +29,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   function notify() {
     roster.expire(Date.now()+skew)
     hooks.roster(self,self ? roster.list(self.id) : [])
+    chat.identity(self)
   }
   async function snapshot() {
     if (closed || fetching || !self) return
@@ -155,6 +159,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
     window.removeEventListener('pagehide',hide)
     window.removeEventListener('pageshow',show)
     leave()
+    chat.dispose()
     void socket.disconnect()
   }
   function hide(e:PageTransitionEvent) {
@@ -166,7 +171,7 @@ export function connect(url:string,key:string,ticket:string|undefined,hooks:Hook
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',show)
   void send()
-  return {dispose,
+  return {dispose,chat,
     request(side:number,room:number) {
       if (!self) return false
       claim={side,room}

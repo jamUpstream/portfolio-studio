@@ -53,7 +53,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.visit(index)
   })
   const info = bindProjects(controls,scene,camera,records.length,input.reset)
-  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,readTicket(ticketHash))
+  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,input.reset,readTicket(ticketHash))
   const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{

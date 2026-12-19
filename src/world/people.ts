@@ -1,4 +1,4 @@
-import { MathUtils, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { MathUtils, Vector3, type Object3D, type PerspectiveCamera, type Scene } from 'three'
 import { liveCopy, studioLabel } from '../data/content.ts'
 import type { Player } from '../player/presence.ts'
 import type { Look } from '../player/look.ts'
@@ -10,7 +10,8 @@ import { disposeModels } from './studio.ts'
 
 type Rig = ReturnType<typeof createVisitor>
 
-export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTMLElement, make:(look:Look)=>Rig) {
+export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTMLElement,
+  make:(look:Look)=>Rig, greet?:(player:Player)=>void) {
   const names = element('div'), status = element('div'), arrival = element('div')
   names.id = 'people'
   status.id = 'live-status'
@@ -20,6 +21,30 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
   controls.append(names,status,arrival)
   let known:Set<string>|undefined
   let cueTime = 0, cueId = ''
+  let localId:string|undefined, currentRoom:number|undefined
+  const speech = new Map<string,{node:HTMLDivElement,width:number,height:number,timer:ReturnType<typeof setTimeout>}>()
+
+  function clearBubble(id:string) {
+    const message = speech.get(id)
+    if (!message) return
+    clearTimeout(message.timer)
+    message.node.remove()
+    speech.delete(id)
+  }
+  function bubble(id:string, body:string) {
+    if (document.hidden || (id!==localId && peers.get(id)?.label.hidden!==false)) return
+    clearBubble(id)
+    const node = element('div','','speech-bubble')
+    node.dataset.playerId = id
+    node.setAttribute('aria-hidden','true') // The accessible text is in the feed.
+    node.append(element('span',Array.from(body).slice(0,200).join('')))
+    names.append(node)
+    // Measure only on arrival. A short greeting needs less space than three lines.
+    const width=node.offsetWidth, height=node.offsetHeight
+    node.hidden = true
+    // Modal dialogs pause the 3D loop. Bubbles still expire in real time.
+    speech.set(id,{node,width,height,timer:setTimeout(()=>clearBubble(id),5000)})
+  }
 
   // Remote characters never enter the local collision or input systems.
   function spawn(player:Player) {
@@ -31,7 +56,16 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
     root.position.set(player.x,0,player.z)
     root.rotation.y = player.yaw
     scene.add(root)
-    const label = element('span',player.name,player.owner ? 'person-label is-owner' : 'person-label')
+    const label = element(greet ? 'button' : 'span',player.name,player.owner ? 'person-label is-owner' : 'person-label')
+    if (greet) {
+      label.setAttribute('type','button')
+      label.setAttribute('aria-label',liveCopy.greet(player.name))
+      label.title = liveCopy.greet(player.name)
+      label.onclick = ()=>{
+        const peer = peers.get(player.id)
+        if (peer && !peer.label.hidden) greet(peer.player)
+      }
+    }
     label.hidden = true
     names.append(label)
     return {root,animate,shadow,label,player,walk:remoteWalk(player),sitting:0,lastX:-1,lastY:-1}
@@ -39,6 +73,7 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
   const peers = new Map<string,ReturnType<typeof spawn>>()
   function remove(id:string) {
     const peer = peers.get(id)!
+    clearBubble(id)
     peer.root.removeFromParent()
     disposeModels(peer.root)
     peer.label.remove()
@@ -46,6 +81,11 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
   }
 
   function update(self:Player|undefined, others:readonly Player[], room:number) {
+    if (localId!==self?.id || room!==currentRoom) {
+      for (const id of speech.keys()) clearBubble(id)
+    }
+    currentRoom = room
+    localId = self?.id
     const roster = self ? others : []
     const owner = self?.owner ? self : roster.find(p=>p.owner)
     const identity = self && !self.owner && roster.length ? liveCopy.you+' · '+self.name : ''
@@ -86,13 +126,57 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
   }
 
   const point = new Vector3()
+  let localRoot:Object3D|undefined
   function step(dt:number,reduced:boolean) {
     if (!arrival.hidden && (cueTime-=dt)<=0) arrival.hidden = true
-    if (!peers.size) return
+    if (!peers.size && !speech.size) return
     const {clientWidth:w,clientHeight:h} = document.documentElement
-    const occupied:{x:number,y:number}[]=[]
+    const occupied:{x:number,top:number,bottom:number,width:number}[]=[]
+
+    // A name and its speech share an anchor. Stack neighbors above the
+    // whole group so their name buttons remain reachable on small screens.
+    function project(id:string,root:Object3D,height:number,peer?:ReturnType<typeof spawn>) {
+      point.copy(root.position).setY(height).project(camera)
+      const center = Math.round((1+point.x)*w/2)
+      let bottom = Math.round((1-point.y)*h/2)
+      let message = speech.get(id)
+      const width = Math.max(peer ? 136 : 0, message ? message.width+6 : 0)
+      const left = MathUtils.clamp(center,width/2+8,w-width/2-8)
+      const labelHeight = peer ? 44 : 0
+      const heightNeeded = labelHeight+(message ? message.height+10 : 0)
+      const outside = !root.visible || point.z<0 || point.z>1 || center<0 || center>w || bottom>h-52
+      while (!outside) {
+        const overlap=occupied.find(box=>Math.abs(left-box.x)<(width+box.width)/2 &&
+          bottom>box.top && bottom-heightNeeded<box.bottom)
+        if (!overlap) break
+        bottom=overlap.top
+      }
+      const hidden = outside || bottom-labelHeight<58
+      if (peer && hidden!==peer.label.hidden) peer.label.hidden = hidden
+      if (message && (hidden || bottom-heightNeeded<58)) {
+        clearBubble(id)
+        message=undefined
+      }
+      if (hidden || (!peer && !message)) return
+      const top = bottom-(message ? heightNeeded : labelHeight)
+      occupied.push({x:left,top,bottom,width})
+      if (peer && (left!==peer.lastX || bottom!==peer.lastY)) {
+        peer.lastX = left
+        peer.lastY = bottom
+        peer.label.style.transform = 'translate('+left+'px,'+bottom+'px) translate(-50%,-100%)'
+      }
+      if (message) {
+        message.node.style.transform = 'translate('+left+'px,'+(bottom-labelHeight-8)+'px) translate(-50%,-100%)'
+        message.node.hidden = false
+      }
+    }
+    if (localId && speech.has(localId)) {
+      if (!localRoot?.parent) localRoot=scene.getObjectByName('Visitor')
+      if (localRoot) project(localId,localRoot,(localRoot.getObjectByName('Head')?.position.y ?? .92)+.89)
+      else clearBubble(localId)
+    }
     for (const peer of peers.values()) {
-      const {player,root,label} = peer
+      const {player,root} = peer
       const seat = player.seat
       const moved=peer.walk.advance(dt,reduced)
       const {x,z,yaw}=peer.walk.pose
@@ -102,28 +186,11 @@ export function createPeople(scene:Scene, camera:PerspectiveCamera, controls:HTM
       peer.sitting = Number(!!seat)
       peer.animate(dt,moved,reduced,0,0,peer.sitting)
 
-      point.copy(root.position).setY(1.81+.315*peer.sitting).project(camera)
-      const center = Math.round((1+point.x)*w/2)
-      let top = Math.round((1-point.y)*h/2)
-      if (point.z<0 || point.z>1 || center<0 || center>w || top>h-52) {
-        if (!label.hidden) label.hidden = true
-        continue
-      }
-      const left = MathUtils.clamp(center,76,w-76)
-      // Stagger nearby names without shifting their horizontal anchors.
-      while (occupied.some(p=>Math.abs(left-p.x)<130 && Math.abs(top-p.y)<29)) top-=29
-      const hidden = top<90
-      if (hidden!==label.hidden) label.hidden = hidden
-      if (hidden) continue
-      occupied.push({x:left,y:top})
-      if (left!==peer.lastX || top!==peer.lastY) {
-        peer.lastX = left
-        peer.lastY = top
-        label.style.transform = 'translate('+left+'px,'+top+'px) translate(-50%,-100%)'
-      }
+      project(player.id,root,1.81+.315*peer.sitting,peer)
     }
   }
-  return {update,step,dispose() {
+  return {update,step,bubble,clearBubble,dispose() {
+    for (const id of speech.keys()) clearBubble(id)
     for (const id of peers.keys()) remove(id)
     names.remove()
     status.remove()

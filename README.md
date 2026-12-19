@@ -33,7 +33,7 @@ Copy [.env.example](.env.example) to `.env.local` for local development. The opt
 | --- | --- |
 | `VITE_SUPABASE_URL` | Supabase project URL, paired with the publishable key |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Public browser key for the same project |
-| `VITE_STUDIO_LIVE` | Optional shared visits. Use `true` with the presence migration or `false` for solo mode |
+| `VITE_STUDIO_LIVE` | Optional shared visits. Use `true` with the presence and chat migrations or `false` for solo mode |
 | `VITE_CLASSIC_URL` | Optional destination for Classic view. Defaults to [James’s portfolio](https://jam-isdev.vercel.app/) |
 | `VITE_ASSET_STORE_URL` | Optional public HTTPS product page for the [Blender asset pack](#blender-asset-pack) |
 | `VITE_SITE_URL` | Optional canonical studio origin for social sharing. Defaults to the Vercel production hostname when available |
@@ -42,9 +42,17 @@ Vite embeds public variables in browser code. Keep service-role keys, secret key
 
 ## Live visits
 
-Shared visits default to off outside James’s production Studio. Enable only after installing the main portfolio schema including `20261219001500_studio_presence.sql` and configuring both Supabase variables. The CMS owner enters through **Site content → Join as James** with a single-use ticket. Guest browsers never receive admin credentials.
+Shared visits default to off outside James’s production Studio. Enable only after installing the main portfolio schema including `20261219001500_studio_presence.sql` followed by `20261219010000_studio_chat.sql` and configuring both Supabase variables. The CMS owner enters through **Site content → Join as James** with a single-use ticket. Guest browsers never receive admin credentials.
 
 In live mode, the interactive view sends a random session token and your outfit, room, position, facing and seat to Supabase. Other visitors see a generated name and the current avatar state. Leaving releases the session. Inactive players disappear after 30 seconds and the server allows a short reconnect window. Up to 24 guests can share the Studio with James. When full or disconnected, visitors can explore solo while the client retries.
+
+### Studio chat
+
+Open the speech icon above the map or joystick to read the conversation. Use a visitor’s name button to offer a public greeting. Press Escape to return to the Studio. The mute button hides that sender’s messages and speech bubbles for this visit. Chat is optional and requires live mode.
+
+Messages are public to every room for 24 hours, even after the sender leaves. Each message contains the sender’s public player ID, name and owner status along with plain text and server timestamps. The server accepts up to 200 characters and one message every two seconds per active player. It validates the session and stores a private retry receipt to prevent duplicate sends. The latest 40 messages load first.
+
+The chat migration adds the message table to Supabase Realtime and enables pg_cron. Row-level security excludes expired posts immediately. The `studio-chat-expiry` job runs every minute and removes expired rows and their retry receipts. If hosting your own copy, verify the job is active and that anonymous clients have read-only table access. The public build uses procedural art and supports solo play without Supabase.
 
 ## Check and deploy
 

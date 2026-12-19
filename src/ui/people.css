@@ -4,7 +4,7 @@
   overflow:hidden;
   pointer-events:none;
 }
-.person-label, #live-status, #live-arrival {
+#controls .person-label, #live-status, #live-arrival {
   pointer-events:none;
   box-sizing:border-box;
   box-shadow:var(--shadow);
@@ -15,20 +15,74 @@
   white-space:nowrap;
   border-radius:20px;
 }
-.person-label {
+#controls .person-label {
   position:absolute;
   top:0;
   left:0;
-  padding:5px 10px;
+  min-width:44px;
+  min-height:44px;
+  padding:0 10px;
   max-width:130px;
   overflow:hidden;
   text-overflow:ellipsis;
-  background:#2c312df2;
+  background:transparent;
+  box-shadow:none;
+  isolation:isolate;
   color:#faf9f4;
 }
-.person-label.is-owner {
-  background:#d5e5d4;
+#controls button.person-label { pointer-events:auto }
+#controls span.person-label { line-height:44px; text-align:center }
+#controls .person-label.is-owner {
+  --label-fill:#d5e5d4;
   color:#203c2c;
+}
+.person-label::after {
+  content:'';
+  position:absolute;
+  inset:7px 0;
+  z-index:-1;
+  background:var(--label-fill,#2c312df2);
+  border-radius:20px;
+  box-shadow:var(--shadow);
+}
+button.person-label:is(:hover,:focus-visible)::after {
+  box-shadow:inset 0 0 0 2px var(--sage,#92b498);
+}
+#people:has(button:focus-visible) { z-index:3 }
+.speech-bubble {
+  position:absolute;
+  inset:0 auto auto 0;
+  box-sizing:border-box;
+  max-width:min(210px,calc(100vw - 16px));
+  width:max-content;
+  padding:8px 12px;
+  background:var(--paper);
+  color:var(--ink,#222522);
+  font-size:13px;
+  font-weight:550;
+  line-height:17px;
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  text-align:center;
+  pointer-events:none;
+}
+.speech-bubble span {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  unicode-bidi:plaintext;
+}
+.speech-bubble::after {
+  content:'';
+  position:absolute;
+  left:50%;
+  bottom:-4px;
+  width:9px;
+  height:9px;
+  background:inherit;
+  transform:translateX(-50%) rotate(45deg);
 }
 .person-label.is-owner::before, #live-status::before {
   content:'';

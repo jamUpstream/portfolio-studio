@@ -47,10 +47,22 @@ export const travelCopy = {
 }
 
 export const liveCopy = {
+  greet:(name:string)=>`Say hi to ${name}`,
   owner:'Live • James', you:'You', arrived:(name:string,room:number)=>`${name} joined ${studioLabel(room+1)}`,
   expired:'Owner link expired. Join again from Site content.',
   offline:'Playing solo. Reconnecting…', full:'Studio full. Playing solo for now.',
 }
+export const chatCopy = {
+  title:'Studio chat', open:'Chat', unread:'Chat, new messages', close:'Close chat',
+  notice:'Public across all rooms for 24 hours.', empty:'No messages yet. Say hello!',
+  offline:'Chat is reconnecting…', older:'Load earlier messages', loading:'Loading…',
+  failed:'Unable to load messages. Try again.', placeholder:'Write a message…', send:'Send message',
+  mute:'Mute', unmute:'Unmute', muted:'Messages muted', you:'You', owner:'Owner',
+  hi:'Say hi', back:'Say hi back', cancel:'Cancel greeting', tooLong:'Keep messages to 200 characters.',
+  rate:'Wait two seconds between messages.', retry:'Couldn’t confirm delivery. Try sending again.',
+  greeting:(name:string,back:boolean)=>back ? `Hi back, ${name}!` : `Hi, ${name}!`,
+}
+
 export const seatCopy = {sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
 
 export const roomCopy = {

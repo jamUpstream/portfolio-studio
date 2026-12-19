@@ -2,7 +2,8 @@ import type { createWalk } from '../player/walk.ts'
 import type { createStudio } from './studio.ts'
 import type { createVisitor } from '../player/visitor.ts'
 import type { Look } from '../player/look.ts'
-import { liveCopy } from '../data/content.ts'
+import { createChat } from '../ui/chat.ts'
+import { chatCopy, liveCopy } from '../data/content.ts'
 import { entranceSpot, type Player } from '../player/presence.ts'
 import { nearBench } from '../player/seating.ts'
 import { entry } from '../player/travel.ts'
@@ -10,14 +11,22 @@ import { createPeople } from './people.ts'
 import '../ui/people.css'
 
 export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnType<typeof createWalk>,
-  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,ticket?:string) {
+  controls:HTMLElement,make:(look:Look)=>ReturnType<typeof createVisitor>,guest:Look,reset:()=>void,ticket?:string) {
   const {VITE_SUPABASE_URL:url,VITE_SUPABASE_PUBLISHABLE_KEY:key,VITE_STUDIO_LIVE:live}=import.meta.env
   const enabled=live==='true' || (!live && location.origin==='https://jam-ownstudio.vercel.app')
   const params=new URLSearchParams(location.search)
   if (!enabled || !url || !key || params.has('owner-editor') ||
     (import.meta.env.DEV && params.has('preview')) || !crypto.randomUUID) return
 
-  const people=createPeople(studio.scene,studio.camera,controls,make)
+  const chat=createChat(controls,{
+    reset,
+    send:body=>session?.chat.send(body) ?? Promise.reject(Error(chatCopy.offline)),
+    older:()=>session?.chat.older() ?? Promise.reject(Error(chatCopy.offline)),
+    mute:id=>session?.chat.mute(id),
+  })
+  const people=createPeople(studio.scene,studio.camera,controls,make,player=>{
+    chat.greet(player,session?.chat.back(player) ?? false)
+  })
   const notice=document.createElement('div')
   notice.id='connection-notice'
   notice.setAttribute('role','status')
@@ -47,6 +56,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
   void import('../core/live.ts').then(({connect})=>{
     if (disposed) return
     session=connect(url,key,ticket,{
+      chat:{render:chat.render,bubble:people.bubble,clearBubble:people.clearBubble},
       pose:()=>({room:room(),x:walk.root.position.x,z:walk.root.position.z,
         yaw:walk.root.rotation.y,seat:walk.seatSide,look}),
       join(others) {
@@ -102,6 +112,7 @@ export function sharedStudio(studio:ReturnType<typeof createStudio>,walk:ReturnT
     dispose() {
       disposed=true
       session?.dispose()
+      chat.dispose()
       people.dispose()
       notice.remove()
     },

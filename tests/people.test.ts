@@ -7,14 +7,21 @@ import { createVisitor } from '../src/player/visitor.ts'
 import { createPeople } from '../src/world/people.ts'
 
 class Element {
+  tagName:string
+  constructor(tagName='div') { this.tagName=tagName }
   children: Element[] = []
   parent?: Element
   style = { transform:'' }
+  offsetWidth = 132
+  offsetHeight = 33
   hidden = false
   id = ''
   textContent = ''
   className = ''
-  setAttribute() {}
+  attributes = new Map<string,string>()
+  dataset:Record<string,string> = {}
+  onclick?:()=>void
+  setAttribute(key:string,value:string) { this.attributes.set(key,value) }
   append(...items:Element[]) {
     for (const item of items) {
       item.parent = this
@@ -26,8 +33,8 @@ class Element {
   }
 }
 
-function setup(t:test.TestContext) {
-  Object.defineProperty(globalThis,'document',{value:{documentElement:{clientWidth:900,clientHeight:900},createElement:()=>new Element()},configurable:true})
+function setup(t:test.TestContext,greet?:(player:Player)=>void) {
+  Object.defineProperty(globalThis,'document',{value:{documentElement:{clientWidth:900,clientHeight:900},createElement:(tag:string)=>new Element(tag)},configurable:true})
   t.after(()=>{Reflect.deleteProperty(globalThis,'document')})
   const controls = new Element()
   const scene = new Scene()
@@ -40,13 +47,112 @@ function setup(t:test.TestContext) {
   const people = createPeople(scene,camera,controls as unknown as HTMLElement,look=>{
     outfits.push(look)
     return createVisitor()
-  })
+  },greet)
   const element = (id:string)=>controls.children.find(el=>el.id===id)!
   const guests = ()=>scene.getObjectsByProperty('name','Remote visitor')
   const self:Player = {id:'1',name:'Pixel Pickle',look:defaultLook,owner:false,seat:0,room:0,x:0,z:2.58,yaw:0,updated_at:''}
   const peer:Player = {...self,id:'2',name:'Cache Me Outside',x:1,z:1}
-  return {controls,scene,local,element,people,self,peer,guests,outfits}
+  const bubbles = ()=>element('people').children.filter(el=>el.className==='speech-bubble')
+  return {controls,scene,camera,local,element,people,self,peer,guests,outfits,bubbles}
 }
+
+test('a name is a native greeting button and uses the current player record', t=>{
+  const hits:Player[]=[]
+  const {people,self,peer,element}=setup(t,player=>hits.push(player))
+  people.update(self,[peer],0)
+  people.step(.016,false)
+  const label=element('people').children[0]!
+  assert.equal(label.tagName,'button')
+  assert.equal(label.hidden,false)
+  assert.ok(label.attributes.get('aria-label')?.includes(peer.name))
+  const moved={...peer,x:1.1}
+  people.update(self,[moved],0)
+  label.onclick!()
+  assert.deepEqual(hits,[moved])
+  people.dispose()
+})
+
+test('plain speech follows remote steps, clears out of sight and never replays after a room change', t=>{
+  const {people,self,peer,bubbles,camera}=setup(t)
+  people.update(self,[peer],0)
+  people.step(.016,false)
+  people.bubble(peer.id,'<img onerror=alert(1)>')
+  people.step(.016,false)
+  assert.equal(bubbles().length,1)
+  const speech=bubbles()[0]!
+  assert.equal(speech.children[0]!.textContent,'<img onerror=alert(1)>')
+  const start=speech.style.transform
+  people.update(self,[{...peer,x:1.4}],0)
+  people.step(.1,false)
+  assert.notEqual(speech.style.transform,start)
+  camera.position.x=12
+  camera.updateMatrixWorld()
+  people.step(.016,false)
+  assert.equal(bubbles().length,0)
+  people.bubble(peer.id,'still out of sight')
+  camera.position.x=0
+  camera.updateMatrixWorld()
+  people.step(.016,false)
+  assert.equal(bubbles().length,0)
+  people.bubble(peer.id,'one room only')
+  people.update(self,[{...peer,room:1}],0)
+  people.bubble(peer.id,'in a different room')
+  people.update(self,[peer],0)
+  people.step(.016,false)
+  assert.equal(bubbles().length,0)
+  people.dispose()
+})
+
+test('local and seated speech tracks avatar height and clears on mute, room exit or expiry', t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {people,self,peer,bubbles,local,camera}=setup(t)
+  people.update(self,[],0)
+  people.bubble(self.id,'test')
+  people.step(.016,true)
+  const initial=bubbles()[0]!.style.transform
+  local.getObjectByName('Head')!.position.y+=.315
+  people.step(.016,true)
+  assert.notEqual(bubbles()[0]!.style.transform,initial)
+  camera.position.x=-3.75
+  camera.updateMatrixWorld()
+  const seated={...peer,room:1,seat:-1}
+  people.update({...self,room:1},[seated],1)
+  assert.equal(bubbles().length,0)
+  people.step(.016,true)
+  people.bubble(peer.id,'on a bench')
+  people.step(.016,true)
+  assert.equal(bubbles().length,1)
+  assert.ok(bubbles()[0]!.style.transform)
+  people.clearBubble(peer.id)
+  assert.equal(bubbles().length,0)
+  people.bubble(peer.id,'first')
+  t.mock.timers.tick(3000)
+  people.bubble(peer.id,'second')
+  t.mock.timers.tick(2500)
+  assert.deepEqual(bubbles().map(el=>el.children[0]!.textContent),['second'])
+  t.mock.timers.tick(3000)
+  assert.equal(bubbles().length,0)
+  people.dispose()
+})
+
+test('nearby messages stack independently and disconnect clears all speech', t=>{
+  const {people,self,peer,bubbles,element}=setup(t)
+  const other={...peer,id:'3',name:'Button Mushroom'}
+  people.update(self,[peer,other],0)
+  people.step(.016,false)
+  people.bubble(peer.id,'🙂'.repeat(210))
+  people.bubble(other.id,'Hello')
+  people.step(.016,false)
+  const [first,second]=bubbles()
+  assert.equal(Array.from(first!.children[0]!.textContent).length,200)
+  assert.notEqual(first!.style.transform,second!.style.transform)
+  people.clearBubble(peer.id)
+  assert.deepEqual(bubbles().map(node=>node.dataset.playerId),[other.id])
+  people.bubble(self.id,'Here')
+  people.update(undefined,[],0)
+  assert.equal(element('people').children.length,0)
+  people.dispose()
+})
 
 test('in-room peers interpolate, turn, change outfits and leave without touching the local rig', t=>{
   const {people,self,peer,controls,scene,local,element,guests,outfits} = setup(t)
