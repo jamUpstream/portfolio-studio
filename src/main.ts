@@ -27,6 +27,9 @@ async function getRecords(): Promise<Records> {
   return {...work,profile,profileIncomplete:incomplete}
 }
 
+// Remove the one-time owner handoff before loading the world or navigating away.
+const ticketHash=location.hash.startsWith('#studio-ticket=') ? location.hash : ''
+if (ticketHash) history.replaceState(history.state,'',location.pathname+location.search)
 const canvas = document.querySelector('canvas')!
 const fallback = document.querySelector<HTMLElement>('#fallback')!
 const reading = document.querySelector<HTMLElement>('#reading')!
@@ -62,7 +65,7 @@ function showReading() {
 
 const [studio] = await Promise.all([interactive,font])
 if (context && studio && !context.isContextLost()) {
-  studio.startStudio(canvas,context,data,showReading,theme)
+  studio.startStudio(canvas,context,data,showReading,theme,ticketHash)
 } else showReading()
 advance()
 loading.hidden = true

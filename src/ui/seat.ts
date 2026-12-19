@@ -18,7 +18,7 @@ export function bindSeat(controls:HTMLElement, activate:()=>void) {
   function key(event:KeyboardEvent) {
     if (event.code!=='KeyE' || event.defaultPrevented || event.repeat || event.isComposing ||
         event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ||
-        prompt.hidden || controls.hidden || document.hidden || document.querySelector('dialog[open]')) return
+        prompt.disabled || prompt.hidden || controls.hidden || document.hidden || document.querySelector('dialog[open]')) return
     const target = event.target
     if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input,textarea,select'))) return
     event.preventDefault()
@@ -26,12 +26,14 @@ export function bindSeat(controls:HTMLElement, activate:()=>void) {
   }
   window.addEventListener('keydown',key)
 
-  let current: 'sit'|'stand'|undefined
+  let current: keyof typeof seatCopy|undefined
   return {
-    update(action:'sit'|'stand'|undefined) {
+    update(action:keyof typeof seatCopy|undefined) {
       if (action===current) return
       current = action
       if (!action && document.activeElement===prompt) document.querySelector('canvas')?.focus({preventScroll:true})
+      prompt.disabled = action==='pending' || action==='occupied'
+      shortcut.hidden = prompt.disabled
       prompt.hidden = !action
       if (action) label.textContent = seatCopy[action]
     },

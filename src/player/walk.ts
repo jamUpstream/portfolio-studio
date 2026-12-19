@@ -20,7 +20,7 @@ function windowReveals(w: number): Box[] {
   ]
 }
 
-function contactShadow() {
+export function contactShadow() {
   const rgba = new Uint8Array(64*64*4)
   for (let y=0; y<64; y++) for (let x=0; x<64; x++) {
     const radius = Math.hypot(x-31.5, y-31.5) / 32
@@ -218,6 +218,7 @@ export function createWalk(studio: ReturnType<typeof createStudio>, rooms: reado
     updateCutaway(camera.position,root.position,reduced ? 0 : dt)
   }
   return {root, step, visit, travel, dress, startLanding, toggleSeat,
+    get seatSide() { return seat ? Math.sign(seat.bench.x) : 0 },
     get seatAction(): 'sit'|'stand'|undefined {
       if (seat) return seat.leaving ? undefined : 'stand'
       const room = studio.layout

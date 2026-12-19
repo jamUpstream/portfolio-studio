@@ -1,0 +1,179 @@
+import { RealtimeClient } from '@supabase/realtime-js'
+import { movement, readPlayer, type Player, type Pose } from '../player/presence.ts'
+import { createRoster } from '../player/roster.ts'
+
+type Hooks = {
+  pose:()=>Pose
+  roster:(self:Player|undefined, peers:Player[])=>void
+  join:(peers:Player[])=>void
+  seat:(side:number,room:number,accepted:boolean)=>void
+  notice:(message:'expired'|'offline'|'full'|undefined)=>void
+}
+
+// A session token stays in this tab's memory. Only the server assigns identity and seats.
+export function connect(url:string,key:string,ticket:string|undefined,hooks:Hooks) {
+  const base = new URL(url).origin
+  const token = crypto.randomUUID()
+  const headers = {apikey:key,'Content-Type':'application/json'}
+  const roster = createRoster()
+  const socket = new RealtimeClient(base.replace(/^http/,'ws')+'/realtime/v1',{params:{apikey:key}})
+  let self:Player|undefined
+  let lastFrame='', lastSend=0, retryAt=0, lastFetch=0, skew=0
+  let busy=false, closed=false, connected=false, fetching=false, initial=true
+  let claim:{side:number,room:number}|undefined
+  let revision=0
+
+  function notify() {
+    roster.expire(Date.now()+skew)
+    hooks.roster(self,self ? roster.list(self.id) : [])
+  }
+  async function snapshot() {
+    if (closed || fetching || !self) return
+    const before=revision
+    const start=performance.now()
+    fetching=true
+    lastFetch=start
+    try {
+      const response=await fetch(base+'/rest/v1/studio_players?select=*',{headers,cache:'no-store',signal:AbortSignal.timeout(5000)})
+      if (!response.ok) return
+      const rows:unknown[]=await response.json()
+      if (!Array.isArray(rows) || closed || !self) return
+      // Keep events received while this read was in flight. The next read repairs missed deletes.
+      if (before===revision) {
+        const ids=new Set(rows.map(p=>(p as Player)?.id))
+        for (const p of roster.list(self.id)) if (!ids.has(p.id)) roster.remove(p.id)
+      }
+      for (const row of rows) roster.receive(row)
+      if (initial) {
+        initial=false
+        // Simultaneous arrivals give the earlier session priority at the entrance.
+        const first=self
+        hooks.join(roster.list(first.id).filter(p=>p.x!==first.x || p.z!==first.z ||
+          p.updated_at<first.updated_at || (p.updated_at===first.updated_at && p.id<first.id)))
+      }
+      notify()
+    } catch { /* HTTP retry is independent of the socket. */ }
+    finally { fetching=false }
+  }
+
+  socket.channel('studio-roster')
+    .on('postgres_changes',{event:'*',schema:'public',table:'studio_players'},event=>{
+      if (closed) return
+      revision++
+      if (event.eventType==='DELETE') {
+        roster.remove(event.old.id)
+        if (self && self.id===event.old.id) {
+          if (self.owner) hooks.notice('expired')
+          self=undefined
+          lastFrame=''
+        }
+      } else roster.receive(event.new)
+      notify()
+    })
+    .subscribe(status=>{
+      connected=status==='SUBSCRIBED'
+      if (connected) void snapshot()
+    })
+
+  function leave() {
+    void fetch(base+'/rest/v1/rpc/studio_leave',{headers,method:'POST',keepalive:true,
+      body:JSON.stringify({p_token:token})}).catch(()=>{})
+  }
+
+  async function send() {
+    const now=performance.now()
+    if (busy || closed || now<retryAt) return
+    const pose=hooks.pose()
+    if (claim && claim.room!==pose.room) claim=undefined
+    const request=claim
+    const frame=movement(request ? {...pose,seat:request.side} : pose)
+    const signature=JSON.stringify(frame)
+    if (self && !request && now-lastSend < (signature===lastFrame ? 8000 : 200)) return
+    busy=true
+    lastSend=now
+    try {
+      const response=await fetch(base+'/rest/v1/rpc/studio_sync',{headers,method:'POST',
+        body:JSON.stringify({...frame,p_token:token,p_join:!self,p_ticket:ticket??null}),
+        signal:AbortSignal.timeout(5500)})
+      const json=await response.json()
+      if (closed) { leave(); return }
+      if (!response.ok) {
+        if (json.code==='42501' && ticket) {
+          ticket=undefined
+          hooks.notice('expired')
+        } else if (json.code==='28000') {
+          if (self?.owner) hooks.notice('expired')
+        } else throw Error(json.code)
+        self=undefined
+        notify()
+        return
+      }
+      const player=readPlayer(Array.isArray(json)?json[0]:json)
+      if (!player) throw Error('Invalid studio response')
+      const joining=!self
+      self=player
+      skew=Date.parse(player.updated_at)-Date.now()
+      ticket=undefined
+      lastFrame=signature
+      hooks.notice(undefined)
+      if (request && claim===request) {
+        claim=undefined
+        hooks.seat(request.side,request.room,player.seat===request.side)
+      } else if (!request && pose.seat && !player.seat) {
+        hooks.seat(pose.seat,pose.room,false)
+      }
+      notify()
+      if (joining) void snapshot()
+    } catch (e) {
+      if (closed) return
+      const full=e instanceof Error && e.message==='53300'
+      retryAt=performance.now()+(full?15000:3500)
+      self=undefined
+      claim=undefined
+      hooks.notice(full?'full':'offline')
+      notify()
+    } finally {busy=false}
+  }
+  const tick=window.setInterval(send,100)
+  const reconcile=window.setInterval(()=>{
+    if (!self) return
+    notify()
+    if (performance.now()-lastFetch>(connected?24000:3000)) void snapshot()
+  },1000)
+  function resume() {
+    retryAt=lastSend=0
+    lastFrame=''
+    void send()
+    void snapshot()
+  }
+  function dispose() {
+    if (closed) return
+    closed=true
+    clearInterval(tick)
+    clearInterval(reconcile)
+    window.removeEventListener('online',resume)
+    window.removeEventListener('pagehide',hide)
+    window.removeEventListener('pageshow',show)
+    leave()
+    void socket.disconnect()
+  }
+  function hide(e:PageTransitionEvent) {
+    if (!e.persisted) dispose()
+    else leave()
+  }
+  function show(e:PageTransitionEvent) { if(e.persisted) resume() }
+  window.addEventListener('online',resume)
+  window.addEventListener('pagehide',hide)
+  window.addEventListener('pageshow',show)
+  void send()
+  return {dispose,
+    request(side:number,room:number) {
+      if (!self) return false
+      claim={side,room}
+      void send()
+      return true
+    },
+    cancel(){ claim=undefined },
+    get pending(){return !!claim},
+  }
+}

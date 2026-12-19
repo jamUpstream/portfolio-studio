@@ -1,0 +1,52 @@
+import { welcome } from '../data/content.ts'
+import type { Layout } from '../world/layout.ts'
+import { entry } from './travel.ts'
+import { readLook, type Look } from './look.ts'
+
+export type Player = {
+  id:string, name:string, owner:boolean, look:Look, room:number,
+  x:number, z:number, yaw:number, seat:number, updated_at:string
+}
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+export function readTicket(hash:string) {
+  const ticket = hash.slice('#studio-ticket='.length)
+  if (hash.startsWith('#studio-ticket=') && uuid.test(ticket)) return ticket
+}
+
+export function readPlayer(value:unknown): Player|undefined {
+  if (!value || typeof value!=='object') return
+  const {id,name,owner,room,x,z,yaw,seat,updated_at,look:raw} = value as Player
+  const look = readLook(raw)
+  if (!look || typeof id!=='string' || !uuid.test(id) ||
+      typeof name!=='string' || !name || name.length>48 || owner!==(name===welcome.name) ||
+      !Number.isInteger(room) || room<0 || ![-1,0,1].includes(seat) ||
+      ![x,z,yaw].every(Number.isFinite) || Math.abs(x)>6 || Math.abs(z)>4.5 ||
+      typeof updated_at!=='string' || !Number.isFinite(Date.parse(updated_at))) return
+  return {id,name,owner,room,x,z,yaw,seat,updated_at,look}
+}
+
+export type Pose = Pick<Player,'room'|'x'|'z'|'yaw'|'seat'|'look'>
+const round = (value:number)=>Math.round(value*1000)/1000
+export function movement({room,x,z,yaw,seat,look}:Pose) {
+  return {p_room:room,p_x:round(x),p_z:round(z),
+    p_yaw:round(Math.atan2(Math.sin(yaw),Math.cos(yaw))),p_seat:seat,p_look:look}
+}
+
+// Try the entrance first, then work out across the rug. Other visitors never block walking.
+export function entranceSpot(others:readonly Player[], layout:Layout) {
+  const here = others.filter(p=>p.room===0)
+  // Each earlier arrival still reporting the default point also needs a landing.
+  let reserved=here.filter(p=>p.x===entry.x && p.z===entry.z).length-1
+  for (const z of [entry.z,3.55,1.66,.76,-.15,-1.06]) {
+    for (const x of [0,.96,-.96,1.92,-1.92,2.88,-2.88,3.84,-3.84]) {
+      if (layout.obstacles.some(b=>Math.hypot(Math.max(b.minX-x,0,x-b.maxX),
+        Math.max(b.minZ-z,0,z-b.maxZ))<.43)) continue
+      if (Math.hypot(x-.72,z-1.15)<.8 || Math.hypot(x+.94,z+.38)<.8) continue
+      if (here.some(p=>Math.hypot(p.x-x,p.z-z)<.84)) continue
+      if (reserved>0) { reserved--; continue }
+      return {x,z}
+    }
+  }
+  return {x:entry.x,z:entry.z}
+}

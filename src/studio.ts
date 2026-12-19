@@ -1,5 +1,7 @@
 import { PCFShadowMap, WebGLRenderer } from 'three'
 import { createVisitor } from './player/visitor.ts'
+import { readTicket } from './player/presence.ts'
+import { sharedStudio } from './world/shared.ts'
 import { guestLook } from './player/look.ts'
 import { avatars } from './ui/avatar.ts'
 import { bindInput } from './core/input.ts'
@@ -18,7 +20,7 @@ import { createStudio, disposeModels, frameStudio } from './world/studio.ts'
 
 export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingContext,
   {projects:records,incomplete,failed,profile,profileIncomplete}: Records,
-  showReading:()=>void, theme:ReturnType<typeof lighting>) {
+  showReading:()=>void, theme:ReturnType<typeof lighting>, ticketHash:string) {
   const fallback = document.querySelector<HTMLElement>('#fallback')!
   const skip = document.querySelector<HTMLAnchorElement>('#skip-studio')!
   const renderer = new WebGLRenderer({ canvas, context, antialias: true })
@@ -51,12 +53,13 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     walk.visit(index)
   })
   const info = bindProjects(controls,scene,camera,records.length,input.reset)
-  const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,walk.dress,input.reset)
+  const shared=sharedStudio(studio,walk,controls,look=>createVisitor(look),guest,readTicket(ticketHash))
+  const wardrobe = avatars(controls,look=>createVisitor(look).root,guest,profile.avatar,shared?.change ?? walk.dress,input.reset)
   const stations = bindStations(controls,profile,camera,input.reset,wardrobe.showOwner)
   const seat = bindSeat(controls,()=>{
     if (info.selected) return
     input.reset()
-    walk.toggleSeat()
+    if (!shared?.request()) walk.toggleSeat()
     seat.update(walk.seatAction)
   })
   const navigation = bindNavigation(controls,rooms,input.reset,stop=>{
@@ -69,7 +72,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (roomNav) roomNav.update(layout)
     info.update(layout,walk.root.position,false,true)
     stations.update(layout,walk.root.position,info.selected)
-    seat.update(info.selected ? undefined : walk.seatAction)
+    seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
     if (stop.kind==='project') info.focus()
     else if (stop.kind==='entry') canvas.focus({preventScroll:true})
     else stations.focus()
@@ -151,7 +154,8 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     if (roomNav) roomNav.update(studio.layout!)
     info.update(studio.layout!,walk.root.position,!!(right || forward || lookX || lookY))
     stations.update(studio.layout!,walk.root.position,info.selected)
-    seat.update(info.selected ? undefined : walk.seatAction)
+    shared?.step(dt,reducedMotion.matches,!!(right || forward))
+    seat.update(info.selected ? undefined : shared?.unavailable ?? walk.seatAction)
     navigation.update(studio.layout!,walk.root,info.nearbyId ?? stations.nearbyId)
     renderer.render(scene, camera)
   })
@@ -170,6 +174,7 @@ export function startStudio(canvas: HTMLCanvasElement, context: WebGL2RenderingC
     notice.remove()
     navigation.dispose()
     info.dispose()
+    shared?.dispose()
     seat.dispose()
     stations.dispose()
     wardrobe.dispose()

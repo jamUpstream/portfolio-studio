@@ -1,0 +1,88 @@
+#people {
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.person-label, #live-status, #live-arrival {
+  pointer-events:none;
+  box-sizing:border-box;
+  box-shadow:var(--shadow);
+  font-size:12px;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:-.015em;
+  white-space:nowrap;
+  border-radius:20px;
+}
+.person-label {
+  position:absolute;
+  top:0;
+  left:0;
+  padding:5px 10px;
+  max-width:130px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  background:#2c312df2;
+  color:#faf9f4;
+}
+.person-label.is-owner {
+  background:#d5e5d4;
+  color:#203c2c;
+}
+.person-label.is-owner::before, #live-status::before {
+  content:'';
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:6px;
+  vertical-align:1px;
+  background:var(--sage,#437153);
+  border-radius:50%;
+}
+.person-label.is-owner::before { background:#356844 }
+#live-status, #live-arrival {
+  position:fixed;
+  top:calc(var(--edge) + 64px);
+  left:var(--edge);
+  background:var(--paper);
+  color:var(--ink,#222522);
+  padding:6px 11px;
+  max-width:calc(100% - 2 * var(--edge));
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#live-arrival { top:calc(var(--edge) + 97px) }
+#controls:has(#cms-notice) #live-status { display:none }
+@media (max-width:900px), (max-height:600px), (max-aspect-ratio:7/5) {
+  #live-status, #live-arrival {
+    font-size:11px;
+    left:50%;
+    transform:translateX(-50%);
+    top:calc(var(--edge) + 62px);
+  }
+  #controls:has(#stations:not([hidden])) :is(#live-status,#live-arrival) { top:134px }
+  #controls:has(#live-arrival:not([hidden])) #live-status { display:none }
+}
+@media (max-height:620px) {
+  #controls:has(#stations) :is(#live-status,#live-arrival) { top:65px }
+}
+
+#controls #seat-action:disabled { cursor:default; background:var(--paper) }
+#connection-notice {
+  position:fixed;
+  left:50%;
+  top:calc(var(--edge) + 68px);
+  transform:translateX(-50%);
+  max-width:90vw;
+  text-align:center;
+  color:var(--ink,#222522);
+  background:var(--paper);
+  border-radius:16px;
+  font-size:12px;
+  padding:6px 12px;
+  pointer-events:none;
+}
+@media (max-width:900px), (max-height:600px), (max-aspect-ratio:7/5) {
+  #connection-notice { top:35%; width:max-content }
+}

@@ -1,4 +1,4 @@
-#controls #customize {
+#controls #customize:not([hidden]) {
   position:fixed;
   bottom:max(var(--edge),env(safe-area-inset-bottom));
   right:calc(var(--edge) + 220px);

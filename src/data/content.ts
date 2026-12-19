@@ -46,7 +46,12 @@ export const travelCopy = {
   read:'Read on this page', guide:'Press M for Stations, then choose a destination. Select James Tercenio to return to the entrance.',
 }
 
-export const seatCopy = {sit:'Sit',stand:'Stand'}
+export const liveCopy = {
+  owner:'Live • James', you:'You', arrived:(name:string,room:number)=>`${name} joined ${studioLabel(room+1)}`,
+  expired:'Owner link expired. Join again from Site content.',
+  offline:'Playing solo. Reconnecting…', full:'Studio full. Playing solo for now.',
+}
+export const seatCopy = {sit:'Sit',stand:'Stand',pending:'Reserving…',occupied:'Occupied'}
 
 export const roomCopy = {
   section: 'Studio navigation',
