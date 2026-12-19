@@ -1,7 +1,7 @@
 #chat-toggle, #chat-panel {
-  --chat-bottom:calc(var(--edge) + clamp(114px,15vh,144px) * .76 + 26px);
+  --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px);
   position:fixed;
-  left:max(var(--edge),env(safe-area-inset-left));
+  right:max(var(--edge),env(safe-area-inset-right));
   bottom:var(--chat-bottom);
   z-index:3;
 }
@@ -11,16 +11,25 @@
   width:46px;
 }
 #chat-toggle[aria-expanded=true] { visibility:hidden }
-#chat-toggle.unread::after {
-  content:'';
+#chat-count:not([hidden]) {
   position:absolute;
-  right:1px;
-  top:1px;
-  width:10px;
-  height:10px;
-  border-radius:50%;
+  right:-5px;
+  top:-6px;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  min-width:22px;
+  height:22px;
+  padding-inline:4px;
+  border-radius:12px;
+  font-size:12px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+  color:var(--paper);
   background:var(--sage,#386946);
   border:2px solid var(--paper);
+  pointer-events:none;
 }
 :is(#chat-toggle,#chat-panel) svg {
   width:22px;
@@ -150,19 +159,35 @@
 @media (prefers-reduced-motion:no-preference) {
   #chat-panel:not([hidden]) { animation:appear .16s ease-out }
 }
-@media (any-pointer:coarse),(max-width:760px) {
-  #chat-toggle,#chat-panel { --chat-bottom:calc(max(env(safe-area-inset-bottom),var(--edge)) + clamp(86px,13vmin,110px) + 12px) }
+#controls:has(#chat-panel:not([hidden])) :is(#project-card,.hint) { visibility:hidden }
+@media (any-pointer:coarse),(max-width:900px) {
+  /* The wardrobe occupies the row immediately above Stations. */
+  #chat-toggle,#chat-panel { --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 116px) }
 }
 @media (max-width:800px) and (orientation:portrait) {
-  #chat-panel { --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 116px) }
   #controls:has(#project-card:not([hidden])) #chat-toggle {
-    left:auto;
-    right:var(--edge);
-    bottom:calc(env(safe-area-inset-bottom) + 68px);
+    --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px);
+  }
+  #controls:has(#chat-toggle) #project-card:not([hidden]) {
+    --card-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 116px);
+    top:auto;
+    bottom:var(--card-bottom);
+    max-height:calc(100dvh - var(--card-bottom) - 88px);
   }
 }
-@media (max-width:800px) {
-  #controls:has(#chat-panel:not([hidden])) :is(#project-card,.hint) { visibility:hidden }
+@media (orientation:landscape) {
+  #controls:has(#chat-toggle) #project-card:not(.on-left) {
+    right:max(clamp(22px,8vw,150px),calc(max(var(--edge),env(safe-area-inset-right)) + 58px));
+  }
+}
+@media (max-height:620px) and (orientation:landscape) {
+  #controls:has(#chat-toggle) #project-card.on-left {
+    right:calc(max(var(--edge),env(safe-area-inset-right)) + 58px);
+  }
+}
+@media (max-height:440px) {
+  #controls:has(#chat-panel:not([hidden])) :is(#customize,#seat-action) { visibility:hidden }
+  #chat-panel { --chat-bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 58px) }
 }
 @media (max-height:620px) {
   #chat-panel:not([hidden]) { max-height:calc(100dvh - var(--chat-bottom) - 68px) }

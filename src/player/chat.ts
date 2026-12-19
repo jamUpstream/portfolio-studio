@@ -56,3 +56,24 @@ export function postWithRetry(post:(nonce:string,body:string)=>Promise<Message>)
     }
   }
 }
+
+// Keep only IDs still present in the 24-hour feed. A reconnect can deliver
+// several messages together or repeat IDs from an earlier subscription.
+export function createUnread() {
+  let known:Set<string>|undefined
+  const pending=new Set<string>()
+  return {
+    clear(){ pending.clear() },
+    update(messages:readonly Message[],muted:ReadonlySet<string>,selfId:string,history=false) {
+      const current=new Set<string>()
+      for (const row of messages) {
+        current.add(row.id)
+        if (row.player_id===selfId || muted.has(row.player_id)) pending.delete(row.id)
+        else if (!history && known && !known.has(row.id)) pending.add(row.id)
+      }
+      for (const id of pending) if (!current.has(id)) pending.delete(id)
+      known=current
+      return pending.size
+    },
+  }
+}

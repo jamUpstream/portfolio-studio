@@ -4,7 +4,7 @@ import { createFeed, postWithRetry, readMessage, type Message } from '../player/
 import type { Player } from '../player/presence.ts'
 
 export type ChatHooks={
-  render:(rows:Message[],muted:ReadonlySet<string>,more:boolean,online:boolean,self?:string)=>void
+  render:(rows:Message[],muted:ReadonlySet<string>,more:boolean,online:boolean,self?:string,history?:boolean)=>void
   bubble:(id:string,body:string)=>void
   clearBubble:(id:string)=>void
 }
@@ -19,14 +19,14 @@ export function connectChat(base:string,headers:Record<string,string>,token:stri
   let offset=0, lastRead=0, expiry:number|undefined
   const now=()=>Date.now()+offset
   const endpoint=base+'/rest/v1/'
-  function render() {
+  function render(history=false) {
     if (closed) return
     clearTimeout(expiry)
     feed.expire(now())
     const rows=feed.list()
     const next=rows[0]
     if (next) expiry=window.setTimeout(render,Math.max(1,Date.parse(next.expires_at)-now()))
-    hooks.render(rows,muted,!!next && more,ready && !!self,self?.id)
+    hooks.render(rows,muted,!!next && more,ready && !!self,self?.id,history)
   }
   function received(row:Message) {
     if (closed || !ready || !self || !feed.add(row,now())) return
@@ -127,7 +127,7 @@ export function connectChat(base:string,headers:Record<string,string>,token:stri
       const result=await page(feed.list()[0])
       for(const row of result.rows) feed.add(row,now())
       more=result.more
-      render()
+      render(true)
     },
     async send(body:string) {
       if(!ready || !self) throw Error(chatCopy.offline)

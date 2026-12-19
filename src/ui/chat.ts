@@ -1,5 +1,5 @@
 import { chatCopy as copy } from '../data/content.ts'
-import type { Message } from '../player/chat.ts'
+import { createUnread, type Message } from '../player/chat.ts'
 import type { Player } from '../player/presence.ts'
 import { button, element } from './projectPanel.ts'
 import './chat.css'
@@ -21,6 +21,11 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   const toggle=button('',copy.open,()=>open(toggle))
   toggle.id='chat-toggle'
   toggle.innerHTML=icon('M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5')
+  const badge=element('span')
+  badge.id='chat-count'
+  badge.hidden=true
+  badge.setAttribute('aria-hidden','true')
+  toggle.append(badge)
   toggle.title=copy.open
   toggle.setAttribute('aria-expanded','false')
   const panel=element('section')
@@ -79,8 +84,7 @@ export function createChat(controls:HTMLElement, actions:Actions) {
 
   let online=false,sending=false,error='',target='',greeting=''
   let origin:HTMLElement=toggle
-  let lastId:string|undefined
-  let initialized=false
+  const counter=createUnread()
   // Mobile keyboards can shrink the visual viewport while fixed controls
   // are still positioned relative to the full page.
   const viewport=window.visualViewport
@@ -101,9 +105,11 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     const note=!online ? copy.offline : error || (long ? copy.tooLong : '')
     if (status.textContent!==note) status.textContent=note
   }
-  function unread(value:boolean) {
-    toggle.classList.toggle('unread',value)
-    toggle.setAttribute('aria-label',value ? copy.unread : copy.open)
+  function showCount(count:number) {
+    badge.hidden=count===0
+    badge.textContent=count>99 ? '99+' : count ? String(count) : ''
+    toggle.title=count ? copy.unread(count) : copy.open
+    toggle.setAttribute('aria-label',toggle.title)
   }
   function open(from:HTMLElement) {
     actions.reset()
@@ -111,7 +117,8 @@ export function createChat(controls:HTMLElement, actions:Actions) {
     panel.hidden=false
     fitKeyboard()
     toggle.setAttribute('aria-expanded','true')
-    unread(false)
+    counter.clear()
+    showCount(0)
     refresh()
     scroll.scrollTop=scroll.scrollHeight
     if (prompt.hidden) input.focus({preventScroll:true})
@@ -195,16 +202,19 @@ export function createChat(controls:HTMLElement, actions:Actions) {
   }
   // Keep existing log entries in place for screen readers and keyboard focus.
   const rows=new Map<string,{node:HTMLElement,muted:boolean,self:boolean}>()
-  function render(messages:readonly Message[], muted:ReadonlySet<string>, more:boolean, connected:boolean,selfId:string|undefined) {
+  function render(messages:readonly Message[], muted:ReadonlySet<string>, more:boolean, connected:boolean,selfId:string|undefined,history=false) {
     online=connected
     const pinned=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<24
     const previousHeight=scroll.scrollHeight
     const before=scroll.scrollTop
     const latest=messages.at(-1)
-    if (initialized && panel.hidden && latest && latest.id!==lastId && latest.player_id!==selfId && !muted.has(latest.player_id)) unread(true)
-    if (connected) initialized=true
-    lastId=latest?.id
-    if (!latest) unread(false)
+    if (connected && selfId) {
+      const count=counter.update(messages,muted,selfId,history || !panel.hidden)
+      showCount(count)
+    } else if (!messages.length) {
+      counter.clear()
+      showCount(0)
+    }
     if (muted.has(target)) prompt.hidden=true
     empty.hidden=!!latest || !connected
     older.hidden=!more

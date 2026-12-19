@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createFeed,readMessage,postWithRetry,type Message} from '../src/player/chat.ts'
+import {createUnread,createFeed,readMessage,postWithRetry,type Message} from '../src/player/chat.ts'
 
 const time=Date.parse('2026-12-19T07:20:00Z')
 const iso=(ms:number)=>new Date(ms).toISOString()
@@ -54,4 +54,28 @@ test('a lost response retries the same nonce, a rejected post is never retried a
   await assert.rejects(post('slow'),/rate/)
   assert.equal(calls.length,3)
   assert.notEqual(calls[1],calls[2])
+})
+
+test('unread totals exclude history, self and muted senders and count each incoming ID once',()=>{
+  const counter=createUnread()
+  const past=row(1), me=row(2,1), a=row(3,2), b=row(4,2), quiet=row(5,3)
+  const muted=new Set([quiet.player_id])
+  assert.equal(counter.update([past],muted,me.player_id),0)
+  assert.equal(counter.update([past,me,a,b,b,quiet],muted,me.player_id),2)
+  assert.equal(counter.update([past,me,a,b,quiet],muted,me.player_id),2)
+  counter.clear()
+  assert.equal(counter.update([past,me,a,b,quiet],new Set(),me.player_id),0)
+})
+
+test('expiry and muting remove unread IDs, and loading earlier pages never creates alerts',()=>{
+  const counter=createUnread(), muted=new Set<string>()
+  const a=row(4), b=row(5,1), c=row(6,1)
+  assert.equal(counter.update([],muted,'self'),0)
+  assert.equal(counter.update([a,b,c],muted,'self'),3)
+  assert.equal(counter.update([b,c],muted,'self'),2)
+  muted.add(b.player_id)
+  assert.equal(counter.update([b,c],muted,'self'),1)
+  counter.clear()
+  assert.equal(counter.update([row(1,-5),b,c],muted,'self',true),0)
+  assert.equal(counter.update([b,c,row(7,2)],muted,'self'),1)
 })

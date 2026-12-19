@@ -53,7 +53,8 @@ export const liveCopy = {
   offline:'Playing solo. Reconnecting…', full:'Studio full. Playing solo for now.',
 }
 export const chatCopy = {
-  title:'Studio chat', open:'Chat', unread:'Chat, new messages', close:'Close chat',
+  title:'Studio chat', open:'Chat', close:'Close chat',
+  unread:(n:number)=>`Chat, ${n} unread message${n===1?'':'s'}`,
   notice:'Public across all rooms for 24 hours.', empty:'No messages yet. Say hello!',
   offline:'Chat is reconnecting…', older:'Load earlier messages', loading:'Loading…',
   failed:'Unable to load messages. Try again.', placeholder:'Write a message…', send:'Send message',
